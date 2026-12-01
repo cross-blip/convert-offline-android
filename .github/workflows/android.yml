@@ -1,0 +1,45 @@
+name: Android offline conversion
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  conversion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare engine and check the bundled adapter
+        run: |
+          bash scripts/prepare-engine.sh
+          npm ci --prefix android/source/ui
+          npm run build --prefix android/source/ui
+          git diff --exit-code -- android/web/bridge.js
+      - name: Check cancellation, recovery and batch saves
+        run: |
+          npm ci --prefix tests
+          CHROME_BIN="$(command -v google-chrome)" npm test --prefix tests
+      - name: Build a test-signed APK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          export ENGINE="$PWD/build/inputs/convert" UPSTREAM_SOURCE="$PWD/build/inputs/upstream-source.tar.gz" ENGINE_LICENSE="$PWD/LICENSE"
+          export KEYSTORE="$RUNNER_TEMP/test.p12" STOREPASS_FILE="$RUNNER_TEMP/storepass"
+          openssl rand -hex 24 > "$STOREPASS_FILE"
+          keytool -genkeypair -alias test -keyalg RSA -keystore "$KEYSTORE" -storetype PKCS12 -storepass:file "$STOREPASS_FILE" -keypass:file "$STOREPASS_FILE" -dname "CN=Android Emulator Test" -validity 2
+          bash android/build.sh "$RUNNER_TEMP/build" "$RUNNER_TEMP/convert.apk"
+      - name: Convert WAV to FLAC in Android System WebView and save through DocumentsUI
+        timeout-minutes: 18
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd -n convert-test -k "system-images;android-35;google_apis;x86_64" --force
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install --no-incremental "$RUNNER_TEMP/convert.apk"
+          python3 tests/android_webview.py

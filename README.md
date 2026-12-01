@@ -2,6 +2,8 @@
 
 **[Android için APK’yı indir (1.2.2)](https://github.com/cross-blip/convert-offline-android/releases/download/v1.2.2/Convert-Offline-1.2.2.apk)** · [Tüm sürümler](https://github.com/cross-blip/convert-offline-android/releases)
 
+**F-Droid ile kur veya güncelle.** [İmzalı geliştirici deposunu ekle](https://fdroid.link/#https://cross-blip.github.io/convert-offline-fdroid/repo?fingerprint=48FF9F1CEBD7A0351572448B18EE59967B3ED9F37E3783BAB593A29289A137FD) veya [QR kodunu okut](https://cross-blip.github.io/convert-offline-fdroid/repo/index.png). Ardından F-Droid’de **Convert Offline** uygulamasını ara.
+
 Android 9 ve üzeri. Telefonda APK dosyasını açıp **Yükle** veya **Güncelle** seçeneğine dokun. İlk dönüşüm için internet gerekmez.
 
 Convert Offline, **Convert to it!** projesini Android'de internet bağlantısı olmadan kullanmak için geliştirilmiş bağımsız bir uyarlamadır. Dosya biçimlerini dönüştüren web motorunu **p2r3 (PortalRunner) ve ana projenin katkıcıları** geliştirdi. Bu depo Android uygulamasını ve web arayüzünü Android'e bağlayan kodu içerir. [Convert to it! kaynak kodu](https://github.com/p2r3/convert)

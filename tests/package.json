@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test browser.mjs" },
+  "devDependencies": { "playwright-core": "1.56.1" }
+}

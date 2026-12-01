@@ -85,7 +85,8 @@ def main():
             adb("shell", "am", "start", "-n", app + "/.Start")
             tap(r"Select files to convert|Tap to select a file|Click to select a file", app, 180)
             downloads()
-            tap(re.escape(source.name), "documentsui")
+            # DocumentsUI also exposes a separate "Preview the file <name>" button.
+            tap(r"^" + re.escape(source.name) + r"(?:$|[,\n])", "documentsui")
             # Filter the actual format picker so the test is independent of list order.
             search = tap(r"Search ((input|output) )?formats", app, confirm_selection=True)
             if "input" in search.lower():

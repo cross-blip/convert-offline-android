@@ -284,6 +284,17 @@ public final class Main extends Activity {
         TextView version=new TextView(this);
         version.setText("Convert Offline 1.2.2 · "+engine.revision().substring(0,8));
         layout.addView(version);
+        if(engine.bundledOnly){
+            TextView message=new TextView(this);
+            message.setText(t("The converter engine updates with the app through F-Droid.",
+                    "Dönüştürme motoru, F-Droid üzerinden uygulamayla birlikte güncellenir."));
+            layout.addView(message);
+            settingsDialog=new AlertDialog.Builder(this).setTitle(t("Offline app settings","Çevrimdışı uygulama ayarları"))
+                    .setView(scroll).setPositiveButton(t("Done","Tamam"),null).create();
+            settingsDialog.setOnDismissListener(d->settingsDialog=null);
+            settingsDialog.show();
+            return;
+        }
         Switch automatic=new Switch(this);
         automatic.setText(t("Check for engine updates automatically","Motor güncellemelerini otomatik denetle"));
         automatic.setChecked(engine.auto());

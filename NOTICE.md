@@ -18,7 +18,7 @@ Kaynak deposundaki Android dosyalarına ek olarak, derlenen APK çok sayıda ü�
 
 | Bileşen | 1.2 sürümündeki kullanım | Kaynak |
 | --- | --- | --- |
-| MuPDF.js 1.28.1 | PDF dönüştürücüsü JavaScript ve WebAssembly içerir. Npm paket bildirimi açık kaynak lisansını `AGPL-3.0-or-later` olarak belirtir. Artifex ayrıca ticari lisans sunar. | [Sabit paket bildirimi](https://registry.npmjs.org/mupdf/1.28.1) · [Artifex'in lisans açıklaması](https://mupdfjs.readthedocs.io/en/latest/faq/index.html#licensing) |
+| MuPDF 1.28.6 | APK’daki PDF motorunun WebAssembly dosyası, yayımlanan MuPDF.js 1.28.6 paketindeki dosyayla bayt bayt eşleşir. Açık kaynak sürümünün lisansı `AGPL-3.0-or-later`’dır. | [Artifex kaynak arşivi](https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.28.6/mupdf-1.28.6-source.tar.gz) · [MuPDF.js paket bildirimi](https://registry.npmjs.org/mupdf/1.28.6) |
 | FFmpeg | APK'daki WebAssembly modülünün derleme ayarları `--enable-gpl` ve `--enable-version3` içerir. Bu yapılandırma GPLv3 koşullarını kullanır. | [Sürüme ait derleme tarifi ve yamalar](https://github.com/p2r3/convert/tree/ea2d70e4111939bf691e8e4950d56e420de66b37/recipe/ffmpeg) · [FFmpeg lisans açıklaması](https://ffmpeg.org/doxygen/trunk/md_LICENSE.html) |
 
 Bu depodaki kod Android katmanını kapsar. Önceden derlenmiş dönüştürücülerin tümüne ait kaynak ve lisans bildirimleri ayrıca hazırlanmalıdır. Ana projenin sabit sürümü, paket kilidi ve derleme tarifleri bu eşleştirme için başlangıç noktasıdır. [Paket kilidi](https://github.com/p2r3/convert/blob/ea2d70e4111939bf691e8e4950d56e420de66b37/bun.lock) · [Derleme tarifleri](https://github.com/p2r3/convert/tree/ea2d70e4111939bf691e8e4950d56e420de66b37/recipe)

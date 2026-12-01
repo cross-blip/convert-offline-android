@@ -18,9 +18,18 @@ def screen():
     return ElementTree.fromstring(adb("shell", "cat", "/data/local/tmp/convert-test-ui.xml"))
 
 
-def tap(pattern, app=None, timeout=100):
+def press_node(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds", "")))
+    if x2 <= x1 or y2 <= y1 or node.get("enabled") == "false":
+        return False
+    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+    return True
+
+
+def tap(pattern, app=None, timeout=100, confirm_selection=False):
     end = time.monotonic() + timeout
     labels = []
+    last_screen = None
     while time.monotonic() < end:
         try:
             nodes = list(screen().iter("node"))
@@ -29,17 +38,27 @@ def tap(pattern, app=None, timeout=100):
             continue
         labels = []
         for node in nodes:
-            attr = node.attrib
-            if app and app not in attr.get("package", ""):
+            package = node.get("package", "")
+            values = [node.get(k, "") for k in ("text", "content-desc", "resource-id")]
+            label = next((v for v in values if v), "")
+            if label:
+                labels.append(label)
+            if confirm_selection and "documentsui" in package:
+                if any(re.fullmatch(r"open|select|done|ok|.*:id/action_menu_select|.*:id/button_select", v, re.I) for v in values):
+                    if press_node(node):
+                        print("Confirmed the selected document", flush=True)
+                        confirm_selection = False
+                        break
+            if app and app not in package:
                 continue
-            values = [attr.get(k, "") for k in ("content-desc", "text", "resource-id")]
-            labels.extend(v for v in values if v)
-            if not any(re.search(pattern, v, re.I) for v in values) or attr.get("enabled") == "false":
-                continue
-            x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", attr["bounds"]))
-            if x2 > x1 and y2 > y1:
-                adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
-                return
+            match = next((v for v in values if re.search(pattern, v, re.I)), None)
+            if match and press_node(node):
+                print(f"Tapped {match!r} in {package}", flush=True)
+                return match
+        packages = tuple(sorted({n.get("package", "") for n in nodes}))
+        if packages != last_screen:
+            print(f"Waiting for {pattern!r} on {packages}. Labels: {labels[-45:]}", flush=True)
+            last_screen = packages
         time.sleep(.6)
     raise AssertionError(f"Could not tap {pattern!r}. Visible labels: {labels[-55:]}")
 
@@ -68,7 +87,11 @@ def main():
             downloads()
             tap(re.escape(source.name), "documentsui")
             # Filter the actual format picker so the test is independent of list order.
-            tap(r"Search (output )?formats|Search formats\.\.\.", app)
+            search = tap(r"Search ((input|output) )?formats", app, confirm_selection=True)
+            if "input" in search.lower():
+                tap(r"\.WAV\b", app)
+                tap(r"^Next$", app)
+                tap(r"Search (output )?formats", app)
             adb("shell", "input", "text", "flac")
             adb("shell", "input", "keyevent", "111")  # hide the keyboard
             tap(r"\.FLAC\b", app)

@@ -25,7 +25,7 @@ jobs:
           CHROME_BIN="$(command -v google-chrome)" npm test --prefix tests
       - name: Build a test-signed APK
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
           export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           export ENGINE="$PWD/build/inputs/convert" UPSTREAM_SOURCE="$PWD/build/inputs/upstream-source.tar.gz" ENGINE_LICENSE="$PWD/LICENSE"
           export KEYSTORE="$RUNNER_TEMP/test.p12" STOREPASS_FILE="$RUNNER_TEMP/storepass"
@@ -35,7 +35,7 @@ jobs:
       - name: Convert WAV to FLAC in Android System WebView and save through DocumentsUI
         timeout-minutes: 18
         run: |
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd -n convert-test -k "system-images;android-35;google_apis;x86_64" --force
           emulator -avd convert-test -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &

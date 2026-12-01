@@ -36,7 +36,7 @@ def press_node(node, viewport=None):
     return True
 
 
-def tap(pattern, app=None, timeout=100, confirm_selection=False):
+def tap(pattern, app=None, timeout=100):
     end = time.monotonic() + timeout
     labels = []
     last_screen = None
@@ -53,12 +53,6 @@ def tap(pattern, app=None, timeout=100, confirm_selection=False):
             label = next((v for v in values if v), "")
             if label:
                 labels.append(label)
-            if confirm_selection and "documentsui" in package:
-                if any(re.fullmatch(r"open|select|done|ok|.*:id/action_menu_select|.*:id/button_select", v, re.I) for v in values):
-                    if press_node(node):
-                        print("Confirmed the selected document", flush=True)
-                        confirm_selection = False
-                        break
             if app and app not in package:
                 continue
             match = next((v for v in values if re.search(pattern, v, re.I)), None)
@@ -76,6 +70,56 @@ def tap(pattern, app=None, timeout=100, confirm_selection=False):
 def downloads():
     tap(r"show roots|open navigation drawer|show navigation|navigate up", "documentsui")
     tap(r"^Downloads$", "documentsui")
+
+
+def start_flac_conversion(app):
+    end = time.monotonic() + 120
+    previous = None
+    labels = []
+    while time.monotonic() < end:
+        try:
+            nodes = list(screen().iter("node"))
+        except (ElementTree.ParseError, subprocess.SubprocessError):
+            previous = None
+            continue
+        picker = any("documentsui" in n.get("package", "") for n in nodes)
+        package = "documentsui" if picker else app
+        controls = {}
+        for node in nodes:
+            if package in node.get("package", ""):
+                for key in ("text", "content-desc", "resource-id"):
+                    label = node.get(key, "").casefold()
+                    if label:
+                        controls.setdefault(label, node)
+        labels = list(controls)
+        # WAV may be recognized automatically, or the converter can show an
+        # input-format step. Only start conversion for the confirmed WAV/FLAC pair.
+        if picker:
+            pattern = r"open|select|done|ok|.*:id/(?:action_menu_select|button_select)"
+        elif "next" in controls:
+            pattern = r"next" if "selected input format: wav" in controls else r"\.wav\b.*"
+        elif "selected input format: wav" in controls and "selected output format: flac" in controls:
+            pattern = r"convert|start conversion"
+        else:
+            pattern = r"\.flac\b.*"
+        label = next((key for key in controls if re.fullmatch(pattern, key)), None)
+        node = controls.get(label)
+        if node is None or node.get("enabled") == "false":
+            previous = None
+            time.sleep(.3)
+            continue
+        # WebView can rearrange cards just after returning from DocumentsUI.
+        # Take a second fresh observation before sending a coordinate tap.
+        signature = (label, bounds(node))
+        if signature == previous and press_node(node):
+            print(f"Tapped {label!r} in {package}", flush=True)
+            if label in ("convert", "start conversion"):
+                return
+            previous = None
+        else:
+            previous = signature
+        time.sleep(.3)
+    raise AssertionError(f"Could not start WAV to FLAC conversion. Last controls: {labels[:45]}")
 
 
 def wait_for_offline():
@@ -178,9 +222,7 @@ def main():
             downloads()
             # DocumentsUI also exposes a separate "Preview the file <name>" button.
             tap(r"^" + re.escape(source.name) + r"(?:$|[,\n])", "documentsui")
-            # WAV has FLAC among the suggested output formats on the first screen.
-            tap(r"^\.FLAC\b", app, confirm_selection=True)
-            tap(r"^Convert$|^Start conversion$", app)
+            start_flac_conversion(app)
             tap(r"^Save file$", app, 180)
             downloads()
             tap(r"^SAVE$|:id/button_save$", "documentsui")

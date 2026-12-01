@@ -1,5 +1,5 @@
 (() => {
-  // work/v12/source/ui/tr-labels.json
+  // tr-labels.json
   var tr_labels_default = {
     "Back to upload": "Dosya se\xE7imine d\xF6n",
     "Help & Info": "Yard\u0131m ve bilgi",
@@ -69,7 +69,7 @@
     Settings: "Ayarlar"
   };
 
-  // work/v12/source/ui/bridge-api.js
+  // bridge-api.js
   var tr = /^tr(?:-|$)/i.test(navigator.language);
   var t = (en, turkish) => tr ? turkish : en;
   var resolveConnection;
@@ -140,9 +140,17 @@
     });
   }
 
-  // work/v12/source/ui/recovery.js
+  // recovery.js
   var MAX_COPY = 64 * 1024 * 1024;
+  var EDGE = 65536;
   var opened;
+  var pending = Promise.resolve();
+  function ordered(action) {
+    const result = pending.then(action);
+    pending = result.catch(() => {
+    });
+    return result;
+  }
   function database() {
     if (!opened) opened = new Promise((resolve, reject) => {
       const r = indexedDB.open("convert-android-sessions", 1);
@@ -162,28 +170,58 @@
     });
   }
   var previous = () => store("readonly", (s) => s.get("last"));
-  async function forget(expected) {
-    await store("readwrite", (s) => {
-      const r = s.get("last");
-      r.onsuccess = () => {
-        if (!expected || r.result?.id === expected) s.delete("last");
-      };
-    });
-    if (expected) await rpc("forget", expected).catch(() => {
+  function forget(expected) {
+    return ordered(async () => {
+      try {
+        await store("readwrite", (s) => {
+          const r = s.get("last");
+          r.onsuccess = () => {
+            if (r.result?.id === expected) s.delete("last");
+          };
+        });
+      } finally {
+        await rpc("forget", expected).catch(() => {
+        });
+      }
     });
   }
-  async function sample(bytes) {
-    const slice = 65536;
-    const ends = bytes.length <= slice * 2 ? bytes : new Uint8Array([...bytes.subarray(0, slice), ...bytes.subarray(-slice)]);
-    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", ends));
+  async function digest(data) {
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
     return Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function sample(blob) {
+    const edges = blob.size <= 2 * EDGE ? blob : new Blob([blob.slice(0, EDGE), blob.slice(-EDGE)]);
+    return digest(await edges.arrayBuffer());
+  }
+  async function wholeFileId(source) {
+    const chunk = 1024 * 1024;
+    const size = source instanceof Blob ? source.size : source.byteLength;
+    const hashes = new Uint8Array(32 * Math.ceil(size / chunk));
+    for (let i = 0; i < size; i += chunk) {
+      const bytes = source instanceof Blob ? await source.slice(i, i + chunk).arrayBuffer() : source.subarray(i, i + chunk);
+      hashes.set(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), 32 * (i / chunk));
+    }
+    return digest(hashes);
   }
   function nodeSpec(n) {
     return { handler: n.handler.name, format: n.format };
   }
-  async function checkpoint(files, from, to, settings) {
+  function checkpoint(id, files, from, to, settings) {
+    return ordered(async () => {
+      try {
+        return await saveCheckpoint(id, files, from, to, settings);
+      } catch (error) {
+        await rpc("forget", id).catch(() => {
+        });
+        throw error;
+      }
+    });
+  }
+  async function saveCheckpoint(id, files, from, to, settings) {
     const list = files.map((f) => ({ name: f.name, size: f.bytes.byteLength }));
-    const id = crypto.randomUUID();
+    const keysByName = list.map((f) => JSON.stringify([f.name, f.size]));
+    const counts = /* @__PURE__ */ new Map();
+    for (const key of keysByName) counts.set(key, (counts.get(key) || 0) + 1);
     let keys = [];
     try {
       const r = await rpc("refs", list, id);
@@ -195,7 +233,11 @@
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const copy = !keys[i] && bytesToCopy <= MAX_COPY ? new Blob([file.bytes]) : null;
-      job2.files.push({ ...list[i], path: file.path, key: keys[i] || null, copy, sample: await sample(file.bytes) });
+      const size = list[i].size;
+      const edges = copy || (size <= 2 * EDGE ? new Blob([file.bytes]) : new Blob([file.bytes.subarray(0, EDGE), file.bytes.subarray(-EDGE)]));
+      const ref = { ...list[i], path: file.path, key: keys[i] || null, copy, sample: await sample(edges) };
+      if (size > 2 * EDGE && counts.get(keysByName[i]) > 1) ref.fullId = await wholeFileId(file.bytes);
+      job2.files.push(ref);
     }
     try {
       await store("readwrite", (s) => s.put(job2, "last"));
@@ -227,11 +269,29 @@
   }
   async function restore(job2, selected) {
     const files = [];
+    const remaining = selected ? new Set(selected) : null;
+    const samples = /* @__PURE__ */ new Map(), fullIds = /* @__PURE__ */ new Map();
+    function fingerprint(file, cache, compute) {
+      if (!cache.has(file)) cache.set(file, compute(file));
+      return cache.get(file);
+    }
     for (const ref of job2.files) {
       let data = ref.copy;
-      if (selected) {
-        data = selected.find((f) => f.name === ref.name && f.size === ref.size);
-        if (!data) throw Error(t("Select the same original files.", "Ayn\u0131 kaynak dosyalar\u0131 se\xE7."));
+      if (remaining) {
+        const matches = [];
+        for (const file of remaining) {
+          if (file.name !== ref.name || file.size !== ref.size) continue;
+          if (await fingerprint(file, samples, sample) !== ref.sample) continue;
+          if (ref.fullId && await fingerprint(file, fullIds, wholeFileId) !== ref.fullId) continue;
+          matches.push(file);
+        }
+        if (!matches.length) throw Error(t("Select the same original files.", "Ayn\u0131 kaynak dosyalar\u0131 se\xE7."));
+        if (matches.length > 1 && !ref.fullId && ref.size > 2 * EDGE) {
+          const ids = await Promise.all(matches.map((f) => fingerprint(f, fullIds, wholeFileId)));
+          if (new Set(ids).size > 1) throw Error(t("This older recovery record cannot distinguish these files. Start a new conversion.", "Bu eski kurtarma kayd\u0131 dosyalar\u0131 ay\u0131rt edemiyor. Yeni bir d\xF6n\xFC\u015F\xFCm ba\u015Flat."));
+        }
+        data = matches[0];
+        remaining.delete(data);
       } else if (!data && ref.key) {
         try {
           const r = await fetch("/input/" + encodeURIComponent(ref.key));
@@ -240,11 +300,8 @@
         }
       }
       if (!data) return null;
+      if (!remaining && (data.size !== ref.size || await sample(data) !== ref.sample || ref.fullId && await wholeFileId(data) !== ref.fullId)) return null;
       const bytes = new Uint8Array(await data.arrayBuffer());
-      if (bytes.length !== ref.size || await sample(bytes) !== ref.sample) {
-        if (!selected) return null;
-        throw Error(t("This file has changed.", "Se\xE7ilen dosyan\u0131n i\xE7eri\u011Fi de\u011Fi\u015Fmi\u015F."));
-      }
       files.push({ name: ref.name, path: ref.path, bytes });
     }
     const node = (spec) => {
@@ -256,7 +313,7 @@
   }
   var pickSources = pick;
 
-  // work/arch/node_modules/fflate/esm/browser.js
+  // node_modules/fflate/esm/browser.js
   var u8 = Uint8Array;
   var u16 = Uint16Array;
   var i32 = Int32Array;
@@ -693,7 +750,7 @@
     return Zip2;
   })();
 
-  // work/arch/node_modules/nanotar/dist/index.mjs
+  // node_modules/nanotar/dist/index.mjs
   function createTar(files, opts = {}) {
     const _files = files.map((file) => {
       const data = _normalizeData(file.data);
@@ -799,7 +856,7 @@
     return data;
   }
 
-  // work/v12/source/ui/results.js
+  // results.js
   function uniquePaths(files) {
     const used = /* @__PURE__ */ new Set();
     return files.map((file) => {
@@ -870,6 +927,7 @@
       this.base = defaultName?.replace(/\.[^./]+$/, "") || "converted";
       this.names = uniquePaths(files);
       this.seen = /* @__PURE__ */ new Map();
+      this.folderId = null;
       this.records = [];
       this.complete = false;
       this.busy = false;
@@ -908,18 +966,24 @@
       for (const b of this.controls.children) b.disabled = true;
       const folder = mode === "files" && this.files.length > 1;
       try {
-        if (this.complete && mode === "files") this.seen.clear();
         if (folder) {
           this.status.textContent = t("Choose a destination folder.", "Hedef klas\xF6r\xFC se\xE7.");
-          await expect(rpc("folder"));
+          const id = await expect(rpc("folder"));
+          if (id !== this.folderId || this.seen.size === this.files.length) {
+            const previous2 = new Set(this.seen.values());
+            this.records = this.records.filter((record) => !previous2.has(record[0]));
+            this.seen.clear();
+            this.renderItems();
+          }
+          this.folderId = id;
         }
         if (mode === "files") {
           for (let i = 0; i < this.files.length; i++) {
-            if (this.seen.has(i)) continue;
+            if (folder && this.seen.has(i)) continue;
             const f = this.files[i];
             const r = await write(f.blob || f.bytes, this.names[i].replaceAll("/", "_"), folder, this.status, i + 1, this.files.length);
             this.records.push(r);
-            this.seen.set(i, true);
+            if (folder) this.seen.set(i, r[0]);
             this.renderItems();
           }
         } else {
@@ -933,7 +997,7 @@
         if (this.job) await forget(this.job.id).catch(() => {
         });
       } catch (error) {
-        this.status.textContent = (error instanceof Cancelled ? t("Save cancelled. Results are still here.", "Kaydetme iptal edildi. Sonu\xE7lar burada.") : error.message) + (folder && this.seen.size ? t(" Saved files will be skipped on retry.", " Yeniden denedi\u011Finde kaydedilenler atlanacak.") : "");
+        this.status.textContent = (error instanceof Cancelled ? t("Save cancelled. Results are still here.", "Kaydetme iptal edildi. Sonu\xE7lar burada.") : error.message) + (folder && this.seen.size ? t(" Select the same folder to resume, or another folder to save all files there.", " Ayn\u0131 klas\xF6r\xFC se\xE7ersen kald\u0131\u011F\u0131n yerden devam edilir. Ba\u015Fka klas\xF6r\xFC se\xE7ersen t\xFCm dosyalar oraya kaydedilir.") : "");
       } finally {
         if (folder) await rpc("endFolder").catch(() => {
         });
@@ -943,7 +1007,7 @@
     }
   };
 
-  // work/v12/source/ui/mobile.js
+  // mobile.js
   document.documentElement.lang = tr ? "tr" : "en";
   var engine;
   var active = null;
@@ -1008,9 +1072,10 @@
     const header = document.querySelector(".upload-card-header,.conversion-header");
     if (header && !header.contains(toolbar)) header.append(toolbar);
     const area = document.querySelector(".loading-screen.state-done .loading-actions");
-    if (active && area && !recoveryDialog) {
-      if (active.panel.parentElement !== area.parentElement) area.after(active.panel);
-      area.classList.add("off-has-results");
+    if (active && !recoveryDialog) {
+      const anchor = area || topStatus;
+      if (active.panel.previousElementSibling !== anchor) anchor.after(active.panel);
+      if (area) area.classList.add("off-has-results");
     }
   }
   function renderBanner() {
@@ -1034,6 +1099,7 @@
   }
   function clearResults() {
     stamp++;
+    running = false;
     active?.panel.remove();
     active = null;
     document.querySelectorAll(".off-has-results").forEach((e) => e.classList.remove("off-has-results"));
@@ -1161,14 +1227,17 @@
     renderBanner();
     let localJob;
     try {
+      job = null;
       try {
-        localJob = await checkpoint(files, from, to, options.settings);
-        if (ticket === stamp) job = localJob;
+        const id = crypto.randomUUID();
+        job = { id };
+        localJob = await checkpoint(id, files, from, to, options.settings);
       } catch {
-        tell(t("This conversion could not be checkpointed.", "Bu i\u015Flem i\xE7in kurtarma kayd\u0131 olu\u015Fturulamad\u0131."));
+        if (ticket === stamp) tell(t("This conversion could not be checkpointed.", "Bu i\u015Flem i\xE7in kurtarma kayd\u0131 olu\u015Fturulamad\u0131."));
       }
       if (ticket !== stamp || options.abort?.aborted) return null;
       await rpc("clearSaved");
+      if (ticket !== stamp || options.abort?.aborted) return null;
       const result = await engine(files, from, to, options);
       if (result?.files?.length && ticket === stamp) {
         active = new Results(result.files, localJob, files[0]?.name);
@@ -1265,18 +1334,27 @@
   function readyInput() {
     return document.querySelector("#uploadFile:enabled") && window.handlerDefs?.length && typeof window.tryConvertByTraversing === "function";
   }
+  async function probe(preferred, bytes, from, to, offset, signature) {
+    const candidates = window.handlerDefs.filter((h) => h.supportedFormats?.some((f) => f.extension === from && f.from) && h.supportedFormats.some((f) => f.extension === to && f.to));
+    const handler = candidates.find((h) => h.name === preferred) || candidates[0];
+    if (!handler) throw Error("Missing converter: " + from + " \u2192 " + to);
+    const src = handler.supportedFormats.find((f) => f.extension === from && f.from);
+    const dst = handler.supportedFormats.find((f) => f.extension === to && f.to);
+    const result = await engine([{ name: "probe." + from, bytes }], { format: src, handler }, { format: dst, handler }, {});
+    const output = result?.files?.[0]?.bytes;
+    if (!output || String.fromCharCode(...output.subarray(offset, offset + signature.length)) !== signature)
+      throw Error("Conversion check failed: " + from + " \u2192 " + to);
+  }
   async function smoke() {
-    const handler = window.handlerDefs.find((h) => h.name === "canvasToBlob");
-    if (!handler) throw Error("canvas conversion adapter");
-    const src = handler.supportedFormats.find((f) => f.extension === "png"), dst = handler.supportedFormats.find((f) => f.extension === "webp");
     const c = document.createElement("canvas");
     c.width = c.height = 3;
     c.getContext("2d").fillRect(0, 0, 3, 3);
     const pic = await new Promise((res) => c.toBlob(res));
     const bytes = new Uint8Array(await pic.arrayBuffer());
-    const r = await engine([{ name: "probe.png", bytes }], { format: src, handler }, { format: dst, handler }, {});
-    const b = r?.files?.[0]?.bytes;
-    if (!b || String.fromCharCode(...b.subarray(8, 12)) !== "WEBP") throw Error("engine probe");
+    await probe("canvasToBlob", bytes, "png", "webp", 8, "WEBP");
+    const wav = Uint8Array.from(atob("UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="), (c2) => c2.charCodeAt(0));
+    await probe("FFmpeg", wav, "wav", "flac", 0, "fLaC");
+    if (!toolbar?.isConnected) throw Error("Missing Android controls");
   }
   async function init() {
     if (!readyInput()) return;
@@ -1286,7 +1364,12 @@
       const hello = await rpc("hello");
       if (hello.value === true) await smoke();
       window.tryConvertByTraversing = runConversion;
-      remembered = await previous().catch(() => null);
+      try {
+        remembered = await previous();
+        await rpc("reconcile", remembered?.id || "");
+      } catch {
+        remembered = null;
+      }
       ready = true;
       renderBanner();
       await rpc("ready");

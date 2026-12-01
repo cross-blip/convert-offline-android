@@ -1,5 +1,9 @@
 name: Android offline conversion
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -38,13 +42,30 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd -n convert-test -k "system-images;android-35;google_apis;x86_64" --force
-          emulator -avd convert-test -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb shell dumpsys webviewupdate | sed -n '/Current WebView package/p'
           adb install --no-incremental "$RUNNER_TEMP/convert.apk"
           python3 tests/android_webview.py

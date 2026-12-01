@@ -1,4 +1,4 @@
-Convert Offline 1.2 · org.offlineconvert.android · versionCode 3
+Convert Offline 1.2.1 · org.offlineconvert.android · versionCode 4
 Android wrapper and upstream application: GPL-2.0-or-later. Third-party web libraries retain their licenses.
 Engine image: ghcr.io/p2r3/convert:latest, linux/amd64 web COPY layer.
 Bundled source revision: ea2d70e4111939bf691e8e4950d56e420de66b37

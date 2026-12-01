@@ -7,7 +7,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the exact revision
+        run: |
+          git clone --quiet --no-checkout --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Prepare engine and check the bundled adapter
         run: |
           bash scripts/prepare-engine.sh
@@ -39,7 +44,7 @@ jobs:
           until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
+          adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
-          adb shell svc data disable
           adb install --no-incremental "$RUNNER_TEMP/convert.apk"
           python3 tests/android_webview.py

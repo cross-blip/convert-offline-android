@@ -57,10 +57,10 @@ def tap(pattern, app=None, timeout=100, confirm_selection=False):
                 return match
         packages = tuple(sorted({n.get("package", "") for n in nodes}))
         if packages != last_screen:
-            print(f"Waiting for {pattern!r} on {packages}. Labels: {labels[-45:]}", flush=True)
+            print(f"Waiting for {pattern!r} on {packages}. First labels: {labels[:26]}", flush=True)
             last_screen = packages
         time.sleep(.6)
-    raise AssertionError(f"Could not tap {pattern!r}. Visible labels: {labels[-55:]}")
+    raise AssertionError(f"Could not tap {pattern!r}. First labels: {labels[:35]}. Last labels: {labels[-8:]}")
 
 
 def downloads():
@@ -87,15 +87,8 @@ def main():
             downloads()
             # DocumentsUI also exposes a separate "Preview the file <name>" button.
             tap(r"^" + re.escape(source.name) + r"(?:$|[,\n])", "documentsui")
-            # Filter the actual format picker so the test is independent of list order.
-            search = tap(r"Search ((input|output) )?formats", app, confirm_selection=True)
-            if "input" in search.lower():
-                tap(r"\.WAV\b", app)
-                tap(r"^Next$", app)
-                tap(r"Search (output )?formats", app)
-            adb("shell", "input", "text", "flac")
-            adb("shell", "input", "keyevent", "111")  # hide the keyboard
-            tap(r"\.FLAC\b", app)
+            # WAV has FLAC among the suggested output formats on the first screen.
+            tap(r"^\.FLAC\b", app, confirm_selection=True)
             tap(r"^Convert$|^Start conversion$", app)
             tap(r"^Save file$", app, 180)
             downloads()

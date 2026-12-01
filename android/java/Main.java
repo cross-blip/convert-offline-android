@@ -18,6 +18,7 @@ public final class Main extends Activity {
     private static final ExecutorService io=Executors.newSingleThreadExecutor();
     private final Handler main=new Handler(Looper.getMainLooper());
     private WebView web;private WebMessagePort port;private ValueCallback<Uri[]> picker;
+    private AlertDialog settingsDialog;
     private EngineStore engine;private InputFiles input;private boolean closed,healthy,backPending;
     private volatile OutputFile writer;
     private volatile Uri tree;
@@ -45,7 +46,7 @@ public final class Main extends Activity {
         io.execute(()->OutputFile.recover(getApplicationContext()));
         receiveIntent(getIntent());makeWeb();
         if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::back);
-        engine.check(false,s->{});
+        engine.check(false);
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receiveIntent(intent);}
     @SuppressWarnings("deprecation") private void receiveIntent(Intent intent){
@@ -143,7 +144,13 @@ public final class Main extends Activity {
         try{
             switch(op){
                 case "hello":reply(source,id,"ok",engine.trial);return;
-                case "ready":healthy=true;engine.healthy();trialMarker.delete();reply(source,id,"ok","");signalInbox();return;
+                case "ready":
+                    healthy=true;
+                    boolean testing=engine.trial;
+                    engine.healthy();
+                    if(testing&&!engine.trial)notice(updateText("applied"));
+                    if(!engine.trial)trialMarker.delete();
+                    reply(source,id,"ok","");signalInbox();return;
                 case "incompatible":if(engine.trial){engine.reject();recreate();}return;
                 case "inbox":reply(source,id,"ok",incoming==null?JSONObject.NULL:new JSONObject().put("id",incomingId).put("files",incoming));return;
                 case "accepted":if(incoming!=null&&a.optString(2).equals(incomingId)){input.accepted(incoming);incoming=null;}reply(source,id,"ok","");return;
@@ -242,35 +249,98 @@ public final class Main extends Activity {
         try{startActivity(share?Intent.createChooser(i,t("Share","Paylaş")):i);return true;}
         catch(ActivityNotFoundException|SecurityException e){return false;}
     }
-    private String updateText(String s){
-        switch(s){case "current":return t("Engine is up to date.","Motor güncel.");
-            case "ready":return t("Update ready for next launch.","Güncelleme bir sonraki açılış için hazır.");
-            case "checking":return t("Checking…","Denetleniyor…");
-            case "busy":case "downloading":return t("Checking or downloading…","Denetleniyor veya indiriliyor…");
-            case "wifi":return t("Connect to Wi-Fi to check.","Denetlemek için Wi-Fi’a bağlan.");
-            case "failed":return t("Update could not be verified or downloaded.","Güncelleme doğrulanamadı veya indirilemedi.");
-            case "space":return t("More free storage is needed.","Güncelleme için boş alan yetersiz.");
-            case "incompatible":return t("Incompatible update skipped.","Uyumsuz güncelleme atlandı.");
-            default:return "";}
+    private String updateText(String state){
+        switch(state){
+            case "checking":return t("Checking for a newer engine…","Daha yeni bir motor sürümü denetleniyor…");
+            case "downloading":return t("Downloading and verifying the new engine…","Yeni motor indiriliyor ve doğrulanıyor…");
+            case "testing":return t("Testing the new engine…","Yeni motorun çalıştığı denetleniyor…");
+            case "current":return t("Your engine is up to date. No newer version is available.","Motor güncel. Daha yeni bir sürüm yok.");
+            case "ready":return t("The new engine was downloaded and verified. Restart to use it.","Yeni motor indirildi ve doğrulandı. Kullanmak için yeniden başlat.");
+            case "applied":return t("Engine update successful. The new engine is in use.","Motor güncellemesi başarılı. Yeni motor kullanımda.");
+            case "offline":return t("No internet connection. Reconnect and try again.","İnternet bağlantısı yok. Bağlandıktan sonra yeniden dene.");
+            case "wifi":case "wifi_required":return t("Wi-Fi is required by your settings. Connect to Wi-Fi or turn off Wi-Fi only.","Yalnızca Wi-Fi seçili. Wi-Fi ağına bağlan veya bu seçeneği kapat.");
+            case "timeout":return t("The update check timed out. Try again.","Güncelleme denetimi zaman aşımına uğradı. Yeniden dene.");
+            case "network":return t("Could not connect to the update server. Check your connection and try again.","Güncelleme sunucusuna bağlanılamadı. Bağlantını kontrol edip yeniden dene.");
+            case "rate":return t("The update server received too many requests. Try again later.","Güncelleme sunucusuna çok fazla istek gönderildi. Daha sonra yeniden dene.");
+            case "server":return t("The update server returned an error. Try again later.","Güncelleme sunucusu hata verdi. Daha sonra yeniden dene.");
+            case "space":return t("Not enough storage. Free up space and try again.","Boş depolama alanı yetersiz. Yer açıp yeniden dene.");
+            case "incompatible":return t("The update was incompatible. The previous engine is still in use.","Güncelleme uyumsuz. Önceki motor kullanımda.");
+            case "interrupted":return t("The last check was interrupted. Try again.","Son denetim yarıda kesildi. Yeniden dene.");
+            case "paused":return t("Automatic check stopped. You can check manually.","Otomatik denetim durduruldu. Elle denetleyebilirsin.");
+            case "failed":return t("The update could not be downloaded or verified. Try again.","Güncelleme indirilemedi veya doğrulanamadı. Yeniden dene.");
+            case "bundled":return t("Bundled engine selected.","APK’daki motor seçildi.");
+            default:return t("No update check yet.","Henüz güncelleme denetimi yapılmadı.");
+        }
     }
     private void settings(){
-        LinearLayout l=new LinearLayout(this);l.setOrientation(1);int pad=(int)(20*getResources().getDisplayMetrics().density);l.setPadding(pad,pad,pad,0);
-        TextView version=new TextView(this);version.setText("Convert Offline 1.2.1 · "+engine.revision().substring(0,8));l.addView(version);
-        Switch toggle=new Switch(this);toggle.setText(t("Auto-update on Wi-Fi","Wi-Fi’da otomatik güncelle"));toggle.setChecked(engine.auto());l.addView(toggle);
-        TextView detail=new TextView(this);detail.setText(updateText(engine.status()));l.addView(detail);
-        EngineStore.Report listener=s->main.post(()->{if(!closed)detail.setText(updateText(s));});
-        toggle.setOnCheckedChangeListener((v,on)->{engine.auto(on);if(on)engine.check(false,listener);});
-        Button check=new Button(this);check.setText(t("Check on Wi-Fi now","Wi-Fi’da şimdi denetle"));check.setOnClickListener(v->engine.check(true,listener));l.addView(check);
-        if(engine.pending()){
-            Button apply=new Button(this);apply.setText(t("Restart to apply update","Güncellemeyi uygulamak için yeniden başlat"));
-            apply.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setMessage(t("The converter will restart. Finish saving your results first.","Dönüştürücü yeniden başlayacak. Önce sonuçlarını kaydet."))
-                .setNegativeButton(t("Cancel","Vazgeç"),null).setPositiveButton(t("Restart","Yeniden başlat"),(d,n)->recreate()).show());l.addView(apply);
-        }
+        if(settingsDialog!=null&&settingsDialog.isShowing())return;
+        LinearLayout layout=new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad=(int)(20*getResources().getDisplayMetrics().density);
+        layout.setPadding(pad,pad,pad,0);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(layout);
+
+        TextView version=new TextView(this);
+        version.setText("Convert Offline 1.2.2 · "+engine.revision().substring(0,8));
+        layout.addView(version);
+        Switch automatic=new Switch(this);
+        automatic.setText(t("Check for engine updates automatically","Motor güncellemelerini otomatik denetle"));
+        automatic.setChecked(engine.auto());
+        layout.addView(automatic);
+        Switch wifi=new Switch(this);
+        wifi.setText(t("Use Wi-Fi only for updates","Güncellemeler için yalnızca Wi-Fi kullan"));
+        wifi.setChecked(engine.wifiOnly());
+        layout.addView(wifi);
+        automatic.setOnCheckedChangeListener((button,on)->{engine.auto(on);if(on)engine.check(false);});
+        wifi.setOnCheckedChangeListener((button,on)->engine.wifiOnly(on));
+
+        TextView detail=new TextView(this);
+        detail.setPadding(0,pad,0,0);
+        detail.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        layout.addView(detail);
+        TextView time=new TextView(this);
+        layout.addView(time);
+        Button check=new Button(this);
+        check.setText(t("Check for updates now","Güncellemeleri şimdi denetle"));
+        check.setOnClickListener(v->engine.check(true));
+        layout.addView(check);
+        Button apply=new Button(this);
+        apply.setText(t("Restart to apply update","Güncellemeyi uygulamak için yeniden başlat"));
+        apply.setOnClickListener(v->new AlertDialog.Builder(this)
+            .setMessage(t("The converter will restart. Finish saving your results first.","Dönüştürücü yeniden başlayacak. Önce sonuçlarını kaydet."))
+            .setNegativeButton(t("Cancel","Vazgeç"),null).setPositiveButton(t("Restart","Yeniden başlat"),(d,n)->recreate()).show());
+        layout.addView(apply);
+        Button bundled=new Button(this);
         if(!engine.current.equals(EngineStore.BUILTIN)){
-            Button b=new Button(this);b.setText(t("Use bundled engine on next launch","Sonraki açılışta APK’daki motoru kullan"));b.setOnClickListener(v->{engine.bundled();toggle.setChecked(false);detail.setText(t("Restart to apply.","Uygulamayı yeniden açtığında etkinleşecek."));});l.addView(b);
+            bundled.setText(t("Use bundled engine on next launch","Sonraki açılışta APK’daki motoru kullan"));
+            bundled.setOnClickListener(v->{engine.bundled();automatic.setChecked(false);});
+            layout.addView(bundled);
         }
-        new AlertDialog.Builder(this).setTitle(t("Offline app settings","Çevrimdışı uygulama ayarları")).setView(l).setPositiveButton(t("Done","Tamam"),null).show();
+
+        Runnable refresh=()->{
+            String state=engine.status();
+            boolean busy=EngineStore.inProgress(state);
+            detail.setText(updateText(state));
+            long when=engine.resultTime();
+            if(!busy && when>0){
+                Date date=new Date(when);
+                String day=android.text.format.DateFormat.getDateFormat(this).format(date);
+                String hour=android.text.format.DateFormat.getTimeFormat(this).format(date);
+                time.setText(t("Last result · ","Son sonuç · ")+day+" "+hour);
+            }
+            time.setVisibility(!busy&&when>0?android.view.View.VISIBLE:android.view.View.GONE);
+            check.setEnabled(!busy);
+            apply.setVisibility(!busy&&engine.pending()?android.view.View.VISIBLE:android.view.View.GONE);
+            bundled.setEnabled(!busy);
+        };
+        SharedPreferences.OnSharedPreferenceChangeListener observer=(prefs,key)->refresh.run();
+        settingsDialog=new AlertDialog.Builder(this).setTitle(t("Offline app settings","Çevrimdışı uygulama ayarları"))
+            .setView(scroll).setPositiveButton(t("Done","Tamam"),null).create();
+        settingsDialog.setOnDismissListener(d->{engine.unobserve(observer);settingsDialog=null;});
+        engine.observe(observer);
+        refresh.run();
+        settingsDialog.show();
     }
     @Override public void onBackPressed(){back();}
     private void back(){
@@ -278,7 +348,8 @@ public final class Main extends Activity {
         web.evaluateJavascript("Boolean(window.ConvertAndroid&&ConvertAndroid.back())",s->{backPending=false;if(!closed&&!"true".equals(s))finish();});
     }
     @Override protected void onDestroy(){
-        closed=true;unregisterReceiver(probe);main.removeCallbacksAndMessages(null);
+        closed=true;if(settingsDialog!=null)settingsDialog.dismiss();
+        unregisterReceiver(probe);main.removeCallbacksAndMessages(null);
         if(picker!=null){picker.onReceiveValue(null);picker=null;}
         reset();if(web!=null){ViewGroup p=(ViewGroup)web.getParent();if(p!=null)p.removeView(web);web.destroy();}
         super.onDestroy();

@@ -1,23 +1,27 @@
 # Convert Offline Android
 
+**[Android için APK’yı indir (1.2.1)](https://github.com/cross-blip/convert-offline-android/releases/download/v1.2.1/Convert-Offline-1.2.1.apk)** · [Tüm sürümler](https://github.com/cross-blip/convert-offline-android/releases)
+
+Android 9 ve üzeri. Telefonda APK dosyasını açıp **Yükle** veya **Güncelle** seçeneğine dokun. İlk dönüşüm için internet gerekmez.
+
 Convert Offline, **Convert to it!** projesini Android'de internet bağlantısı olmadan kullanmak için geliştirilmiş bağımsız bir uyarlamadır. Dosya biçimlerini dönüştüren web motorunu **p2r3 (PortalRunner) ve ana projenin katkıcıları** geliştirdi. Bu depo Android uygulamasını ve web arayüzünü Android'e bağlayan kodu içerir. [Convert to it! kaynak kodu](https://github.com/p2r3/convert)
 
 ## Android'de kullanım
 
 Uygulama içinden dosya seçebilir veya Galeri ve Dosyalar'ın **Paylaş** menüsünden bir ya da birden fazla dosya gönderebilirsin. Hedef biçimi seçip dönüşümü başlat. Birden fazla sonuç için tek bir klasör seçebilir veya sonuçları ZIP ya da TAR olarak kaydedebilirsin.
 
-- **Çevrimdışı çalışma** — 1.2 APK'sı dönüştürme motorunu içerir. Dosyalar cihazda işlenir.
+- **Çevrimdışı çalışma** — APK dönüştürme motorunu içerir. Dosyalar cihazda işlenir.
 - **Kurtarma** — Uygulama kapanırsa son dönüşüm aynı kaynaklar ve ayarlarla baştan çalıştırılabilir. Dosya erişimi sona ermişse kaynakları yeniden seçmen istenir.
 - **Motor güncellemeleri** — Uygulama açıldığında Wi-Fi üzerinden en fazla 12 saatte bir yeni motoru denetler. Güncelleme ayarı **Çevrimdışı ayarlar** ekranındadır. Android uygulamasının yeni sürümleri APK ile kurulur.
 - **Yedek görsel dönüştürücü** — Sistem WebView'ı açılamazsa Android'in kendi görsel araçlarıyla PNG, JPEG veya WebP çıktısı alınabilir.
 
 ## Sürüm ve derleme
 
-**1.2** · Android 9 ve üzeri · Paket kimliği `org.offlineconvert.android`
+**1.2.1** · Paket kimliği `org.offlineconvert.android`
 
-`android/java/` Android etkinliklerini, dosya erişimini ve güncelleme kodunu içerir. Web arayüzü bağlantısının düzenlenebilir kaynakları `android/source/ui/` dizinindedir. Derleme betiği 1.2'de kullanılan web motorunu sabitlenmiş sürümden alır. [Derleme adımları](BUILD.md)
+`android/java/` Android etkinliklerini, dosya erişimini ve güncelleme kodunu içerir. Web arayüzü bağlantısının düzenlenebilir kaynakları `android/source/ui/` dizinindedir. Derleme betiği web motorunu sabitlenmiş sürümden alır. [Derleme ve test adımları](BUILD.md)
 
-Android 16 emülatöründe 1.1'den yükseltme ve uçak modunda Android paylaşım menüsünden gelen bir PNG'nin yedek dönüştürücüyle WebP olarak kaydedilmesi sınandı. Tam web motorunda toplu WebP ve WAV → FLAC dönüşümleri masaüstü Chromium'da denendi.
+Sürüm sayfasındaki **Kaynaklar.zip** paketi Android kaynaklarını, derleme betiklerini ve üçüncü taraf bileşenlerinin envanterini içerir. 1.2 ve 1.2.1 APK’ları aynı MuPDF **1.28.6** motorunu kullanır. 1.2 etiketindeki eski bildirimde ve küçük `GitHub-Kaynak-1.zip` arşivinde bu sürüm yanlışlıkla 1.28.1 olarak yazılmıştır. [1.2.1 sürüm dosyaları](https://github.com/cross-blip/convert-offline-android/releases/tag/v1.2.1)
 
 ## Lisans
 

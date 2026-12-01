@@ -68,6 +68,42 @@ def downloads():
     tap(r"^Downloads$", "documentsui")
 
 
+def update_settings(app):
+    def find(label):
+        end = time.monotonic() + 25
+        while time.monotonic() < end:
+            for node in screen().iter("node"):
+                if node.get("package") == app and node.get("text", "").lower().startswith(label.lower()):
+                    return node
+            time.sleep(.3)
+        raise AssertionError(f"Update settings did not show {label!r}")
+
+    automatic = "Check for engine updates automatically"
+    wifi = "Use Wi-Fi only for updates"
+    check = "Check for updates now"
+    tap(r"^Offline settings$", app, 180)
+    assert find(automatic).get("checked") == "true"
+    assert find(wifi).get("checked") == "false"
+    assert press_node(find(automatic))
+    assert press_node(find(wifi))
+    assert find(automatic).get("checked") == "false"
+    assert find(wifi).get("checked") == "true"
+    assert press_node(find(check))
+    result = find("No internet connection.").get("text")
+    stamp = find("Last result").get("text")
+    tap(r"^Done$", app)
+    tap(r"^Offline settings$", app)
+    assert find(automatic).get("checked") == "false"
+    assert find(wifi).get("checked") == "true"
+    assert find(result).get("text") == result and find(stamp).get("text") == stamp
+    assert press_node(find(wifi))
+    assert press_node(find(check))
+    assert find("No internet connection.").get("text") == result
+    assert press_node(find(automatic))
+    tap(r"^Done$", app)
+    print("Manual check, persistent offline result and independent Wi-Fi preference OK", flush=True)
+
+
 def main():
     stem = "convert-test-" + uuid.uuid4().hex[:10]
     inbox = "/sdcard/Download/" + stem + ".wav"
@@ -83,6 +119,7 @@ def main():
             adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
                 "-d", "file://" + inbox)
             adb("shell", "am", "start", "-n", app + "/.Start")
+            update_settings(app)
             tap(r"Select files to convert|Tap to select a file|Click to select a file", app, 180)
             downloads()
             # DocumentsUI also exposes a separate "Preview the file <name>" button.

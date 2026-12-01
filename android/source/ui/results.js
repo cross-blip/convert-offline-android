@@ -51,7 +51,7 @@ async function write(data,name,folder,status,index,total) {
 export class Results {
   constructor(files,job,defaultName){
     this.files=files;this.job=job;this.base=defaultName?.replace(/\.[^./]+$/,"")||"converted";
-    this.names=uniquePaths(files);this.seen=new Map();this.records=[];this.complete=false;this.busy=false;
+    this.names=uniquePaths(files);this.seen=new Map();this.folderId=null;this.records=[];this.complete=false;this.busy=false;
     this.panel=el("section",undefined,"off-results");this.panel.setAttribute("aria-label",t("Save results","Sonuçları kaydet"));
     this.controls=el("div",undefined,"off-actions");
     this.status=el("p");this.status.setAttribute("role","status");this.status.setAttribute("aria-live","polite");
@@ -79,13 +79,21 @@ export class Results {
     this.busy=true;for(const b of this.controls.children)b.disabled=true;
     const folder=mode==="files"&&this.files.length>1;
     try{
-      if(this.complete&&mode==="files")this.seen.clear();
-      if(folder){this.status.textContent=t("Choose a destination folder.","Hedef klasörü seç.");await expect(rpc("folder"));}
+      if(folder){
+        this.status.textContent=t("Choose a destination folder.","Hedef klasörü seç.");
+        const id=await expect(rpc("folder"));
+        if(id!==this.folderId||this.seen.size===this.files.length){
+          const previous=new Set(this.seen.values());
+          this.records=this.records.filter(record=>!previous.has(record[0]));
+          this.seen.clear();this.renderItems();
+        }
+        this.folderId=id;
+      }
       if(mode==="files"){
         for(let i=0;i<this.files.length;i++){
-          if(this.seen.has(i))continue;
+          if(folder&&this.seen.has(i))continue;
           const f=this.files[i];const r=await write(f.blob||f.bytes,this.names[i].replaceAll("/","_"),folder,this.status,i+1,this.files.length);
-          this.records.push(r);this.seen.set(i,true);this.renderItems();
+          this.records.push(r);if(folder)this.seen.set(i,r[0]);this.renderItems();
         }
       }else{
         this.status.textContent=t("Preparing archive…","Arşiv hazırlanıyor…");
@@ -97,7 +105,7 @@ export class Results {
       if(this.job)await forget(this.job.id).catch(()=>{});
     }catch(error){
       this.status.textContent=(error instanceof Cancelled?t("Save cancelled. Results are still here.","Kaydetme iptal edildi. Sonuçlar burada."):error.message)
-          +(folder&&this.seen.size?t(" Saved files will be skipped on retry."," Yeniden denediğinde kaydedilenler atlanacak."):"");
+          +(folder&&this.seen.size?t(" Select the same folder to resume, or another folder to save all files there."," Aynı klasörü seçersen kaldığın yerden devam edilir. Başka klasörü seçersen tüm dosyalar oraya kaydedilir."):"");
     }finally{
       if(folder)await rpc("endFolder").catch(()=>{});
       this.busy=false;for(const b of this.controls.children)b.disabled=false;

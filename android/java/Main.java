@@ -21,6 +21,8 @@ public final class Main extends Activity {
     private EngineStore engine;private InputFiles input;private boolean closed,healthy,backPending;
     private volatile OutputFile writer;
     private volatile Uri tree;
+    private Uri lastFolder;
+    private String folderId;
     private int waitingId;private WebMessagePort waitingPort;
     private String requestedName;private long requestedSize;
     private JSONArray incoming;private String incomingId;private int shareSerial;
@@ -170,6 +172,7 @@ public final class Main extends Activity {
                 try{
                     switch(op){
                         case "refs":reply(source,id,"ok",input.retain(a.getJSONArray(2),a.getString(3)));break;
+                        case "reconcile":input.reconcile(a.getString(2));reply(source,id,"ok","");break;
                         case "forget":input.forget(a.getString(2));reply(source,id,"ok","");break;
                         case "chunk":if(writer==null)throw new IOException();writer.append(a.getString(2));reply(source,id,"ok","");break;
                         case "finish":
@@ -218,7 +221,10 @@ public final class Main extends Activity {
             WebMessagePort source=waitingPort;int id=waitingId;waitingPort=null;
             Uri u=status==RESULT_OK&&data!=null?data.getData():null;
             if(u==null||!"content".equals(u.getScheme())){reply(source,id,"cancelled","");return;}
-            if(code==TREE){tree=u;reply(source,id,"ok","");}
+            if(code==TREE){
+                if(!u.equals(lastFolder)){lastFolder=u;folderId=UUID.randomUUID().toString();}
+                tree=u;reply(source,id,"ok",folderId);
+            }
             else{String name=requestedName;long size=requestedSize;io.execute(()->openTarget(source,id,u,name,size,null));}
         }
     }
@@ -249,7 +255,7 @@ public final class Main extends Activity {
     }
     private void settings(){
         LinearLayout l=new LinearLayout(this);l.setOrientation(1);int pad=(int)(20*getResources().getDisplayMetrics().density);l.setPadding(pad,pad,pad,0);
-        TextView version=new TextView(this);version.setText("Convert Offline 1.2 · "+engine.revision().substring(0,8));l.addView(version);
+        TextView version=new TextView(this);version.setText("Convert Offline 1.2.1 · "+engine.revision().substring(0,8));l.addView(version);
         Switch toggle=new Switch(this);toggle.setText(t("Auto-update on Wi-Fi","Wi-Fi’da otomatik güncelle"));toggle.setChecked(engine.auto());l.addView(toggle);
         TextView detail=new TextView(this);detail.setText(updateText(engine.status()));l.addView(detail);
         EngineStore.Report listener=s->main.post(()->{if(!closed)detail.setText(updateText(s));});

@@ -44,9 +44,10 @@ function mount(){
   const header=document.querySelector(".upload-card-header,.conversion-header");
   if(header&&!header.contains(toolbar))header.append(toolbar);
   const area=document.querySelector(".loading-screen.state-done .loading-actions");
-  if(active&&area&&!recoveryDialog){
-    if(active.panel.parentElement!==area.parentElement)area.after(active.panel);
-    area.classList.add("off-has-results");
+  if(active&&!recoveryDialog){
+    const anchor=area||topStatus;
+    if(active.panel.previousElementSibling!==anchor)anchor.after(active.panel);
+    if(area)area.classList.add("off-has-results");
   }
 }
 function renderBanner(){
@@ -64,7 +65,7 @@ async function removeJob(){
   renderBanner();
 }
 function clearResults(){
-  stamp++;active?.panel.remove();active=null;
+  stamp++;running=false;active?.panel.remove();active=null;
   document.querySelectorAll(".off-has-results").forEach(e=>e.classList.remove("off-has-results"));
   rpc("clearSaved").catch(()=>{});
 }
@@ -125,10 +126,18 @@ async function runConversion(files,from,to,options={}){
   const ticket=++stamp;running=true;active?.panel.remove();active=null;remembered=null;renderBanner();
   let localJob;
   try{
-    try{localJob=await checkpoint(files,from,to,options.settings);if(ticket===stamp)job=localJob;}
-    catch{tell(t("This conversion could not be checkpointed.","Bu işlem için kurtarma kaydı oluşturulamadı."));}
+    job=null;
+    try{
+      const id=crypto.randomUUID();
+      job={id};
+      localJob=await checkpoint(id,files,from,to,options.settings);
+    }
+    catch{
+      if(ticket===stamp)tell(t("This conversion could not be checkpointed.","Bu işlem için kurtarma kaydı oluşturulamadı."));
+    }
     if(ticket!==stamp||options.abort?.aborted)return null;
     await rpc("clearSaved");
+    if(ticket!==stamp||options.abort?.aborted)return null;
     const result=await engine(files,from,to,options);
     if(result?.files?.length&&ticket===stamp){active=new Results(result.files,localJob,files[0]?.name);mount();}
     return result;
@@ -169,15 +178,26 @@ function showRecovery(){
   d.onclose=()=>{recoveryDialog=null;d.remove();};document.body.append(d);d.showModal();
 }
 function readyInput(){return document.querySelector("#uploadFile:enabled")&&window.handlerDefs?.length&&typeof window.tryConvertByTraversing==="function";}
+async function probe(preferred,bytes,from,to,offset,signature){
+  const candidates=window.handlerDefs.filter(h=>
+    h.supportedFormats?.some(f=>f.extension===from&&f.from)&&h.supportedFormats.some(f=>f.extension===to&&f.to));
+  const handler=candidates.find(h=>h.name===preferred)||candidates[0];
+  if(!handler)throw Error("Missing converter: "+from+" → "+to);
+  const src=handler.supportedFormats.find(f=>f.extension===from&&f.from);
+  const dst=handler.supportedFormats.find(f=>f.extension===to&&f.to);
+  const result=await engine([{name:"probe."+from,bytes}],{format:src,handler},{format:dst,handler},{});
+  const output=result?.files?.[0]?.bytes;
+  if(!output||String.fromCharCode(...output.subarray(offset,offset+signature.length))!==signature)
+    throw Error("Conversion check failed: "+from+" → "+to);
+}
 async function smoke(){
-  const handler=window.handlerDefs.find(h=>h.name==="canvasToBlob");
-  if(!handler)throw Error("canvas conversion adapter");
-  const src=handler.supportedFormats.find(f=>f.extension==="png"),dst=handler.supportedFormats.find(f=>f.extension==="webp");
   const c=document.createElement("canvas");c.width=c.height=3;c.getContext("2d").fillRect(0,0,3,3);
   const pic=await new Promise(res=>c.toBlob(res));const bytes=new Uint8Array(await pic.arrayBuffer());
-  const r=await engine([{name:"probe.png",bytes}],{format:src,handler},{format:dst,handler},{});
-  const b=r?.files?.[0]?.bytes;
-  if(!b||String.fromCharCode(...b.subarray(8,12))!=="WEBP")throw Error("engine probe");
+  await probe("canvasToBlob",bytes,"png","webp",8,"WEBP");
+  // 16 silent mono PCM samples in a standard RIFF/WAVE container.
+  const wav=Uint8Array.from(atob("UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="),c=>c.charCodeAt(0));
+  await probe("FFmpeg",wav,"wav","flac",0,"fLaC");
+  if(!toolbar?.isConnected)throw Error("Missing Android controls");
 }
 async function init(){
   if(!readyInput())return;
@@ -186,7 +206,11 @@ async function init(){
     const hello=await rpc("hello");
     if(hello.value===true)await smoke();
     window.tryConvertByTraversing=runConversion;
-    remembered=await previous().catch(()=>null);ready=true;renderBanner();
+    try{
+      remembered=await previous();
+      await rpc("reconcile",remembered?.id||"");
+    }catch{remembered=null;}
+    ready=true;renderBanner();
     await rpc("ready");await syncInbox();
   }catch(e){tell(e.message);rpc("incompatible").catch(()=>{});}
 }

@@ -125,7 +125,7 @@ final class EngineStore {
             if(!url.getProtocol().equals("https") || url.getUserInfo()!=null)throw new IOException("https");
             HttpURLConnection c=(HttpURLConnection)n.openConnection(url);
             c.setConnectTimeout(10000);c.setReadTimeout(45000);c.setUseCaches(false);c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("Accept",ACCEPT);c.setRequestProperty("User-Agent","Convert-Offline-Android/1.2");
+            c.setRequestProperty("Accept",ACCEPT);c.setRequestProperty("User-Agent","Convert-Offline-Android/1.2.1");
             if("ghcr.io".equals(url.getHost())&&url.getPort()==-1&&token!=null)c.setRequestProperty("Authorization","Bearer "+token);
             int code=c.getResponseCode();
             if(code==200){

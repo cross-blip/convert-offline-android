@@ -36,7 +36,7 @@ test -n "$line"
 
 mv "$RUNNER_TEMP/original-index.html" "$ENGINE/index.html"
 rm "$ENGINE/cap.js"
-sha256sum "$ENGINE/assets/ffmpeg-core.wasm-BO5iNqY1.gz"
+printf '%s  %s\n' dfa4fdc2e17c615dffc611f4668df63619bdf6e43db1d35e83ad4eca6d2fb80a "$ENGINE/assets/ffmpeg-core.wasm-BO5iNqY1.gz" | sha256sum --check
 bash android/build.sh "$RUNNER_TEMP/unchanged-build" "$RUNNER_TEMP/unchanged.apk"
 sha256sum "$RUNNER_TEMP/unchanged.apk"
 adb uninstall org.offlineconvert.android

@@ -1,0 +1,104 @@
+name: Compare original and rebuilt WASM on Android 15
+on:
+  push:
+    branches: [ci/wasm-source-comparison-436ade8]
+permissions:
+  contents: read
+jobs:
+  offline-aiff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - name: Check out test branch and verify application sources against the control
+        run: |
+          git clone --quiet --no-checkout --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=436ade814c2bd943718dcba28445e05dde9fb688897798e71ebc9b96e4cbcb0b
+          git fetch --quiet --depth 1 origin "$base"
+          git diff --exit-code "$base" HEAD -- android scripts LICENSE tests/android_webview.py
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare Android, source build tools and offline media verifier
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y brotli ffmpeg
+          docker info --format '{{.ServerVersion}}'
+          node --version
+          bun --version
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+      - name: Build control and independently sourced experiment, verify APK member hashes
+        run: bash tests/build_comparison.sh
+      - name: Run both clean installs on one KVM device and verify the saved AIFF
+        timeout-minutes: 36
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          emulator -accel-check
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb shell svc data disable
+          adb shell getprop ro.build.version.release
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell cmd wifi status
+          adb shell getprop ro.build.fingerprint
+          grep -E 'Pkg.Revision|SystemImage' "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/source.properties"
+          provider() { adb shell dumpsys webviewupdate | sed -n '/Current WebView package/p' | tr -d '\r'; }
+          baseline="$(provider)"
+          test -n "$baseline"
+          echo "WebView for both candidates: $baseline (historical version 124.0.6367.219)"
+          package=org.offlineconvert.android
+          failed=0
+          for candidate in control experiment; do
+            echo "::group::$candidate"
+            if adb shell pm path "$package" | grep -q '^package:'; then adb uninstall "$package"; fi
+            test -z "$(adb shell pm path "$package")"
+            test "$(provider)" = "$baseline"
+            test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+            adb install --no-incremental "$RUNNER_TEMP/$candidate.apk"
+            adb shell dumpsys package "$package" | grep -E 'versionCode=|versionName='
+            if ! python3 tests/android_aiff_comparison.py; then
+              failed=1
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 75 || true
+            fi
+            test "$(provider)" = "$baseline"
+            echo "::endgroup::"
+          done
+          exit "$failed"

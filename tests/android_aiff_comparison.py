@@ -205,8 +205,8 @@ def main():
         ui.tap("^" + re.escape(path.name) + r"(?:$|[,\n])", "documentsui")
         select_pair(app)
         handler_proved = conversion_log(stem, app)
-        ui.tap(r"^Save (?:1 )?file$", app, 180)
-        visit_downloads()
+        ui.tap(r"^Save file$", app, 100)
+        ui.downloads()
         ui.tap(r"^SAVE$|:id/button_save$", "documentsui")
         target = Path(d) / "saved.aif"
         for _ in range(60):

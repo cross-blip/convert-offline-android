@@ -210,7 +210,12 @@ def main():
         handler_proved = conversion_log(stem, app)
         ui.tap(r"^Save file$", app, 100)
         ui.downloads()
-        ui.tap(r"^SAVE$|:id/button_save$", "documentsui")
+        # Perform the system button's accessibility click instead of an interpolated screen coordinate.
+        time.sleep(1)
+        result = ui.adb("shell","am","instrument","-w","test.picker/.Save")
+        print("DocumentsUI Save action:", result, flush=True)
+        assert "system_save=true" in result, ui.adb("logcat","-d","-s","PickerTest:I")
+
         target = Path(d) / "saved.aif"
         observed = []
         for attempt in range(24):

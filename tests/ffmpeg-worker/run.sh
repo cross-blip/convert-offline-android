@@ -35,4 +35,5 @@ cmp "$RUNNER_TEMP/input.pcm" "$RUNNER_TEMP/roundtrip.pcm"
 bash android/build.sh "$RUNNER_TEMP/single-build" "$RUNNER_TEMP/single.apk"
 adb uninstall org.offlineconvert.android
 adb install --no-incremental "$RUNNER_TEMP/single.apk"
+bash tests/ffmpeg-worker/picker/install.sh
 python3 tests/android_aiff_comparison.py

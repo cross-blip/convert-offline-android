@@ -31,7 +31,7 @@ def fixture(path):
 
 def choose_format():
     end = time.monotonic() + 95
-    searched = False
+    search_attempts = 0
     previous = None
     while time.monotonic() < end:
         nodes = list(test.live_screen().iter("node"))
@@ -60,11 +60,22 @@ def choose_format():
                 previous = None
             else:
                 previous = state
-        elif pattern.startswith(r"\.hevc") and not searched:
-            search = next((n for _, n in choices if n.get("class") == "android.widget.EditText"), None)
-            if search is not None and ui.press_node(search):
+        elif pattern.startswith(r"\.hevc"):
+            search = next((n for n in nodes if app in n.get("package", "") and test.valid(n)
+                           and (n.get("class") == "android.widget.EditText" or
+                                any("search output formats" in v.casefold() for v in test.labels_of(n)))), None)
+            pill = next((n for label, n in choices if re.fullmatch(r"\d+ output formats?", label)), None)
+            if search_attempts < 2 and ((search is not None and ui.press_node(search)) or
+                                        (pill is not None and ui.press_node(pill))):
+                time.sleep(.7)
                 ui.adb("shell", "input", "text", "hevc")
-                searched = True
+                search_attempts += 1
+            else:
+                cards = [ui.bounds(n) for label, n in choices if label.startswith(".")]
+                if len(cards) > 2:
+                    y1 = min(c[1] for c in cards)
+                    y2 = max(c[3] for c in cards)
+                    ui.adb("shell", "input", "swipe", "450", str(y2 - 20), "450", str(y1 + 20), "440")
         time.sleep(.4)
     raise AssertionError(f"Cannot select {pattern}. Labels: {sorted(labels)[:80]}")
 

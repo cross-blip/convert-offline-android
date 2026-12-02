@@ -1,0 +1,31 @@
+set -euo pipefail
+src="$RUNNER_TEMP/single-source"
+mkdir "$src"
+tar xzf "$UPSTREAM_SOURCE" --strip-components=1 -C "$src"
+cp tests/ffmpeg-worker/audio.c "$src/recipe/ffmpeg/"
+python3 tests/ffmpeg-worker/build.py "$src/recipe/ffmpeg/build.sh"
+(cd "$src" && bun install --frozen-lockfile --ignore-scripts && bun run build:prebuild ffmpeg --force)
+archive=$(find "$src/.cache/convert-build/prebuilts" -name 'ffmpeg-*.tar.gz' -type f)
+mkdir "$ENGINE/assets/single"
+tar xzf "$archive" --strip-components=1 -C "$ENGINE/assets/single"
+cp tests/ffmpeg-worker/adapter.js "$ENGINE/assets/single/"
+sha256sum "$ENGINE/assets/single/pcm-core.wasm"
+python3 - "$ENGINE" <<'PY'
+from pathlib import Path
+import sys
+for p in (Path(sys.argv[1])/'assets').glob('FFmpeg-*.js'):
+    s=p.read_text()
+    guard="if(!globalThis.crossOriginIsolated)throw Error(`can't run without multithreading!`);"
+    entry="async doConvert(e,t,n,r){"
+    assert s.count(guard)==s.count(entry)==1
+    p.write_text(s.replace(guard,'if(!globalThis.crossOriginIsolated){await import("./single/adapter.js");this.ready=true;return;}').replace(entry,entry+'if(!globalThis.crossOriginIsolated)return (await import("./single/adapter.js")).convert(e,t,n,r);'))
+PY
+printf '{"type":"module"}' > "$ENGINE/assets/single/package.json"
+ffmpeg -v error -f lavfi -i sine=frequency=440:duration=0.1:sample_rate=8000 -c:a pcm_s16le "$RUNNER_TEMP/input.wav"
+node tests/ffmpeg-worker/check.mjs "$ENGINE/assets/single/pcm-core.js" "$RUNNER_TEMP/input.wav" "$RUNNER_TEMP/roundtrip.wav"
+for f in input roundtrip; do ffmpeg -v error -i "$RUNNER_TEMP/$f.wav" -f s16le "$RUNNER_TEMP/$f.pcm"; done
+cmp "$RUNNER_TEMP/input.pcm" "$RUNNER_TEMP/roundtrip.pcm"
+bash android/build.sh "$RUNNER_TEMP/single-build" "$RUNNER_TEMP/single.apk"
+adb uninstall org.offlineconvert.android
+adb install --no-incremental "$RUNNER_TEMP/single.apk"
+python3 tests/android_aiff_comparison.py

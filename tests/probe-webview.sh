@@ -31,3 +31,9 @@ for i in {1..60}; do
   sleep 1
 done
 test -n "$line"
+
+if [[ "$line" == *'"isolated":false'* ]]; then
+  source tests/ffmpeg-worker/run.sh
+else
+  python3 tests/android_aiff_comparison.py
+fi

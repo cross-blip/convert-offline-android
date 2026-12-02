@@ -35,6 +35,19 @@ def verify_output(path, expected):
     print("800/800 PCM samples exact, 8000 Hz mono S16, PCM SHA-256:", hashlib.sha256(decoded).hexdigest())
 
 
+def live_screen():
+    # Android can return a null accessibility root during DocumentsUI and WebView transitions.
+    deadline = time.monotonic() + 40
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            return ui.screen()
+        except (ElementTree.ParseError, subprocess.SubprocessError) as exc:
+            last = exc
+            time.sleep(.5)
+    raise RuntimeError("No stable Android accessibility snapshot for 40 seconds") from last
+
+
 def labels_of(node):
     return [v for k in ("text", "content-desc", "resource-id") if (v := node.get(k))]
 
@@ -44,7 +57,7 @@ def visit_downloads(filename=None):
     deadline = time.monotonic() + 65
     chose_root = False
     while time.monotonic() < deadline:
-        tree = ui.screen()
+        tree = live_screen()
         native = [n for n in tree.iter("node") if "documentsui" in n.get("package", "")]
         if filename and any(filename in labels_of(n) and valid(n) for n in native):
             return
@@ -89,7 +102,7 @@ def select_pair(app):
     prev = None
     diagnostic = None
     while time.monotonic() < deadline:
-        tree = ui.screen()
+        tree = live_screen()
         nodes = list(tree.iter("node"))
         picker = any("documentsui" in n.get("package", "") for n in nodes)
         package = "documentsui" if picker else app
@@ -145,7 +158,7 @@ def conversion_log(stem, app):
     while time.monotonic() < end:
         console = ui.adb("logcat", "-d", "-s", "chromium:I")
         try:
-            nodes = ui.screen().iter("node")
+            nodes = live_screen().iter("node")
         except (ElementTree.ParseError, subprocess.SubprocessError):
             nodes = ()
         lines = [n.get(k, "") for n in nodes if n.get("package") == app for k in ("text", "content-desc") if n.get(k)]

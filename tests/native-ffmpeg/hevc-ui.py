@@ -133,17 +133,38 @@ def run_case(name, width, height, frames, num, den, rejected=False):
         print("DocumentsUI native save:", result, flush=True)
         assert "system_save=true" in result
         target = Path(temporary) / (name + ".hevc")
-        for _ in range(30):
-            pull = subprocess.run(["adb", "pull", dest + target.name, str(target)], capture_output=True)
-            if pull.returncode == 0 and target.stat().st_size > 0:
-                check(target, expected, width, height, frames)
-                ui.wait_for_offline()
-                return
+        status = []
+        for attempt in range(22):
+            paths = ui.adb("shell", "find /storage/emulated/0/ -type f 2>/dev/null; true").splitlines()
+            for saved in paths:
+                if name not in saved or saved.endswith("." + source_ext):
+                    continue
+                pull = subprocess.run(["adb", "pull", saved, str(target)], capture_output=True)
+                if pull.returncode == 0 and target.stat().st_size > 0:
+                    print("Actual DocumentsUI destination:", saved, flush=True)
+                    check(target, expected, width, height, frames)
+                    ui.wait_for_offline()
+                    return
+            if attempt in (1, 6, 14):
+                nodes = list(test.live_screen().iter("node"))
+                status = [v for n in nodes for v in test.labels_of(n) if ":id/" not in v]
+                print("Save state:", status[-25:], "Files:", paths[-10:], flush=True)
+                if any("documentsui" in n.get("package", "") and
+                       any(v.casefold() == "save" for v in test.labels_of(n)) for n in nodes):
+                    ui.adb("shell", "am", "instrument", "-w", "test.picker/.Save")
             time.sleep(1)
-        raise AssertionError("DocumentsUI did not save the HEVC destination")
+        raise AssertionError(f"DocumentsUI did not save the HEVC destination: {status[-20:]}")
 
 
 if __name__ == "__main__":
-    run_case("native-small", 128, 96, 7, 24, 1)
-    run_case("native-wide", 256, 144, 4, 30000, 1001)
-    run_case("native-too-many", 64, 64, 13, 25, 1, rejected=True)
+    failures = []
+    cases = [("native-small", 128, 96, 7, 24, 1, False),
+             ("native-wide", 256, 144, 4, 30000, 1001, False),
+             ("native-too-many", 64, 64, 13, 25, 1, True)]
+    for case in cases:
+        try:
+            run_case(*case)
+        except (AssertionError, subprocess.SubprocessError) as error:
+            print(f"{case[0]} failed: {error}", flush=True)
+            failures.append(case[0])
+    assert not failures, failures

@@ -1,7 +1,7 @@
-name: Android native HEVC through the UI
+name: Bounded Android HEVC variable-input proof
 on:
   push:
-    branches: [ci/android-native-hevc-ui]
+    branches: [ci/android-native-hevc-bounded]
 permissions:
   contents: read
 jobs:

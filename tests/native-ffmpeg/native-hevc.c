@@ -3,7 +3,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavutil/opt.h>
 
-enum { WIDTH = 192, HEIGHT = 128, MAX_OUTPUT = 262144 };
+enum { MAX_INPUT = 256*1024, MAX_OUTPUT = 384*1024 };
 #define TRY(action) do { status = (action); if (status < 0) goto cleanup; } while (0)
 
 static int drain(AVCodecContext *encoder, AVPacket *packet, FILE *file, size_t *bytes)
@@ -20,9 +20,14 @@ static int drain(AVCodecContext *encoder, AVPacket *packet, FILE *file, size_t *
     return status;
 }
 
-static int encode_hevc(const char *input_path, const char *output_path, int count)
+static int encode_hevc(const char *input_path, const char *output_path, int count,
+                       int width, int height, int num, int den)
 {
-    if (count < 1 || count > 4) return AVERROR(EINVAL);
+    if (width < 64 || width > 320 || height < 64 || height > 320 || ((width | height) & 1)
+            || width * height > 76800 || count < 1 || count > 12 || den < 1 || den > 99999
+            || num < den || num > 99999 || num > 60 * den || count * den > 2 * num
+            || count * width * height * 3 / 2 > MAX_INPUT)
+        return AVERROR(EINVAL);
     const AVCodec *codec = avcodec_find_encoder_by_name("libx265");
     if (!codec) return AVERROR_ENCODER_NOT_FOUND;
     AVCodecContext *encoder = avcodec_alloc_context3(codec);
@@ -36,25 +41,25 @@ static int encode_hevc(const char *input_path, const char *output_path, int coun
     output = fopen(output_path, "wb");
     if (!input || !output) { status = AVERROR(EIO); goto cleanup; }
 
-    encoder->width = WIDTH;
-    encoder->height = HEIGHT;
-    encoder->time_base = (AVRational){1, 25};
-    encoder->framerate = (AVRational){25, 1};
+    encoder->width = width;
+    encoder->height = height;
+    encoder->time_base = (AVRational){den, num};
+    encoder->framerate = (AVRational){num, den};
     encoder->pix_fmt = AV_PIX_FMT_YUV420P;
     encoder->thread_count = 2;
     TRY(av_opt_set(encoder->priv_data, "preset", "ultrafast", 0));
     TRY(av_opt_set(encoder->priv_data, "x265-params",
                    "lossless=1:pools=2:frame-threads=2:wpp=1:log-level=error", 0));
     TRY(avcodec_open2(encoder, codec, NULL));
-    frame->width = WIDTH;
-    frame->height = HEIGHT;
+    frame->width = width;
+    frame->height = height;
     frame->format = AV_PIX_FMT_YUV420P;
     TRY(av_frame_get_buffer(frame, 0));
     for (int i = 0; i < count; i++) {
         TRY(av_frame_make_writable(frame));
         for (int p = 0; p < 3; p++) {
-            int rows = p ? HEIGHT/2 : HEIGHT;
-            size_t cols = p ? WIDTH/2 : WIDTH;
+            int rows = p ? height/2 : height;
+            size_t cols = p ? width/2 : width;
             for (int row = 0; row < rows; row++) {
                 if (fread(frame->data[p] + row * frame->linesize[p], 1, cols, input) != cols) {
                     status = AVERROR_INVALIDDATA;
@@ -80,13 +85,14 @@ cleanup:
 }
 
 JNIEXPORT jint JNICALL Java_org_offlineconvert_android_NativeHevc_encodeHevc(
-        JNIEnv *env, jclass type, jstring input_name, jstring output_name, jint count)
+        JNIEnv *env, jclass type, jstring input_name, jstring output_name, jint count,
+        jint width, jint height, jint num, jint den)
 {
     (void)type;
     const char *input = (*env)->GetStringUTFChars(env, input_name, NULL);
     if (!input) return AVERROR(ENOMEM);
     const char *output = (*env)->GetStringUTFChars(env, output_name, NULL);
-    int status = output ? encode_hevc(input, output, count) : AVERROR(ENOMEM);
+    int status = output ? encode_hevc(input, output, count, width, height, num, den) : AVERROR(ENOMEM);
     if (output) (*env)->ReleaseStringUTFChars(env, output_name, output);
     (*env)->ReleaseStringUTFChars(env, input_name, input);
     return status;

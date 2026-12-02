@@ -19,6 +19,9 @@ replace("android/java/Main.java", 'case "refs":', '''case "native-pcm-aiff":
                                         ? NativeHevc.convert(this,a.getString(2))
                                         : NativePcm.convert(this,a.getString(2));
                                 reply(source,id,"ok",value);
+                            } catch (NativeHevc.InvalidInput invalid) {
+                                android.util.Log.i("NativeFFmpeg","HEVC input rejected: " + invalid.getMessage());
+                                reply(source,id,"invalid-input",invalid.getMessage());
                             } catch (LinkageError unavailable) {
                                 reply(source,id,"error","");
                             }
@@ -28,10 +31,12 @@ replace("android/source/ui/mobile.js", "    const result=await engine(files,from
     const source = files.length === 1 ? files[0] : null;
     const fromFormat = from.format.format, toFormat = to.format.format;
     const pcm = fromFormat === "wav" && toFormat === "aiff" && source?.bytes?.length <= 65536;
-    const hevc = fromFormat === "yuv4mpegpipe" && toFormat === "hevc" && source?.bytes?.length <= 147600;
+    const hevc = fromFormat === "yuv4mpegpipe" && toFormat === "hevc" && source !== null;
     if ((pcm || hevc) && !Object.keys(options.settings || {}).length) {
+      if (hevc && source.bytes.length > 262144) throw new Error("Native HEVC input exceeds 256 KiB");
       const encoded = btoa(Array.from(source.bytes, byte=>String.fromCharCode(byte)).join(""));
       const native = await rpc(hevc ? "native-hevc" : "native-pcm-aiff", encoded);
+      if (native.state === "invalid-input") throw new Error("Native HEVC input rejected: " + native.value);
       if (native.state === "ok") {
         const bytes = Uint8Array.from(atob(native.value), byte=>byte.charCodeAt(0));
         const name = source.name.replace(/\.[^.]+$/,"") + (hevc ? ".hevc" : ".aif");

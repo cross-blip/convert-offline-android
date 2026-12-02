@@ -1,4 +1,4 @@
-"""One three-frame lossless conversion via the actual Android and WebView UI."""
+"""Two lossless saves and one limit rejection via the Android and WebView UI."""
 import hashlib
 import json
 from pathlib import Path
@@ -17,14 +17,13 @@ dest = "/sdcard/Download/"
 source_ext = "yuv4mpegpipe"
 
 
-def fixture(path):
-    w, h = 192, 128
+def fixture(path, w, h, count, num, den):
     frames = [
         bytes((x*3 + y*5 + i*19) % 220 + 16 for y in range(h) for x in range(w))
         + bytes([100+i]) * (w*h//4) + bytes([157-i]) * (w*h//4)
-        for i in range(3)
+        for i in range(count)
     ]
-    path.write_bytes(b"YUV4MPEG2 W192 H128 F25:1 Ip A1:1 C420jpeg\n"
+    path.write_bytes(f"YUV4MPEG2 W{w} H{h} F{num}:{den} Ip A1:1 C420jpeg\n".encode("ascii")
                      + b"".join(b"FRAME\n" + frame for frame in frames))
     return b"".join(frames)
 
@@ -80,21 +79,24 @@ def choose_format():
     raise AssertionError(f"Cannot select {pattern}. Labels: {sorted(labels)[:80]}")
 
 
-def check(path, expected):
+def check(path, expected, width, height, frames):
     details = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", path]))
     stream, = details["streams"]
-    assert (stream["codec_name"], stream["width"], stream["height"]) == ("hevc", 192, 128)
+    assert (stream["codec_name"], stream["width"], stream["height"]) == ("hevc", width, height)
     decoded = subprocess.check_output(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"])
     assert decoded == expected, (len(decoded), len(expected))
-    print("HEVC decoded 3 frames, 110592/110592 YUV bytes exact, YUV SHA-256:",
+    print(f"HEVC decoded {frames} frames {width}x{height}, {len(decoded)} YUV bytes exact, SHA-256:",
           hashlib.sha256(decoded).hexdigest())
     print("Saved HEVC bytes:", path.stat().st_size, "SHA-256:", hashlib.sha256(path.read_bytes()).hexdigest())
 
 
-def main():
+def run_case(name, width, height, frames, num, den, rejected=False):
     with tempfile.TemporaryDirectory() as temporary:
-        source = Path(temporary) / ("native-video." + source_ext)
-        expected = fixture(source)
+        source = Path(temporary) / (name + "." + source_ext)
+        expected = fixture(source, width, height, frames, num, den)
+        ui.adb("shell", "am", "force-stop", app)
+        assert ui.adb("shell", "pm", "clear", app) == "Success"
+        assert ui.adb("shell", "pm", "clear", "com.google.android.documentsui") == "Success"
         ui.adb("shell", "wm", "size", "900x1600")
         ui.adb("shell", "wm", "density", "200")
         for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
@@ -114,20 +116,27 @@ def main():
         test.visit_downloads(source.name)
         ui.tap("^" + re.escape(source.name) + r"(?:$|[,\n])", "documentsui")
         choose_format()
+        if rejected:
+            ui.tap(r"Native HEVC input rejected.*Frame count or duration outside limits", app, 35)
+            log = ui.adb("logcat", "-d", "-s", "NativeFFmpeg:I")
+            assert "HEVC input rejected: Frame count or duration outside limits" in log
+            assert "libx265 HEVC encoded" not in log
+            print(log, flush=True)
+            return
         ui.tap(r"^Save file$", app, 55)
         native_logs = ui.adb("logcat", "-d", "-s", "NativeFFmpeg:I")
         print(native_logs, flush=True)
-        assert "libx265 HEVC encoded 3 frames" in native_logs
+        assert f"libx265 HEVC encoded {frames} frames, {width}x{height} at {num}/{den}" in native_logs
         ui.downloads()
         time.sleep(1)
         result = ui.adb("shell", "am", "instrument", "-w", "test.picker/.Save")
         print("DocumentsUI native save:", result, flush=True)
         assert "system_save=true" in result
-        target = Path(temporary) / "native-video.hevc"
+        target = Path(temporary) / (name + ".hevc")
         for _ in range(30):
             pull = subprocess.run(["adb", "pull", dest + target.name, str(target)], capture_output=True)
             if pull.returncode == 0 and target.stat().st_size > 0:
-                check(target, expected)
+                check(target, expected, width, height, frames)
                 ui.wait_for_offline()
                 return
             time.sleep(1)
@@ -135,4 +144,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_case("native-small", 128, 96, 7, 24, 1)
+    run_case("native-wide", 256, 144, 4, 30000, 1001)
+    run_case("native-too-many", 64, 64, 13, 25, 1, rejected=True)

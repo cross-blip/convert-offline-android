@@ -23,6 +23,7 @@ fetch https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n9.0.2 6e374ed6
 mkdir x265 ffmpeg
 tar -xf x265.tar.gz -C x265 --strip-components=1
 tar -xf ffmpeg.tar.gz -C ffmpeg --strip-components=1
+sha256sum x265/COPYING ffmpeg/LICENSE.md ffmpeg/COPYING.GPLv2 ffmpeg/COPYING.GPLv3 ffmpeg/COPYING.LGPLv2.1 ffmpeg/COPYING.LGPLv3
 cmake -S x265/source -B x265-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \

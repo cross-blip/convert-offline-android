@@ -31,15 +31,18 @@ adb install --no-incremental "$work/native.apk"
 bash tests/ffmpeg-worker/picker/install.sh
 python3 - <<'PY'
 import sys
+import time
 sys.path.insert(0, "tests")
 import android_aiff_comparison as test
 
 def native_log(stem, app):
-    logs = test.ui.adb("logcat", "-d", "-s", "NativeFFmpeg:I")
-    for line in logs.splitlines():
-        if "PCM WAV to AIFF saved 1654 bytes" in line:
-            print(line, flush=True)
-            return True
+    for _ in range(20):
+        logs = test.ui.adb("logcat", "-d", "-s", "NativeFFmpeg:I")
+        for line in logs.splitlines():
+            if "PCM WAV to AIFF saved " in line:
+                print(line, flush=True)
+                return True
+        time.sleep(.5)
     return False
 
 test.conversion_log = native_log

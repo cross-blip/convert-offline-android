@@ -99,8 +99,8 @@ def run_case(name, width, height, frames, num, den, rejected=False):
         assert ui.adb("shell", "pm", "clear", "com.google.android.documentsui") == "Success"
         ui.adb("shell", "wm", "size", "900x1600")
         ui.adb("shell", "wm", "density", "200")
-        for name in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
-            ui.adb("shell", "settings", "put", "global", name, "0")
+        for animation_setting in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+            ui.adb("shell", "settings", "put", "global", animation_setting, "0")
         ui.adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
         ui.adb("shell", "svc", "wifi", "disable")
         ui.adb("shell", "svc", "data", "disable")

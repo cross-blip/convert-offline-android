@@ -17,6 +17,10 @@ if (typeof document === "undefined") postMessage(measure());
 else {
   const page=measure();
   const worker=new Worker("cap.js");
+  try {
+    worker.postMessage(new WebAssembly.Memory({initial:1, maximum:1, shared:true}));
+    console.log("FFCAP Wasm shared memory can be posted");
+  } catch(e) { console.log("FFCAP Wasm shared memory post rejected: "+e.name); }
   worker.onmessage=e=>{ console.log("FFCAP "+JSON.stringify({page,worker:e.data})); worker.terminate(); };
 }
 JS
@@ -27,7 +31,7 @@ adb logcat -c
 adb shell am start -n org.offlineconvert.android/.Start
 for i in {1..60}; do
   line=$(adb logcat -d -s chromium:I | grep 'INFO:CONSOLE.*FFCAP {' | tail -1 || true)
-  if [[ -n "$line" ]]; then echo "$line"; break; fi
+  if [[ -n "$line" ]]; then adb logcat -d -s chromium:I | grep "INFO:CONSOLE.*FFCAP"; break; fi
   sleep 1
 done
 test -n "$line"

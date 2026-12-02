@@ -17,6 +17,7 @@ tar xzf "$archive" --strip-components=1 -C "$ENGINE/assets/single"
 touch -d 1980-01-02 "$ENGINE/assets/single/pcm-core.js" "$ENGINE/assets/single/pcm-core.wasm"
 cp tests/ffmpeg-worker/adapter.js "$ENGINE/assets/single/"
 sha256sum "$ENGINE/assets/single/pcm-core.wasm"
+python3 tests/ffmpeg-worker/prune.py "$ENGINE"
 python3 - "$ENGINE" <<'PY'
 from pathlib import Path
 import sys
@@ -32,8 +33,12 @@ ffmpeg -v error -f lavfi -i sine=frequency=440:duration=0.1:sample_rate=8000 -c:
 node tests/ffmpeg-worker/check.mjs "$ENGINE/assets/single/pcm-core.js" "$RUNNER_TEMP/input.wav" "$RUNNER_TEMP/roundtrip.wav"
 for f in input roundtrip; do ffmpeg -v error -i "$RUNNER_TEMP/$f.wav" -f s16le "$RUNNER_TEMP/$f.pcm"; done
 cmp "$RUNNER_TEMP/input.pcm" "$RUNNER_TEMP/roundtrip.pcm"
+stat -c 'Original probe APK: %s bytes' "$RUNNER_TEMP/probe.apk"
 bash android/build.sh "$RUNNER_TEMP/single-build" "$RUNNER_TEMP/single.apk"
+stat -c 'Pruned-route PCM prototype APK: %s bytes' "$RUNNER_TEMP/single.apk"
 adb uninstall org.offlineconvert.android
 adb install --no-incremental "$RUNNER_TEMP/single.apk"
 bash tests/ffmpeg-worker/picker/install.sh
 python3 tests/android_aiff_comparison.py
+
+CONVERT_VARIANT=fdroid python3 tests/android_webview.py

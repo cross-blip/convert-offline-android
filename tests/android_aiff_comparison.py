@@ -209,14 +209,27 @@ def main():
         ui.downloads()
         ui.tap(r"^SAVE$|:id/button_save$", "documentsui")
         target = Path(d) / "saved.aif"
-        for _ in range(60):
-            for ext in (".aif", ".aiff"):
-                proc = subprocess.run(["adb", "pull", dest + stem + ext, str(target)], capture_output=True)
+        observed = []
+        for attempt in range(24):
+            paths = ui.adb("shell", "find", "/storage/emulated/0/", "-type", "f").splitlines()
+            matches = [p for p in paths if stem in p and not p.endswith(".wav")]
+            for saved in matches:
+                proc = subprocess.run(["adb", "pull", saved, str(target)], capture_output=True)
                 if proc.returncode == 0 and target.stat().st_size >= len(pcm):
+                    print("Actual DocumentsUI destination:", saved, flush=True)
                     verify_output(target, pcm)
                     assert handler_proved, "Saved audio verified, actual FFmpeg handler not proven"
                     ui.wait_for_offline()
                     return
+            if attempt in (1, 6, 18):
+                nodes = list(live_screen().iter("node"))
+                observed = [v for n in nodes for v in labels_of(n) if v and (not ":id/" in v)]
+                print("Save state:", observed[-40:], "Visible storage files:", paths[-20:], flush=True)
+                # During the folder transition the first coordinate tap can land before the save button settles.
+                button = next((n for n in nodes if "documentsui" in n.get("package","") and
+                               n.get("resource-id","").endswith("/button_save") and valid(n)), None)
+                if button is not None:
+                    ui.press_node(button)
             time.sleep(1)
         raise AssertionError("No AIFF output saved by Android DocumentsUI")
 

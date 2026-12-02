@@ -20,11 +20,11 @@ jobs:
           git diff --exit-code "$base" HEAD -- android scripts LICENSE tests/android_webview.py
       - name: Install pinned Android NDK and emulator packages
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
       - name: Build the native x86_64 proof from pinned FFmpeg and x265 sources
         run: bash tests/native-ffmpeg/build.sh "$ANDROID_HOME/ndk/28.2.13676358" "$RUNNER_TEMP/native"
       - name: Encode and decode three lossless HEVC frames on Android
-        timeout-minutes: 10
+        timeout-minutes: 19
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
@@ -70,3 +70,4 @@ jobs:
           adb shell getprop ro.build.fingerprint
           grep -E 'Pkg.Revision|SystemImage' "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/source.properties"
           bash tests/native-ffmpeg/smoke.sh "$RUNNER_TEMP/native"
+          bash tests/native-ffmpeg/app.sh "$ANDROID_HOME/ndk/28.2.13676358" "$RUNNER_TEMP/native"

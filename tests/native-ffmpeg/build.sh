@@ -33,7 +33,11 @@ cmake --build x265-build --parallel "$(nproc)"
 cmake --install x265-build
 cd ffmpeg
 export PKG_CONFIG_LIBDIR="$work/prefix/lib/pkgconfig"
+# x265 prefixes Clang's already complete -l:libunwind.a token with a second -l.
+# The NDK clang++ link driver supplies libc++/libunwind itself in static C++ mode.
+sed -i -e 's/ -l-l:libunwind\.a / /g' -e 's/ -l-l:libunwind\.a$//' -e 's/ -lc++ / /g' "$PKG_CONFIG_LIBDIR/x265.pc"
 pkg-config --modversion x265
+pkg-config --static --libs x265
 printf 'FFmpeg native proof ABI=%s Android API=28\n' "$abi"
 "${compiler}-clang" --version
 if ! ./configure --target-os=android --arch="$arch" --enable-cross-compile \

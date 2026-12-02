@@ -20,7 +20,7 @@ jobs:
           git diff --exit-code "$base" HEAD -- android scripts LICENSE tests/android_webview.py
       - name: Prepare Android, source build tools and offline media verifier
         run: |
-          command -v ffmpeg || sudo apt-get install -y ffmpeg
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg; }
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-37.0;google_apis;x86_64"
       - name: Measure worker capabilities and test the requested FFmpeg path
         timeout-minutes: 19
@@ -53,6 +53,7 @@ jobs:
           until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
             if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
               echo "Android emulator did not finish booting" >&2
+              adb devices -l
               exit 1
             fi
             sleep 2

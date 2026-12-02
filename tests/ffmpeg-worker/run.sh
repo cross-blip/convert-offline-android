@@ -44,4 +44,23 @@ python3 tests/android_aiff_comparison.py
 adb shell am force-stop org.offlineconvert.android
 adb shell pm clear org.offlineconvert.android | grep -Fx Success
 adb shell pm clear com.google.android.documentsui | grep -Fx Success
-CONVERT_VARIANT=fdroid python3 tests/android_webview.py
+adb logcat -c
+CONVERT_VARIANT=fdroid python3 - <<'PYFLAC'
+import sys
+import time
+sys.path.insert(0, "tests")
+import android_webview as test
+
+tap = test.tap
+def tap_with_native_save(pattern, app=None, timeout=100):
+    if pattern == r"^SAVE$|:id/button_save$" and app == "documentsui":
+        time.sleep(1)
+        result = test.adb("shell", "am", "instrument", "-w", "test.picker/.Save")
+        assert "system_save=true" in result, result
+        return "SAVE"
+    return tap(pattern, app, timeout)
+
+test.tap = tap_with_native_save
+test.main()
+PYFLAC
+adb logcat -d -s chromium:I | grep -E 'Chose converter .*mediabunny|Converting wav .* flac using .*mediabunny' | tail -5

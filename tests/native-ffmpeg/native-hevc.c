@@ -3,14 +3,14 @@
 #include <libavcodec/avcodec.h>
 #include <libavutil/opt.h>
 
-enum { MAX_INPUT = 256*1024, MAX_OUTPUT = 384*1024 };
+enum { HEVC_INPUT_LIMIT = 256*1024, HEVC_OUTPUT_LIMIT = 384*1024 };
 #define TRY(action) do { status = (action); if (status < 0) goto cleanup; } while (0)
 
 static int drain(AVCodecContext *encoder, AVPacket *packet, FILE *file, size_t *bytes)
 {
     int status;
     while ((status = avcodec_receive_packet(encoder, packet)) == 0) {
-        if (packet->size <= 0 || (size_t)packet->size > MAX_OUTPUT - *bytes)
+        if (packet->size <= 0 || (size_t)packet->size > HEVC_OUTPUT_LIMIT - *bytes)
             return AVERROR(EFBIG);
         if (fwrite(packet->data, 1, packet->size, file) != (size_t)packet->size)
             return AVERROR(EIO);
@@ -26,7 +26,7 @@ static int encode_hevc(const char *input_path, const char *output_path, int coun
     if (width < 64 || width > 320 || height < 64 || height > 320 || ((width | height) & 1)
             || width * height > 76800 || count < 1 || count > 12 || den < 1 || den > 99999
             || num < den || num > 99999 || num > 60 * den || count * den > 2 * num
-            || count * width * height * 3 / 2 > MAX_INPUT)
+            || count * width * height * 3 / 2 > HEVC_INPUT_LIMIT)
         return AVERROR(EINVAL);
     const AVCodec *codec = avcodec_find_encoder_by_name("libx265");
     if (!codec) return AVERROR_ENCODER_NOT_FOUND;

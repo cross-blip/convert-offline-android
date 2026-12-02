@@ -14,6 +14,7 @@ PYARCH
 )
 mkdir "$ENGINE/assets/single"
 tar xzf "$archive" --strip-components=1 -C "$ENGINE/assets/single"
+touch -d 1980-01-02 "$ENGINE/assets/single/pcm-core.js" "$ENGINE/assets/single/pcm-core.wasm"
 cp tests/ffmpeg-worker/adapter.js "$ENGINE/assets/single/"
 sha256sum "$ENGINE/assets/single/pcm-core.wasm"
 python3 - "$ENGINE" <<'PY'

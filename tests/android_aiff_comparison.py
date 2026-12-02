@@ -193,6 +193,9 @@ def main():
         for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
             ui.adb("shell", "settings", "put", "global", key, "0")
         assert ui.adb("shell", "pm", "clear", "com.google.android.documentsui") == "Success"
+        ui.adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+        ui.adb("shell", "svc", "wifi", "disable")
+        ui.adb("shell", "svc", "data", "disable")
         ui.wait_for_offline()
         assert ui.adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
         print("Airplane mode = 1, active default network = none, input SHA-256:", hashlib.sha256(path.read_bytes()).hexdigest())
@@ -211,7 +214,7 @@ def main():
         target = Path(d) / "saved.aif"
         observed = []
         for attempt in range(24):
-            paths = ui.adb("shell", "find", "/storage/emulated/0/", "-type", "f").splitlines()
+            paths = ui.adb("shell", "find /storage/emulated/0/ -type f 2>/dev/null; true").splitlines()
             matches = [p for p in paths if stem in p and not p.endswith(".wav")]
             for saved in matches:
                 proc = subprocess.run(["adb", "pull", saved, str(target)], capture_output=True)

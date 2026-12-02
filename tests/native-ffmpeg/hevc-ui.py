@@ -139,12 +139,18 @@ def run_case(name, width, height, frames, num, den, rejected=False):
             for saved in paths:
                 if name not in saved or saved.endswith("." + source_ext):
                     continue
-                pull = subprocess.run(["adb", "pull", saved, str(target)], capture_output=True)
-                if pull.returncode == 0 and target.stat().st_size > 0:
-                    print("Actual DocumentsUI destination:", saved, flush=True)
+                # Read the file bytes instead of relying on ADB sync's stat from the FUSE view.
+                read = subprocess.run(["adb", "exec-out", "cat", saved], capture_output=True)
+                if read.returncode == 0 and read.stdout:
+                    print("Actual DocumentsUI destination:", saved, "bytes:", len(read.stdout), flush=True)
+                    target.write_bytes(read.stdout)
                     check(target, expected, width, height, frames)
                     ui.wait_for_offline()
                     return
+                if attempt in (1, 6, 14):
+                    print("Saved-file read diagnostic:", saved, read.returncode,
+                          len(read.stdout), read.stderr.decode(errors="replace"), flush=True)
+                    print(ui.adb("shell", "ls", "-l", saved), flush=True)
             if attempt in (1, 6, 14):
                 nodes = list(test.live_screen().iter("node"))
                 status = [v for n in nodes for v in test.labels_of(n) if ":id/" not in v]

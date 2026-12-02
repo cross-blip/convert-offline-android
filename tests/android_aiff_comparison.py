@@ -35,49 +35,108 @@ def verify_output(path, expected):
     print("800/800 PCM samples exact, 8000 Hz mono S16, PCM SHA-256:", hashlib.sha256(decoded).hexdigest())
 
 
+def labels_of(node):
+    return [v for k in ("text", "content-desc", "resource-id") if (v := node.get(k))]
+
+
+def visit_downloads(filename=None):
+    """Confirm the current directory using the DocumentsUI toolbar, not drawer text."""
+    deadline = time.monotonic() + 65
+    chose_root = False
+    while time.monotonic() < deadline:
+        tree = ui.screen()
+        native = [n for n in tree.iter("node") if "documentsui" in n.get("package", "")]
+        if filename and any(filename in labels_of(n) and valid(n) for n in native):
+            return
+        if chose_root and filename is None and any(
+            n.get("resource-id", "").endswith("/button_save") and valid(n) for n in native
+        ) and not any(n.get("resource-id", "").endswith("/roots_list") and valid(n) for n in native):
+            print("Confirmed system save dialog after choosing Downloads", flush=True)
+            return
+        for node in tree.iter("node"):
+            if "documentsui" not in node.get("package", ""):
+                continue
+            if node.get("resource-id", "").endswith(("/toolbar", "/breadcrumb")):
+                if any("Downloads" in labels_of(n) for n in node.iter("node")):
+                    print("DocumentsUI confirmed Downloads directory", flush=True)
+                    return
+        drawer = next((n for n in tree.iter("node") if "documentsui" in n.get("package", "")
+                       and n.get("resource-id", "").endswith(("/roots_list", "/roots_sidebar"))), None)
+        if drawer is not None:
+            entry = next((n for n in drawer.iter("node") if "Downloads" in labels_of(n) and valid(n)), None)
+            if entry is not None:
+                chose_root = ui.press_node(entry)
+        else:
+            opener = next((n for n in tree.iter("node") if "documentsui" in n.get("package", "")
+                           and any(re.fullmatch("Show roots|Open navigation drawer|Show navigation", v, re.I)
+                                   for v in labels_of(n)) and valid(n)), None)
+            if opener is not None:
+                ui.press_node(opener)
+                ui.tap("^Downloads$", "documentsui", 10)
+                chose_root = True
+        time.sleep(.7)
+    raise AssertionError("Downloads directory not confirmed by the system picker")
+
+
+def valid(node):
+    left, top, right, bottom = ui.bounds(node)
+    return right > left and bottom > top and node.get("enabled") != "false"
+
+
 def select_pair(app):
     deadline = time.monotonic() + 140
-    prev = None
     searched = False
-    labels = {}
+    prev = None
+    diagnostic = None
     while time.monotonic() < deadline:
-        try:
-            nodes = list(ui.screen().iter("node"))
-        except (ElementTree.ParseError, subprocess.SubprocessError):
-            time.sleep(.5)
-            continue
+        tree = ui.screen()
+        nodes = list(tree.iter("node"))
         picker = any("documentsui" in n.get("package", "") for n in nodes)
-        target = "documentsui" if picker else app
-        labels = {v.casefold(): n for n in nodes if target in n.get("package", "")
-                  for k in ("text", "content-desc", "resource-id") if (v := n.get(k))}
+        package = "documentsui" if picker else app
+        entries = [(v.casefold(), n) for n in nodes if package in n.get("package", "")
+                   for v in labels_of(n)]
+        labels = {v for v, n in entries}
         if picker:
             pattern = r"open|select|done|ok|.*:id/(?:action_menu_select|button_select)"
-        elif "next" in labels:
-            pattern = r"next" if "selected input format: wav" in labels else r"\.wav\b.*"
-        elif "selected input format: wav" in labels and any(re.fullmatch(r"selected output format: aiff?", k) for k in labels):
+        elif "selected input format: wav" in labels and any(re.fullmatch(r"selected output format: aiff?", v) for v in labels):
             pattern = r"convert|start conversion"
-        else:
+        elif "selected input format: wav" in labels and any(re.fullmatch(r"\d+ output formats?", v) for v in labels):
             pattern = r"\.aiff?\b.*"
-        key = next((k for k in labels if re.fullmatch(pattern, k)), None)
-        if not key and not picker and "next" not in labels and not searched:
-            search = next((n for n in nodes if n.get("package") == app and
-                           n.get("class") == "android.widget.EditText"), None)
-            if search is not None and ui.press_node(search):
-                ui.adb("shell", "input", "text", "aif")
-                ui.adb("shell", "input", "keyevent", "KEYCODE_BACK")
-                searched = True
-        if key:
-            node = labels[key]
-            sig = key, ui.bounds(node)
+        elif "next" in labels and "selected input format: wav" in labels:
+            pattern = r"next"
+        else:
+            pattern = r"\.wav\b.*"
+
+        candidates = [(v, n) for v, n in entries if re.fullmatch(pattern, v)]
+        available = next(((v, n) for v, n in candidates if valid(n)), None)
+        state = (pattern, [(v, ui.bounds(n)) for v, n in candidates[:4]])
+        if state != diagnostic:
+            print("Target and visible bounds:", state, flush=True)
+            diagnostic = state
+        if available:
+            label, node = available
+            sig = label, ui.bounds(node)
             if sig == prev and ui.press_node(node):
-                print(f"Tapped {key!r} in {target}", flush=True)
-                if key in ("convert", "start conversion"):
+                print(f"Tapped {label!r} in {package}", flush=True)
+                if label in ("convert", "start conversion"):
                     return
                 prev = None
             else:
                 prev = sig
-        time.sleep(.3)
-    raise AssertionError(f"Could not select WAV → AIFF: {list(labels)[:45]}")
+        elif pattern.startswith(r"\.aif") and not searched:
+            search = next((n for v, n in entries if n.get("class") == "android.widget.EditText" and valid(n)), None)
+            if search is not None and ui.press_node(search):
+                ui.adb("shell", "input", "text", "aif")
+                searched = True
+            else:
+                visible = [ui.bounds(n) for v, n in entries if v.startswith(".") and valid(n)]
+                if len(visible) >= 2:
+                    left, top, right, bottom = visible[0]
+                    x = (left + right) // 2
+                    y = max(box[3] for box in visible)
+                    ui.adb("shell", "input", "swipe", str(x), str(y-4), str(x), str(top+4), "350")
+        time.sleep(.4)
+    raise AssertionError(f"Could not select WAV → AIFF: {diagnostic}, controls: {sorted(labels)[:50]}")
 
 
 def conversion_log(stem, app):
@@ -94,14 +153,18 @@ def conversion_log(stem, app):
         evidence = re.search(r"\[FFmpeg\]\s*" + success, " ".join(lines), re.I)
         if evidence is None:
             evidence = re.search(r"\[FFmpeg\]\s*" + success, console, re.I)
+        if evidence is None:
+            route = r"Converting wav .{1,3} aiff? using [\w-]*FFmpeg converter"
+            evidence = re.search(route, " ".join(lines), re.I) or re.search(route, console, re.I)
         if evidence:
             print("Android conversion log:", evidence.group(), flush=True)
             for line in console.splitlines():
                 if re.search(r"Chose converter .*FFmpeg for FFmpeg|Converting wav .+ aiff using .*FFmpeg", line, re.I):
                     print(line, flush=True)
-            return
+            return True
         time.sleep(1)
-    raise AssertionError("No FFmpeg-tagged success message for the selected input in the conversion log")
+    print("Conversion log did not expose an FFmpeg route. Visible log excerpt:", lines[-80:], flush=True)
+    return False
 
 
 def main():
@@ -111,6 +174,12 @@ def main():
         path = Path(d) / (stem + ".wav")
         pcm = make_wav(path)
         dest = "/sdcard/Download/"
+        # The default 320x640 display clipped format cards and transient drawer rows.
+        ui.adb("shell", "wm", "size", "900x1600")
+        ui.adb("shell", "wm", "density", "200")
+        for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+            ui.adb("shell", "settings", "put", "global", key, "0")
+        assert ui.adb("shell", "pm", "clear", "com.google.android.documentsui") == "Success"
         ui.wait_for_offline()
         assert ui.adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
         print("Airplane mode = 1, active default network = none, input SHA-256:", hashlib.sha256(path.read_bytes()).hexdigest())
@@ -119,12 +188,12 @@ def main():
         ui.adb("logcat", "-c")
         ui.adb("shell", "am", "start", "-n", app + "/.Start")
         ui.tap(r"Select files to convert|Tap to select a file|Click to select a file", app, 180)
-        ui.downloads()
+        visit_downloads(path.name)
         ui.tap("^" + re.escape(path.name) + r"(?:$|[,\n])", "documentsui")
         select_pair(app)
-        conversion_log(stem, app)
+        handler_proved = conversion_log(stem, app)
         ui.tap(r"^Save (?:1 )?file$", app, 180)
-        ui.downloads()
+        visit_downloads()
         ui.tap(r"^SAVE$|:id/button_save$", "documentsui")
         target = Path(d) / "saved.aif"
         for _ in range(60):
@@ -132,6 +201,7 @@ def main():
                 proc = subprocess.run(["adb", "pull", dest + stem + ext, str(target)], capture_output=True)
                 if proc.returncode == 0 and target.stat().st_size >= len(pcm):
                     verify_output(target, pcm)
+                    assert handler_proved, "Saved audio verified, actual FFmpeg handler not proven"
                     ui.wait_for_offline()
                     return
             time.sleep(1)

@@ -5,7 +5,13 @@ tar xzf "$UPSTREAM_SOURCE" --strip-components=1 -C "$src"
 cp tests/ffmpeg-worker/audio.c "$src/recipe/ffmpeg/"
 python3 tests/ffmpeg-worker/build.py "$src/recipe/ffmpeg/build.sh"
 (cd "$src" && bun install --frozen-lockfile --ignore-scripts && bun run build:prebuild ffmpeg --force)
-archive=$(find "$src/.cache/convert-build/prebuilts" -name 'ffmpeg-*.tar.gz' -type f)
+archive=$(python3 - "$src" <<'PYARCH'
+import json, sys
+from pathlib import Path
+src=Path(sys.argv[1]); pointer=json.loads((src/'prebuilt/ffmpeg.json').read_text())
+print(src/'.cache/convert-build/prebuilts'/pointer['url'].split('/')[-1] if 'url' in pointer else src/'prebuilt/ffmpeg.tar.gz')
+PYARCH
+)
 mkdir "$ENGINE/assets/single"
 tar xzf "$archive" --strip-components=1 -C "$ENGINE/assets/single"
 cp tests/ffmpeg-worker/adapter.js "$ENGINE/assets/single/"

@@ -4,6 +4,7 @@ const create = (await import(pathToFileURL(process.argv[2]))).default;
 let data = fs.readFileSync(process.argv[3]);
 for (const mode of [1, 0]) {
   const core = await create();
+  if (!(core.HEAPU8.buffer instanceof ArrayBuffer)) throw Error("Expected unshared WASM memory");
   core.FS.writeFile("input", data);
   const start = performance.now();
   if (core._convert_pcm(mode) !== 0) throw Error("FFmpeg smoke test failed");

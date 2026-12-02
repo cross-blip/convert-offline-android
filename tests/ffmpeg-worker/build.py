@@ -1,11 +1,19 @@
+"""Build the companion PCM worker; the application's full FFmpeg recipe stays intact."""
 from pathlib import Path
 import sys
-recipe=Path(sys.argv[1])
-s=recipe.read_text().replace(" -pthread","").replace("--disable-autodetect", "--disable-programs --disable-pthreads --disable-autodetect").replace("--disable-install-bins","--disable-multithread --disable-install-bins").replace("-DAOM_TARGET_CPU", "-DCONFIG_MULTITHREAD=0 -DAOM_TARGET_CPU")
-s=s[:s.index("emmake make $JOBS ffmpeg-core.js")]+'''
-emmake make $JOBS install-libs install-headers
-export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:$PWD/ffbuild"
-emcc -O3 --no-entry -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=worker,node -sALLOW_MEMORY_GROWTH -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS -sEXPORTED_FUNCTIONS=_convert_pcm -I. -I"$PREFIX/include" "$RECIPE_DIR/audio.c" -Llibavformat -Llibavcodec -Llibavutil -Llibswresample -L"$PREFIX/lib" $(pkg-config --static --libs libavformat libavcodec libavutil) -lstdc++ -o "$OUT_DIR/pcm-core.js"
-'''
-s=s.replace('--target-os=none','--prefix="$PREFIX" --target-os=none')
-recipe.write_text(s)
+recipe = Path(sys.argv[1])
+recipe.with_name("requirements.config.ts").write_text("export default [];\n")
+recipe.write_text("""
+mkdir -p "$PREFIX/lib"
+emconfigure ./configure --prefix="$PREFIX" --target-os=none --arch=x86_32 \\
+  --enable-cross-compile --cc=emcc --cxx=em++ --ld=emcc --nm=emnm --ar=emar --ranlib=emranlib \\
+  --disable-programs --disable-doc --disable-pthreads --disable-asm --disable-autodetect \\
+  --disable-debug --disable-stripping --disable-runtime-cpudetect --enable-gpl --enable-version3 \\
+  --disable-everything --enable-protocol=file --enable-demuxer=wav,aiff --enable-muxer=wav,aiff \\
+  --enable-decoder=pcm_s16le,pcm_s16be --enable-encoder=pcm_s16le,pcm_s16be
+emmake make $JOBS libavformat/libavformat.a libavcodec/libavcodec.a libavutil/libavutil.a
+emcc -O3 --no-entry -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=worker,node -sALLOW_MEMORY_GROWTH \\
+  -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS,HEAPU8 -sEXPORTED_FUNCTIONS=_convert_pcm \\
+  -I. "$RECIPE_DIR/audio.c" libavformat/libavformat.a libavcodec/libavcodec.a libavutil/libavutil.a \\
+  -o "$OUT_DIR/pcm-core.js"
+""")

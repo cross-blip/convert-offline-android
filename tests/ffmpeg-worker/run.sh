@@ -41,4 +41,7 @@ adb install --no-incremental "$RUNNER_TEMP/single.apk"
 bash tests/ffmpeg-worker/picker/install.sh
 python3 tests/android_aiff_comparison.py
 
+adb shell am force-stop org.offlineconvert.android
+adb shell pm clear org.offlineconvert.android | grep -Fx Success
+adb shell pm clear com.google.android.documentsui | grep -Fx Success
 CONVERT_VARIANT=fdroid python3 tests/android_webview.py

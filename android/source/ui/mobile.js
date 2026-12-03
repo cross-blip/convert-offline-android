@@ -59,6 +59,7 @@ function mountLogCopy(){
       try{
         const result=await rpc("copy-conversion-log",snapshot);
         status.textContent=result.state==="ok"?t("Log copied","Günlük kopyalandı"):
+          result.state==="too-long"?t("The log is too long to copy","Günlük kopyalamak için çok uzun"):
           t("Could not copy the log","Günlük kopyalanamadı");
       }catch{
         status.textContent=t("Could not copy the log","Günlük kopyalanamadı");

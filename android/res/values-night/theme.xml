@@ -1,6 +1,0 @@
-<resources>
-    <style name="OfflineTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#86B7FF</item>
-        <item name="android:windowBackground">#191919</item>
-    </style>
-</resources>

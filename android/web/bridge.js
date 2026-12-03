@@ -1085,7 +1085,7 @@
         if (!snapshot) return;
         try {
           const result = await rpc("copy-conversion-log", snapshot);
-          status.textContent = result.state === "ok" ? t("Log copied", "G\xFCnl\xFCk kopyaland\u0131") : t("Could not copy the log", "G\xFCnl\xFCk kopyalanamad\u0131");
+          status.textContent = result.state === "ok" ? t("Log copied", "G\xFCnl\xFCk kopyaland\u0131") : result.state === "too-long" ? t("The log is too long to copy", "G\xFCnl\xFCk kopyalamak i\xE7in \xE7ok uzun") : t("Could not copy the log", "G\xFCnl\xFCk kopyalanamad\u0131");
         } catch {
           status.textContent = t("Could not copy the log", "G\xFCnl\xFCk kopyalanamad\u0131");
         }

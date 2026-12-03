@@ -157,8 +157,8 @@ public final class Main extends Activity {
                 case "settings":settings();reply(source,id,"ok","");return;
                 case "copy-conversion-log":
                     Object clip=a.opt(2);
-                    if(!(clip instanceof String)||!hasWindowFocus()||((String)clip).trim().isEmpty()
-                            ||((String)clip).length()>131072){reply(source,id,"error","");return;}
+                    if(!(clip instanceof String)||!hasWindowFocus()||((String)clip).trim().isEmpty()){reply(source,id,"error","");return;}
+                    if(((String)clip).length()>131072){reply(source,id,"too-long","");return;}
                     ClipboardManager clipboard=getSystemService(ClipboardManager.class);
                     if(clipboard==null){reply(source,id,"error","");return;}
                     clipboard.setPrimaryClip(ClipData.newPlainText(t("Conversion log","Dönüştürme günlüğü"),(String)clip));

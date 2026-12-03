@@ -21,6 +21,8 @@ jobs:
           npm ci --prefix android/source/ui
           npm run build --prefix android/source/ui
           git diff --exit-code -- android/web/bridge.js
+      - name: Hold the real conversion in progress after its first log line
+        run: python3 tests/clipboard/delay_fixture.py build/inputs/convert/assets
       - name: Build a test-signed APK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"

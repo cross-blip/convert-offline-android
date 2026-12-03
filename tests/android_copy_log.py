@@ -29,10 +29,11 @@ def main():
     downloads()
     tap("^" + re.escape(NAME) + r"(?:$|[,\n])", "documentsui")
     start_flac_conversion(APP)
-    tap(r"^Converted 1 file!$", APP, 100)
+    tap(r"^Converting….*%$", APP, 20)
     tap(r"^Copy log$", APP, 30)
     tap(r"^Log copied$", APP, 20)
     labels = [node.get("text", "") for node in screen().iter("node") if node.get("package") == APP]
+    assert any(re.match(r"^Converting….*%$", label) for label in labels), labels
     pasted = adb("shell", "am", "instrument", "-w", "test.clipboard/.PasteCheck", timeout=35)
     match = re.search(r"clipboard_text_b64=([A-Za-z0-9+/=]+)", pasted)
     assert match, pasted
@@ -44,7 +45,7 @@ def main():
     lines = content.splitlines()
     assert len(lines) >= 2 and all(re.fullmatch(r"\[[^]]+\] .+ \d\d:\d\d:\d\d", line) for line in lines), content
     assert NAME in content and "Copy log" not in content and "Log copied" not in content, content
-    print(f"Android copied and pasted {len(lines)} plain-text conversion lines. Checked {len(visible_log)} visible rows.")
+    print(f"Android copied and pasted during active conversion: {len(lines)} plain-text conversion lines. Checked {len(visible_log)} visible rows.")
 
 
 if __name__ == "__main__":

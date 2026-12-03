@@ -26,11 +26,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release/plan.py
-      - name: Check signing configuration before building
-        if: steps.plan.outputs.changed == 'true'
-        env:
-          READY: ${{ secrets.APK_KEYSTORE_B64 != '' && secrets.APK_KEYSTORE_PASSWORD != '' }}
-        run: test "$READY" = true || { echo "::error::Configure APK_KEYSTORE_B64 and APK_KEYSTORE_PASSWORD"; exit 1; }
   build:
     needs: plan
     if: needs.plan.outputs.changed == 'true'

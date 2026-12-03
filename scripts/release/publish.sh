@@ -6,6 +6,8 @@ bt="$ANDROID_HOME/build-tools/35.0.0"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 umask 077
+: "${APK_KEYSTORE_B64:?Configure APK_KEYSTORE_B64 in repository settings}"
+: "${APK_KEYSTORE_PASSWORD:?Configure APK_KEYSTORE_PASSWORD in repository settings}"
 printf '%s' "$APK_KEYSTORE_B64" | base64 --decode > "$work/key.p12"
 printf '%s' "$APK_KEYSTORE_PASSWORD" > "$work/password"
 unset APK_KEYSTORE_B64 APK_KEYSTORE_PASSWORD

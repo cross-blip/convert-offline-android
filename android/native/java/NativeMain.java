@@ -17,7 +17,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import java.io.File;
@@ -68,7 +67,7 @@ public final class NativeMain extends Activity {
             reader=input==null?NativeRoutes.reader(NativeFormat.extensionOf(name)):"site:"+input.id;
             paths=NativeGraph.paths(effectiveName(),effectiveMime(),input==null?null:input.id,Collections.emptySet());
             formats=new ArrayList<>(paths.keySet());
-            format=formats.contains(format)?format:formats.isEmpty()?null:formats.get(0);
+            if (!formats.contains(format)) format = null;
         }
     }
 
@@ -80,13 +79,13 @@ public final class NativeMain extends Activity {
         final NativeSettings settings;
         final List<NativeFormat> path;
 
-        Job(Selection selection,boolean advanced) {
+        Job(Selection selection, NativeFormat target, boolean advanced) {
             uri = selection.uri;
             settings = selection.settings;
-            path = selection.paths.get(selection.format);
+            path = selection.paths.get(target);
             reader = selection.reader;
-            toc = selection.toc && supportsToc(selection.format);
-            format = selection.format;
+            toc = selection.toc && supportsToc(target);
+            format = target;
             manual=path==selection.customRoute;
             equivalent=!advanced;
             sourceName=selection.effectiveName();mime=selection.effectiveMime();
@@ -104,30 +103,27 @@ public final class NativeMain extends Activity {
     private final List<Saved> saved = new ArrayList<>();
     private LinearLayout list;
     private TextView status;
-    private Button pick, save, folder, zip, pack, together, cancel, open, share;
+    private NativeUi ui;
+    private LinearLayout empty, footer, resultCard, fileHeader;
+    private TextView fileHeading, progressLabel;
+    private Button pick, addMore, more, convertButton, alternate, sharedFormat, cancel, open, share, details;
+    private String errorDetails;
     private NativeFormat batchFormat;
     private NativeFormat packFormat = NativeFormat.ARCHIVE_ZIP;
     private ProgressBar progress;
     private boolean advanced;
     private final StringBuilder conversionLog=new StringBuilder();
-    private Button mode,logs,paste;
     private NativeConverter active;
     private List<Job> pending;
+    private int pendingRoute;
 
-    private String t(String en, String tr) {
-        return "tr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()) ? tr : en;
+    private boolean isTurkish() {
+        return "tr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
 
-    private int dp(int size) { return Math.round(size * getResources().getDisplayMetrics().density); }
+    private String t(String en, String tr) { return isTurkish() ? tr : en; }
 
-    private Button button(LinearLayout parent, String label, Runnable action) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setAllCaps(false);
-        button.setOnClickListener(v -> action.run());
-        parent.addView(button);
-        return button;
-    }
+    private int dp(int size) { return ui.dp(size); }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -138,75 +134,107 @@ public final class NativeMain extends Activity {
             if (previous != null) for (File old : previous) removeTemporary(old);
         });
 
+        ui = new NativeUi(this);
+        advanced = getPreferences(MODE_PRIVATE).getBoolean("advanced", false);
+        LinearLayout root = ui.column();
+        root.setBackgroundColor(ui.background);
+        LinearLayout header = ui.row();
+        header.setPadding(dp(20), dp(8), dp(16), dp(10));
+        TextView title = ui.label("Convert Offline", 25, ui.text, true);
+        title.setAccessibilityHeading(true);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        more = ui.action("⋯", false, this::showAppMenu);
+        more.setContentDescription(t("More options", "Diğer seçenekler"));
+        header.addView(more);
+        root.addView(header);
+
         ScrollView scroll = new ScrollView(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        content.setPadding(pad, pad, pad, pad);
+        scroll.setFillViewport(true);
+        LinearLayout content = ui.column();
+        content.setPadding(dp(20), dp(4), dp(20), dp(20));
         scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        empty = ui.card(content, 8);
+        TextView symbol = ui.label("⇄", 38, ui.accent, true);
+        symbol.setGravity(android.view.Gravity.CENTER);
+        symbol.setBackground(ui.shape(ui.accentSurface, 18, 0));
+        symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams icon = new LinearLayout.LayoutParams(dp(72), dp(72));
+        icon.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        icon.topMargin = dp(14);
+        empty.addView(symbol, icon);
+        TextView lead = ui.label(t("Convert a file", "Dosya dönüştür"), 23, ui.text, true);
+        lead.setGravity(android.view.Gravity.CENTER);
+        lead.setAccessibilityHeading(true);
+        ui.add(empty, lead, 16);
+        TextView hint = ui.label(t("Choose a file, then select its new format.",
+            "Dosyanı seç ve hangi biçime dönüştürüleceğini belirle."), 16, ui.muted, false);
+        hint.setGravity(android.view.Gravity.CENTER);
+        ui.add(empty, hint, 8);
+        pick = ui.action(t("Choose files", "Dosya seç"), true, this::chooseFiles);
+        ui.add(empty, pick, 24);
+
+        fileHeader = ui.row();
+        fileHeading = ui.label("", 18, ui.text, true);
+        fileHeading.setAccessibilityHeading(true);
+        fileHeader.addView(fileHeading, new LinearLayout.LayoutParams(0, -2, 1));
+        addMore = ui.action(t("Add files", "Dosya ekle"), false, this::chooseFiles);
+        fileHeader.addView(addMore);
+        ui.add(content, fileHeader, 6);
+        sharedFormat = ui.action(t("Use one format for all", "Tümüne aynı biçimi seç"), false, this::chooseSharedFormat);
+        ui.add(content, sharedFormat, 8);
+        list = ui.column();
+        ui.add(content, list, 0);
+
+        resultCard = ui.card(content, 14);
+        status = ui.label("", 16, ui.text, true);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        resultCard.addView(status);
+        details = ui.action(t("Show details", "Ayrıntıları göster"), false, this::showDetails);
+        ui.add(resultCard, details, 8);
+        open = ui.action(t("Open file", "Dosyayı aç"), false, () -> useSaved(false));
+        share = ui.action(t("Share", "Paylaş"), false, () -> useSaved(true));
+        ui.add(resultCard, open, 10);
+        ui.add(resultCard, share, 8);
+
+        footer = ui.column();
+        footer.setBackgroundColor(ui.surface);
+        footer.setPadding(dp(20), dp(10), dp(20), dp(12));
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        progressLabel = ui.label("", 15, ui.text, true);
+        footer.addView(progressLabel);
+        ui.add(footer, progress, 4);
+        convertButton = ui.action(t("Convert", "Dönüştür"), true, this::startConversion);
+        ui.add(footer, convertButton, 0);
+        alternate = ui.action(t("Batch and archive options", "Toplu işlem ve arşiv"), false, this::showBatchMenu);
+        ui.add(footer, alternate, 8);
+        cancel = ui.action(t("Cancel conversion", "Dönüşümü iptal et"), false, this::cancel);
+        ui.add(footer, cancel, 6);
+        root.addView(footer);
+
         if (Build.VERSION.SDK_INT >= 35) {
-            scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
                 Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
                 return insets;
             });
         }
-        setContentView(scroll);
-        advanced=getPreferences(MODE_PRIVATE).getBoolean("advanced",false);
-        scroll.setOnDragListener((view,event)->{
-            switch(event.getAction()){
-                case android.view.DragEvent.ACTION_DRAG_STARTED:return active==null && pending==null && event.getClipDescription()!=null;
+        setContentView(root);
+        root.setOnDragListener((view, event) -> {
+            switch (event.getAction()) {
+                case android.view.DragEvent.ACTION_DRAG_STARTED:
+                    return active == null && pending == null && event.getClipDescription() != null;
                 case android.view.DragEvent.ACTION_DROP:
-                    if(active!=null||pending!=null)return false;
+                    if (active != null || pending != null) return false;
                     requestDragAndDropPermissions(event);
-                    acceptClips(event.getClipData());render();return true;
-                default:return true;
+                    acceptClips(event.getClipData());
+                    render();
+                    return true;
+                default: return true;
             }
         });
-
-        TextView title = new TextView(this);
-        title.setText("Convert Offline Native");
-        title.setTextSize(24);
-        title.setAccessibilityHeading(true);
-        content.addView(title);
-        pick = button(content, t("Choose files", "Dosya seç"), this::chooseFiles);
-        paste=button(content,t("Paste files","Panodan dosya ekle"),()->{
-            android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-            if(!acceptClips(clipboard.getPrimaryClip()))status.setText(t("No file on the clipboard.","Panoda dosya yok."));
-            render();
-        });
-        mode=button(content,"",()->{
-            advanced=!advanced;getPreferences(MODE_PRIVATE).edit().putBoolean("advanced",advanced).apply();
-            for(Selection item:selected)if(!advanced && item.format!=null){
-                for(NativeFormat visible:visibleFormats(item))if(NativeGraph.family(visible).equals(NativeGraph.family(item.format))){item.format=visible;break;}
-            }
-            render();
-        });
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        content.addView(list);
-        save = button(content, t("Convert and save", "Dönüştür ve kaydet"), () -> chooseDestination(SAVE));
-        folder = button(content, t("Save results to a folder", "Sonuçları klasöre kaydet"), () -> chooseDestination(FOLDER));
-        zip = button(content, t("Save results as ZIP", "Sonuçları ZIP olarak kaydet"), () -> chooseDestination(ZIP));
-        together=button(content,t("Convert selected files together","Seçili dosyaları birlikte dönüştür"),this::chooseTogether);
-        pack = button(content, t("Pack original files together", "Dosyaları tek arşivde birleştir"), this::chooseArchive);
-        cancel = button(content, t("Cancel conversion", "Dönüşümü iptal et"), this::cancel);
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setIndeterminate(true);
-        content.addView(progress);
-        status = new TextView(this);
-        status.setTextIsSelectable(true);
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        content.addView(status);
-        logs=button(content,t("Conversion log","Dönüşüm günlüğü"),()->{
-            TextView text=new TextView(this);text.setTextIsSelectable(true);text.setPadding(pad,pad,pad,pad);
-            synchronized(conversionLog){text.setText(conversionLog.toString());}
-            ScrollView pane=new ScrollView(this);pane.addView(text);
-            new android.app.AlertDialog.Builder(this).setTitle(t("Conversion log","Dönüşüm günlüğü"))
-                .setView(pane).setPositiveButton(android.R.string.ok,null).show();
-        });
-        open = button(content, t("Open saved file", "Kaydedilen dosyayı aç"), () -> useSaved(false));
-        share = button(content, t("Share saved files", "Kaydedilen dosyaları paylaş"), () -> useSaved(true));
 
         if (state == null) {
             accept(getIntent(), false);
@@ -239,7 +267,10 @@ public final class NativeMain extends Activity {
             if(batch!=null)batchFormat=NativeFormat.valueOf(batch);
             String archive = state.getString("archive");
             if (archive != null) packFormat = NativeFormat.valueOf(archive);
-            if (state.getBoolean("picker")) pending = jobs();
+            if (state.containsKey("pickerRoute")) {
+                pendingRoute = state.getInt("pickerRoute");
+                pending = jobs(pendingRoute);
+            }
             if (state.getBoolean("converting")) {
                 status.setText(t("Conversion was interrupted. You can start it again.",
                     "Dönüşüm yarıda kaldı. Yeniden başlatabilirsin."));
@@ -283,7 +314,7 @@ public final class NativeMain extends Activity {
         state.putBooleanArray("tables", tables);
         if(batchFormat!=null)state.putString("batch",batchFormat.name());
         state.putString("archive", packFormat.name());
-        state.putBoolean("picker", pending != null);
+        if (pending != null) state.putInt("pickerRoute", pendingRoute);
         state.putBoolean("converting", active != null);
     }
 
@@ -351,100 +382,185 @@ public final class NativeMain extends Activity {
         list.removeAllViews();
         boolean busy = active != null || pending != null;
         for (Selection selection : selected) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, dp(12), 0, dp(8));
-            list.addView(row);
+            LinearLayout card = ui.card(list, 12);
+            LinearLayout top = ui.row();
+            TextView name = ui.label(selection.name, 17, ui.text, true);
+            name.setMaxLines(2);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            Button options = ui.action("⋯", false, () -> showFileMenu(selection));
+            options.setContentDescription(t("File options", "Dosya seçenekleri") + " · " + selection.name);
+            options.setEnabled(!busy);
+            top.addView(options);
+            card.addView(top);
 
-            TextView label = new TextView(this);
-            label.setText(selection.name);
-            row.addView(label);
-            Button inputFormat=button(row,t("Input format","Girdi biçimi")+" · "+
-                (selection.input==null?t("Auto","Otomatik"):selection.input.id),()->chooseInput(selection));
-            inputFormat.setEnabled(!busy);
-            if (selection.format == null) {
-                TextView unavailable = new TextView(this);
-                unavailable.setText(t("This file type is not supported.", "Bu dosya türü desteklenmiyor."));
-                row.addView(unavailable);
-            } else {
-                String readers = NativeRoutes.readers(NativeFormat.extensionOf(selection.name));
-                if (selection.input==null && advanced && readers.contains(" ")) {
-                    List<String> choices = java.util.Arrays.asList(readers.split(" "));
-                    TextView inputLabel = new TextView(this);
-                    inputLabel.setText(t("Input format", "Girdi biçimi"));
-                    row.addView(inputLabel);
-                    Spinner inputs = new Spinner(this);
-                    ArrayAdapter<String> inputAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, choices);
-                    inputs.setAdapter(inputAdapter);
-                    inputs.setSelection(Math.max(0, choices.indexOf(selection.reader)));
-                    inputs.setEnabled(!busy);
-                    row.addView(inputs);
-                    inputs.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-                        public void onItemSelected(android.widget.AdapterView<?> p, View v, int i, long id) {
-                            selection.reader = choices.get(i);
-                        }
-                        public void onNothingSelected(android.widget.AdapterView<?> p) {}
-                    });
-                }
-                android.widget.CheckBox toc = new android.widget.CheckBox(this);
-                toc.setText(t("Include a table of contents", "İçindekiler tablosu ekle"));
-                toc.setChecked(selection.toc);
-                toc.setEnabled(!busy);
-                toc.setOnCheckedChangeListener((v, checked) -> selection.toc = checked);
-                Spinner formatPicker = new Spinner(this);
-                formatPicker.setContentDescription(t("Output format", "Çıktı biçimi") + " · " + selection.name);
-                List<NativeFormat> visible=visibleFormats(selection);
-                if(!visible.contains(selection.format))for(NativeFormat f:visible){
-                    if(NativeGraph.family(f).equals(NativeGraph.family(selection.format))){selection.format=f;break;}
-                }
-                ArrayAdapter<NativeFormat> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, visible);
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                formatPicker.setAdapter(adapter);
-                formatPicker.setSelection(visible.indexOf(selection.format));
-                formatPicker.setEnabled(!busy);
-                row.addView(formatPicker);
-                if (visible.size() > 20) {
-                    Button search = button(row, t("Search output formats", "Çıktı biçimi ara"),
-                        () -> formatDialog(t("Output format","Çıktı biçimi"),visible,f->formatPicker.setSelection(visible.indexOf(f))));
-                    search.setEnabled(!busy);
-                }
-                Button custom=button(row,t("Choose conversion steps","Dönüşüm adımlarını seç"),()->chooseSteps(selection,new ArrayList<>()));
-                custom.setEnabled(!busy);
-                show(custom,advanced);
-                TextView steps=new TextView(this);row.addView(steps);
-                List<NativeFormat> existing=selection.paths.get(selection.format);
-                if(existing!=null && existing.size()>1)steps.setText(routeLabel(existing));
-                Button settings = button(row, t("Conversion settings", "Dönüşüm ayarları"),
-                    () -> NativeSettings.edit(this, "tr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()),
-                        selection.format, selection.settings, result -> selection.settings = result));
-                settings.setEnabled(!busy);
-                show(settings, hasSettings(selection.format));
-                row.addView(toc);
-                show(toc, supportsToc(selection.format));
-                formatPicker.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-                    @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                        selection.format = visible.get(position);
-                        List<NativeFormat> route=selection.paths.get(selection.format);
-                        steps.setText(route!=null&&route.size()>1?routeLabel(route):"");
-                        show(toc, supportsToc(selection.format));
-                        show(settings, hasSettings(selection.format));
-                        renderActions();
-                    }
-                    @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-                });
+            if (selection.formats.isEmpty()) {
+                ui.add(card, ui.label(t("Choose the input format to continue.",
+                    "Devam etmek için dosyanın giriş biçimini seç."), 15, ui.muted, false), 10);
+                Button identify = ui.action(t("Choose input format", "Giriş biçimini seç"), false, () -> chooseInput(selection));
+                identify.setEnabled(!busy);
+                ui.add(card, identify, 10);
+                continue;
             }
-            Button remove = button(row, t("Remove file", "Dosyayı çıkar"), () -> {
-                selected.remove(selection);
-                releaseUnusedGrants();
-                render();
-            });
-            remove.setEnabled(!busy);
+            Button target = ui.action(selection.format == null
+                    ? t("Choose output format", "Çıktı biçimini seç")
+                    : t("Output", "Çıktı") + " · " + formatName(selection.format),
+                false, () -> chooseOutput(selection));
+            target.setEnabled(!busy);
+            target.setContentDescription(selection.format == null ? target.getText()
+                : t("Change output format", "Çıktı biçimini değiştir") + " · " + formatName(selection.format));
+            ui.add(card, target, 10);
+            if (selection.format != null && selection.paths.get(selection.format) == selection.customRoute) {
+                ui.add(card, ui.label(routeLabel(selection.customRoute), 14, ui.muted, false), 8);
+            }
         }
         renderActions();
     }
 
+    private void showAppMenu() {
+        List<String> titles = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        if (active == null && pending == null) {
+            titles.add(t("Add from clipboard", "Panodan dosya ekle"));
+            actions.add(() -> {
+                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (!acceptClips(clipboard.getPrimaryClip())) status.setText(t("No file on the clipboard.", "Panoda dosya yok."));
+                render();
+            });
+            titles.add(advanced ? t("Hide conversion engines", "Dönüştürme motorlarını gizle")
+                : t("Show conversion engines", "Dönüştürme motorlarını göster"));
+            actions.add(() -> {
+                advanced = !advanced;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("advanced", advanced).apply();
+                render();
+            });
+        }
+        if (hasDetails()) {
+            titles.add(t("Conversion log", "Dönüşüm günlüğü"));
+            actions.add(this::showDetails);
+        }
+        showMenu(t("More options", "Diğer seçenekler"), titles, actions);
+    }
+
+    private void showFileMenu(Selection selection) {
+        List<String> titles = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        titles.add(t("Change input format", "Giriş biçimini değiştir"));
+        actions.add(() -> chooseInput(selection));
+        String readers = NativeRoutes.readers(NativeFormat.extensionOf(selection.name));
+        if (selection.input == null && readers.contains(" ")) {
+            titles.add(t("Choose input reader", "Giriş okuyucusunu seç"));
+            actions.add(() -> {
+                String[] choices = readers.split(" ");
+                new android.app.AlertDialog.Builder(this).setTitle(t("Input reader", "Giriş okuyucusu"))
+                    .setSingleChoiceItems(choices, java.util.Arrays.asList(choices).indexOf(selection.reader),
+                        (dialog, i) -> { selection.reader = choices[i]; dialog.dismiss(); })
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            });
+        }
+        if (!selection.formats.isEmpty()) {
+            titles.add(t("Choose conversion steps", "Dönüşüm adımlarını seç"));
+            actions.add(() -> chooseSteps(selection, new ArrayList<>()));
+        }
+        if (hasSettings(selection.format)) {
+            titles.add(t("Output settings", "Çıktı ayarları"));
+            actions.add(() -> NativeSettings.edit(this, isTurkish(),
+                selection.format, selection.settings, result -> selection.settings = result));
+        }
+        if (supportsToc(selection.format)) {
+            titles.add(selection.toc ? t("Turn off table of contents", "İçindekiler tablosunu kapat")
+                : t("Include a table of contents", "İçindekiler tablosu ekle"));
+            actions.add(() -> selection.toc = !selection.toc);
+        }
+        if (selection.customRoute != null && selection.paths.get(selection.format) == selection.customRoute) {
+            titles.add(t("Use automatic conversion", "Otomatik dönüşüme dön"));
+            actions.add(() -> {
+                NativeFormat previous = selection.format;
+                selection.selectInput(selection.input);
+                selection.format = selection.formats.contains(previous) ? previous : null;
+                render();
+            });
+        }
+        titles.add(t("Remove file", "Dosyayı çıkar"));
+        actions.add(() -> {
+            selected.remove(selection);
+            releaseUnusedGrants();
+            render();
+        });
+        showMenu(selection.name, titles, actions);
+    }
+
+    private void showMenu(String title, List<String> labels, List<Runnable> actions) {
+        if (labels.isEmpty()) return;
+        new android.app.AlertDialog.Builder(this).setTitle(title)
+            .setItems(labels.toArray(new String[0]), (dialog, position) -> actions.get(position).run())
+            .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private String formatName(NativeFormat format) {
+        if ("ANY".equals(NativeGraph.family(format))) return t("Extract files", "Dosyaları çıkar");
+        return format.extension.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private String outputRow(NativeFormat format) {
+        if (advanced) return formatName(format) + "  ·  " + format.label;
+        String name = formatName(format);
+        String description = format.label.split(" · ", 2)[0];
+        return "ANY".equals(NativeGraph.family(format)) || name.equalsIgnoreCase(description)
+            ? name : name + "  ·  " + description;
+    }
+
+    private void chooseOutput(Selection selection) {
+        List<NativeFormat> choices = visibleFormats(selection);
+        String input = NativeFormat.extensionOf(selection.effectiveName());
+        sortOutputs(choices, input);
+        searchDialog(t("Output format", "Çıktı biçimi"), choices, this::outputRow, format -> {
+            selection.format = format;
+            render();
+        });
+    }
+
+    private void sortOutputs(List<NativeFormat> choices, String input) {
+        List<String> common = java.util.Arrays.asList(
+            "pdf", "jpg", "png", "webp", "mp4", "mp3", "wav", "docx", "xlsx", "txt", "zip", "svg", "flac", "json", "csv");
+        choices.sort(java.util.Comparator.<NativeFormat>comparingInt(format -> {
+            if (format.extension.equalsIgnoreCase(input)) return 2;
+            return common.contains(format.extension) || "ANY".equals(NativeGraph.family(format)) ? 0 : 1;
+        }).thenComparing(this::formatName, String.CASE_INSENSITIVE_ORDER));
+    }
+
+    private void chooseSharedFormat() {
+        java.util.Map<String,NativeFormat> shared = new java.util.LinkedHashMap<>();
+        for (NativeFormat item : visibleFormats(selected.get(0))) shared.putIfAbsent(NativeGraph.family(item), item);
+        for (Selection selection : selected) {
+            Set<String> supported = new HashSet<>();
+            for (NativeFormat format : selection.formats) supported.add(NativeGraph.family(format));
+            shared.keySet().retainAll(supported);
+        }
+        if (shared.isEmpty()) {
+            status.setText(t("These files have no common output format.", "Bu dosyaların ortak bir çıktı biçimi yok."));
+            renderActions();
+            return;
+        }
+        List<NativeFormat> choices = new ArrayList<>(shared.values());
+        sortOutputs(choices, "");
+        searchDialog(t("Output format for all files", "Tüm dosyaların çıktı biçimi"), choices,
+            this::formatName, choice -> {
+                String family = NativeGraph.family(choice);
+                for (Selection selection : selected) {
+                    for (NativeFormat format : visibleFormats(selection)) {
+                        if (family.equals(NativeGraph.family(format))) {
+                            selection.format = format;
+                            break;
+                        }
+                    }
+                }
+                render();
+            });
+    }
+
     private List<NativeFormat> visibleFormats(Selection selection){
-        if(advanced)return selection.formats;
+        if (advanced) return new ArrayList<>(selection.formats);
         java.util.Map<String,NativeFormat> first=new java.util.LinkedHashMap<>();
         for(NativeFormat f:selection.formats){
             String family=NativeGraph.family(f);
@@ -497,7 +613,7 @@ public final class NativeMain extends Activity {
             d.setPositiveButton(t("Use these steps","Bu adımları kullan"),(v,x)->{setRoute(selection,chosen);render();});
             d.setNegativeButton(t("Add step","Adım ekle"),(v,x)->chooseSteps(selection,chosen));
             if(hasSettings(step))d.setNeutralButton(t("Step settings","Adım ayarları"),(v,x)->
-                NativeSettings.edit(this,"tr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()),step,selection.settings,change->{
+                NativeSettings.edit(this,isTurkish(),step,selection.settings,change->{
                     selection.settings=change;setRoute(selection,chosen);render();
                 }));
             d.show();
@@ -511,10 +627,15 @@ public final class NativeMain extends Activity {
         panel.setOrientation(LinearLayout.VERTICAL);
         android.widget.EditText input = new android.widget.EditText(this);
         input.setSingleLine();
-        input.setHint(t("Format or extension", "Biçim veya uzantı"));
+        input.setSelectAllOnFocus(true);
+        input.setHint(t("Search formats (e.g. PDF)", "Biçim ara (ör. PDF)"));
+        panel.setPadding(dp(16), 0, dp(16), dp(4));
         panel.addView(input);
         android.widget.ListView results = new android.widget.ListView(this);
-        panel.addView(results, new LinearLayout.LayoutParams(-1, dp(300)));
+        panel.addView(results, new LinearLayout.LayoutParams(-1, dp(280)));
+        TextView emptyResults = ui.label(t("No matching format.", "Eşleşen biçim yok."), 15, ui.muted, false);
+        panel.addView(emptyResults);
+        results.setEmptyView(emptyResults);
         List<T> matches = new ArrayList<>();
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,new ArrayList<String>());
         results.setAdapter(adapter);
@@ -524,7 +645,9 @@ public final class NativeMain extends Activity {
             adapter.setNotifyOnChange(false);adapter.clear();
             for (T f : choices) {
                 String label=display.apply(f);
-                if (label.toLowerCase(java.util.Locale.ROOT).contains(query)){matches.add(f);adapter.add(label);}
+                String normalized = label.toLowerCase(java.util.Locale.ROOT);
+                String term = query.startsWith(".") ? query.substring(1) : query;
+                if (normalized.contains(term)) { matches.add(f); adapter.add(label); }
             }
             adapter.notifyDataSetChanged();
         };
@@ -535,11 +658,12 @@ public final class NativeMain extends Activity {
         });
         filter.run();
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-            .setTitle(title).setView(panel).create();
+            .setTitle(title).setView(panel).setNegativeButton(android.R.string.cancel, null).create();
         results.setOnItemClickListener((parent, view, i, id) -> {
             T result=matches.get(i);dialog.dismiss();onSelect.accept(result);
         });
         dialog.show();
+        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 
     private static boolean hasSettings(NativeFormat format) {
@@ -552,38 +676,85 @@ public final class NativeMain extends Activity {
             && " html html4 html5 docx odt opendocument epub epub2 epub3 latex context markdown gfm rst asciidoc org typst ms texinfo ".contains(" " + format.muxer + " ");
     }
 
+    private boolean hasDetails() {
+        synchronized (conversionLog) {
+            return errorDetails != null || conversionLog.length() > 0;
+        }
+    }
+
+    private void showDetails() {
+        TextView text = ui.label("", 14, ui.text, false);
+        text.setTextIsSelectable(true);
+        text.setPadding(dp(20), dp(8), dp(20), dp(12));
+        synchronized (conversionLog) {
+            String log = conversionLog.toString();
+            text.setText(errorDetails == null ? log : errorDetails + "\n\n" + log);
+        }
+        ScrollView pane = new ScrollView(this);
+        pane.addView(text);
+        new android.app.AlertDialog.Builder(this).setTitle(t("Conversion details", "Dönüşüm ayrıntıları"))
+            .setView(pane).setPositiveButton(android.R.string.ok, null).show();
+    }
+
     private void renderActions() {
         boolean busy = active != null || pending != null;
-        boolean ready = !selected.isEmpty() && selected.stream().allMatch(file -> file.format != null);
-        boolean multiple = selected.size() > 1 || selected.stream().anyMatch(file -> NativeGraph.multiple(file.paths.get(file.format)));
+        boolean hasFiles = !selected.isEmpty();
+        boolean ready = hasFiles && selected.stream().allMatch(file -> file.format != null);
+        show(empty, !hasFiles);
+        show(fileHeader, hasFiles);
+        fileHeading.setText(selected.size() == 1 ? t("1 file", "1 dosya")
+            : selected.size() + t(" files", " dosya"));
         pick.setEnabled(!busy);
-        paste.setEnabled(!busy);
-        mode.setEnabled(!busy);
-        mode.setText(advanced?t("Mode · Advanced","Mod · Gelişmiş"):t("Mode · Simple","Mod · Basit"));
-        synchronized(conversionLog){show(logs,conversionLog.length()>0);}
-        show(save, !multiple);
-        save.setEnabled(ready && !busy);
-        show(folder, ready);
-        show(zip, ready);
-        folder.setEnabled(ready && !busy);
-        zip.setEnabled(ready && !busy);
-        show(together,selected.size()>1);together.setEnabled(ready && !busy);
-        show(pack, selected.size() > 1);
-        pack.setEnabled(ready && !busy);
+        addMore.setEnabled(!busy);
+        more.setEnabled(!busy || hasDetails());
+        show(sharedFormat, selected.size() > 1);
+        sharedFormat.setEnabled(!busy);
+        show(footer, ready || selected.size() > 1 || active != null);
+        show(convertButton, ready && active == null);
+        convertButton.setEnabled(ready && !busy);
+        show(alternate, selected.size() > 1 && !busy);
         show(cancel, active != null);
         cancel.setEnabled(active != null && !active.cancelled());
+        show(progressLabel, active != null);
         show(progress, active != null);
+        show(resultCard, active == null && (status.length() > 0 || !saved.isEmpty()));
+        show(details, hasDetails());
         show(open, !busy && saved.size() == 1);
         show(share, !busy && !saved.isEmpty());
     }
 
-    private void show(View view, boolean visible) { view.setVisibility(visible ? View.VISIBLE : View.GONE); }
+    private void show(View view, boolean visible) {
+        view.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
 
-    private List<Job> jobs() {
+    private boolean outputsMultiple() {
+        return selected.size() > 1 ||
+            selected.stream().anyMatch(file -> NativeGraph.multiple(file.paths.get(file.format)));
+    }
+
+    private void startConversion() {
+        if (!outputsMultiple()) {
+            chooseDestination(SAVE);
+            return;
+        }
+        showMenu(t("Save results", "Sonuçları kaydet"),
+            java.util.Arrays.asList(t("Save to a folder", "Klasöre kaydet"), t("Save as ZIP", "ZIP olarak kaydet")),
+            java.util.Arrays.asList(() -> chooseDestination(FOLDER), () -> chooseDestination(ZIP)));
+    }
+
+    private void showBatchMenu() {
+        showMenu(t("Batch and archive options", "Toplu işlem ve arşiv"),
+            java.util.Arrays.asList(t("Convert files together", "Dosyaları birlikte dönüştür"),
+                t("Archive original files", "Orijinal dosyaları arşivle")),
+            java.util.Arrays.asList(this::chooseTogether, this::chooseArchive));
+    }
+
+    private List<Job> jobs(int route) {
         List<Job> jobs = new ArrayList<>();
         for (Selection selection : selected) {
-            if (selection.format == null) return new ArrayList<>();
-            jobs.add(new Job(selection,advanced));
+            NativeFormat target = route == BATCH ? batchFormat : route == PACK ? packFormat : selection.format;
+            if (target == null) return Collections.emptyList();
+            jobs.add(new Job(selection, target, advanced));
         }
         return jobs;
     }
@@ -592,10 +763,14 @@ public final class NativeMain extends Activity {
         List<String> names=new ArrayList<>(),mimes=new ArrayList<>();
         for(Selection item:selected){names.add(item.effectiveName());mimes.add(item.effectiveMime());}
         List<NativeFormat> choices=NativeSite.together(names,mimes);
-        if(choices.isEmpty())return;
+        if (choices.isEmpty()) {
+            status.setText(t("These files cannot be converted together.", "Bu dosyalar birleştirilerek dönüştürülemiyor."));
+            renderActions();
+            return;
+        }
         formatDialog(t("Convert selected files together","Seçili dosyaları birlikte dönüştür"),choices,format->{
             batchFormat=format;
-            if(hasSettings(format))NativeSettings.edit(this,"tr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()),
+            if(hasSettings(format))NativeSettings.edit(this,isTurkish(),
                 format,selected.get(0).settings,value->{selected.get(0).settings=value;chooseDestination(BATCH);});
             else chooseDestination(BATCH);
         });
@@ -613,7 +788,7 @@ public final class NativeMain extends Activity {
     }
 
     private void chooseDestination(int route) {
-        List<Job> plan = jobs();
+        List<Job> plan = jobs(route);
         if (plan.isEmpty() || active != null || pending != null) return;
         Job first = plan.get(0);
         if (route == SAVE && (plan.size() != 1 || NativeGraph.multiple(first.path))) return;
@@ -622,6 +797,7 @@ public final class NativeMain extends Activity {
                 .setType(route==BATCH?(NativeSite.combined(batchFormat)?batchFormat.mime:"application/zip"):route == PACK ? packFormat.mime : route == ZIP ? "application/zip" : first.format.mime)
                 .putExtra(Intent.EXTRA_TITLE, route==BATCH?(NativeSite.combined(batchFormat)?batchFormat.outputName(first.sourceName):"converted.zip"):route == PACK ? "archive." + packFormat.extension : route == ZIP ? "converted.zip" : first.name);
         pending = plan;
+        pendingRoute = route;
         if (!launch(intent, route)) pending = null;
         render();
     }
@@ -648,7 +824,7 @@ public final class NativeMain extends Activity {
         Uri target = data == null ? null : data.getData();
         if (plan != null && !plan.isEmpty() && result == RESULT_OK
                 && target != null && "content".equals(target.getScheme())) {
-            if (code == BATCH || code == FOLDER || code == ZIP || code == PACK || code == SAVE && plan.size() == 1 && !NativeGraph.multiple(plan.get(0).path)) {
+            if (code == pendingRoute) {
                 run(plan, target, code);
             }
         }
@@ -659,15 +835,17 @@ public final class NativeMain extends Activity {
         if (active == null) return;
         active.cancel();
         cancel.setEnabled(false);
-        status.setText(t("Cancelling…", "İptal ediliyor…"));
+        progressLabel.setText(t("Cancelling…", "İptal ediliyor…"));
     }
 
     private void run(List<Job> plan, Uri destination, int route) {
         NativeConverter converter = new NativeConverter(this);
         active = converter;
         saved.clear();
-        synchronized(conversionLog){conversionLog.setLength(0);}
-        status.setText(t("Preparing conversion…", "Dönüşüm hazırlanıyor…"));
+        errorDetails = null;
+        synchronized (conversionLog) { conversionLog.setLength(0); }
+        status.setText("");
+        progressLabel.setText(t("Preparing conversion…", "Dönüşüm hazırlanıyor…"));
         IO.execute(() -> {
             List<Saved> written = new ArrayList<>();
             List<String> errors = new ArrayList<>();
@@ -783,7 +961,7 @@ public final class NativeMain extends Activity {
         converter.check();
         runOnUiThread(() -> {
             if (!isDestroyed() && active == converter && !converter.cancelled()) {
-                status.setText(t("Converting ", "Dönüştürülüyor ") + (index + 1) + "/" + total + "\n" + job.name);
+                progressLabel.setText(t("Converting ", "Dönüştürülüyor ") + (index + 1) + "/" + total + "\n" + job.name);
             }
         });
         File item = Files.createDirectory(directory.toPath().resolve(Integer.toString(index))).toFile();
@@ -864,25 +1042,26 @@ public final class NativeMain extends Activity {
         if (!errors.isEmpty() && !converter.cancelled()) {
             if (result.length() != 0) result.append('\n');
             result.append(t("Conversion or save failed.", "Dönüşüm veya kayıt tamamlanamadı."));
-            for (String error : errors) {
-                if (result.length() >= 12000) break;
-                result.append("\n\n").append(error);
-            }
+            errorDetails = String.join("\n\n", errors);
+            if (errorDetails.length() > 12000) errorDetails = errorDetails.substring(0, 12000);
         }
         status.setText(result.toString());
         render();
+        resultCard.post(() -> resultCard.requestRectangleOnScreen(
+            new android.graphics.Rect(0, 0, resultCard.getWidth(), resultCard.getHeight()), false));
     }
 
-    private void recordLog(String record){
-        if(record==null)return;
+    private void recordLog(String record) {
+        if (record == null) return;
         boolean first;
-        synchronized(conversionLog){
-            first=conversionLog.length()==0;
+        synchronized (conversionLog) {
+            first = conversionLog.length() == 0;
             conversionLog.append(record).append('\n');
-            if(conversionLog.length()>65000)conversionLog.delete(0,conversionLog.length()-65000);
+            if (conversionLog.length() > 65000) conversionLog.delete(0, conversionLog.length() - 65000);
         }
-        if(first)runOnUiThread(()->{if(!isDestroyed())show(logs,true);});
+        if (first) runOnUiThread(() -> { if (!isDestroyed()) more.setEnabled(true); });
     }
+
     private String detail(Exception failure) {
         String message = failure.getMessage();
         return message == null ? failure.getClass().getSimpleName() : message;

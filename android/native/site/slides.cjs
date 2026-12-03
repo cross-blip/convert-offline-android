@@ -1,4 +1,10 @@
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const rgbaColor=String.raw`rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)`;
+const rgbaValue=new RegExp("^"+rgbaColor+"$");
+const rgbaFill=new RegExp('\\sfill="'+rgbaColor+'"',"g");
+function svgFill(r,g,b,alpha){
+    return 'fill="rgb('+[r,g,b].join(",")+')" fill-opacity="'+alpha+'"';
+}
 function length(value,base,fallback=0){
     if(!value||value==="auto")return fallback;
     const n=parseFloat(value);
@@ -50,7 +56,7 @@ function textRow(node,width){
 function contentOf(node,pw,ph){
     const st=node.style||{},tag=String(node.localName||"").toLowerCase();
     const w=length(st.width,pw,pw),h=length(st.height,ph,ph);
-    if(tag==="svg")return {content:node.outerHTML,height:h};
+    if(tag==="svg")return {content:node.outerHTML.replace(rgbaFill,(_,r,g,b,a)=>" "+svgFill(r,g,b,a)),height:h};
     if(tag==="img")return {content:'<image width="'+w+'" height="'+h+'" xlink:href="'+esc(node.getAttribute("src")||"")+'"/>',height:h};
     if(st.visibility==="hidden"||st.display==="none")return {content:"",height:0};
     if(tag==="span"||Array.from(node.childNodes).some(e=>e.nodeType===3&&e.textContent.trim()||e.nodeType===1&&e.localName==="span"))
@@ -58,10 +64,9 @@ function contentOf(node,pw,ph){
     let content="";
     const bg=st.backgroundColor||st.background||"";
     if(bg&&bg!=="transparent"&&!bg.startsWith("url(")){
-        const rgba=bg.match(/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/);
-        const fill=rgba?'rgb('+rgba.slice(1,4).join(",")+')':esc(bg);
-        const opacity=rgba?' fill-opacity="'+rgba[4]+'"':"";
-        content+='<rect width="'+w+'" height="'+h+'" fill="'+fill+'"'+opacity+'/>';
+        const rgba=bg.match(rgbaValue);
+        const paint=rgba?svgFill(...rgba.slice(1)):'fill="'+esc(bg)+'"';
+        content+='<rect width="'+w+'" height="'+h+'" '+paint+'/>';
     }
     const children=Array.from(node.children||[]).map(n=>({n,r:contentOf(n,w,h)}));
     const flow=children.filter(({n})=>n.style && n.style.position!=="absolute" && n.localName!=="svg");

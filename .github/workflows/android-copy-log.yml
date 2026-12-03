@@ -68,12 +68,16 @@ jobs:
           done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb shell cmd connectivity airplane-mode enable
-          adb shell svc wifi disable
-          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
           adb shell dumpsys webviewupdate | sed -n '/Current WebView package/p'
           adb install --no-incremental "$RUNNER_TEMP/convert.apk"
           export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           export KEYSTORE="$RUNNER_TEMP/test.p12" STOREPASS_FILE="$RUNNER_TEMP/storepass"
           bash tests/clipboard/install.sh
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
           python3 tests/android_copy_log.py

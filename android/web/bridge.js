@@ -1083,6 +1083,10 @@
           return fields.length ? fields.join(" ") : row.textContent.trim();
         }).filter(Boolean).join("\n");
         if (!snapshot) return;
+        if (snapshot.length > 131072) {
+          status.textContent = t("The log is too long to copy", "G\xFCnl\xFCk kopyalamak i\xE7in \xE7ok uzun");
+          return;
+        }
         try {
           const result = await rpc("copy-conversion-log", snapshot);
           status.textContent = result.state === "ok" ? t("Log copied", "G\xFCnl\xFCk kopyaland\u0131") : result.state === "too-long" ? t("The log is too long to copy", "G\xFCnl\xFCk kopyalamak i\xE7in \xE7ok uzun") : t("Could not copy the log", "G\xFCnl\xFCk kopyalanamad\u0131");

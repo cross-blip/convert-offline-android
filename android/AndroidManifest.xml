@@ -1,0 +1,30 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.offlineconvert.android" android:versionCode="5" android:versionName="1.2.2">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
+    <permission android:name="org.offlineconvert.android.permission.HANDOFF" android:protectionLevel="signature"/>
+    <uses-permission android:name="org.offlineconvert.android.permission.HANDOFF"/>
+    <application android:icon="@drawable/icon" android:label="Convert Offline"
+        android:allowBackup="false" android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="true" android:theme="@style/OfflineTheme">
+        <activity android:name=".ImageTool" android:exported="false"
+            android:enableOnBackInvokedCallback="false"
+            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"/>
+        <activity android:name=".Main" android:exported="false" android:process=":converter"
+            android:launchMode="singleTop" android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"/>
+        <activity android:name=".Start" android:exported="true"
+            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,23 @@
+.off-ui,.off-results,.off-dialog {font:inherit;color:var(--text-primary,CanvasText)}
+.off-tools {margin-inline-start:auto;display:flex;align-items:center}
+.off-ui button,.off-results button,.off-dialog button {font:inherit;color:var(--text-primary,CanvasText);background:var(--bg-card,Canvas);border:1px solid var(--border-secondary,#8190a0);border-radius:.65rem;min-height:44px;padding:.45rem .8rem;cursor:pointer}
+.off-tools button {font-size:.85rem}
+.off-ui button:focus-visible,.off-results button:focus-visible,.off-dialog button:focus-visible {outline:3px solid #3377fc}
+.off-banner,.off-note {margin:.4rem auto;padding:.3rem;max-width:52rem;text-align:center}
+.off-banner[hidden],.off-note[hidden],.off-dialog [hidden] {display:none}
+.off-results {margin:.5rem auto 0;text-align:center;max-width:100%;min-width:0}
+.off-results>p,.off-dialog p {margin:.65rem 0;overflow-wrap:anywhere}
+.off-has-results .loading-download-group {display:none}
+.off-actions,.off-row {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;justify-content:center}
+.off-actions button:first-child {background:#1969dd;color:white;border-color:#1969dd}
+.off-row span {overflow-wrap:anywhere;flex:1 1 9rem;text-align:start}
+.off-files {max-height:34vh;overflow:auto}
+.off-row {padding:.4rem 0;border-bottom:1px solid var(--border-secondary,#8a8e96)}
+.off-dialog {margin:auto;padding:1.1rem;border:1px solid #8392a6;border-radius:.8rem;max-width:min(92vw,32rem);max-height:80vh;background:var(--bg-card,Canvas);color:var(--text-primary,CanvasText)}
+.off-dialog::backdrop {background:#0007}
+.off-dialog button+button {margin-inline-start:.35rem}
+@media (max-width:480px){.off-tools button{padding:.3rem .5rem;font-size:.78rem}.off-row button{min-width:44px}}
+.off-log-copy {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.35rem}
+.off-log-copy button {color:inherit;font:inherit;background:transparent;border:1px solid currentColor;border-radius:.45rem;padding:.3rem .55rem;cursor:pointer}
+.off-log-copy button:disabled {opacity:.55;cursor:default}
+.off-log-copy [role=status] {font-size:.85em}

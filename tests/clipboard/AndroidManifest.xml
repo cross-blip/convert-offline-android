@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="test.clipboard">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <application>
+        <activity android:name=".PasteActivity" android:exported="false"/>
+    </application>
+    <instrumentation android:name=".PasteCheck" android:targetPackage="test.clipboard"/>
+</manifest>

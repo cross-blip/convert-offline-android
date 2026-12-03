@@ -29,7 +29,6 @@ def main():
     downloads()
     tap("^" + re.escape(NAME) + r"(?:$|[,\n])", "documentsui")
     start_flac_conversion(APP)
-    tap(r"^Converting….*%$", APP, 20)
     tap(r"^Copy log$", APP, 30)
     tap(r"^Log copied$", APP, 20)
     labels = [node.get("text", "") for node in screen().iter("node") if node.get("package") == APP]

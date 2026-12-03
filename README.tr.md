@@ -1,8 +1,8 @@
 # Android için Convert Offline
 
-[English](README.md) · [Native 0.11 APK’yı indir](https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.11/Convert-Offline-Native-0.11.apk) · [Özel F-Droid deposunu ekle](https://fdroid.link/#https://github.com/cross-blip/convert-offline-fdroid/releases/download/repo?fingerprint=48FF9F1CEBD7A0351572448B18EE59967B3ED9F37E3783BAB593A29289A137FD)
+[English](README.md) · [Güncel Native sürümünü indir](https://github.com/cross-blip/convert-offline-android/releases/latest) · [Özel F-Droid deposunu ekle](https://fdroid.link/#https://github.com/cross-blip/convert-offline-fdroid/releases/download/repo?fingerprint=48FF9F1CEBD7A0351572448B18EE59967B3ED9F37E3783BAB593A29289A137FD)
 
-Android 9 ve üzerindeki cihazlarda dosyalarını çevrimdışı dönüştür. Yerel uygulama tüm motorları APK içinde taşır. Tarayıcı, WebView veya internet izni gerektirmez. Tek APK, 32 bit ARM (ARMv7), 64 bit ARM (ARM64) ve x86_64 cihazlara kurulabilir. Native 0.11 bir ön sürümdür.
+Android 9 ve üzerindeki cihazlarda dosyalarını çevrimdışı dönüştür. Yerel uygulama tüm motorları APK içinde taşır. Tarayıcı, WebView veya internet izni gerektirmez. Tek APK, 32 bit ARM (ARMv7), 64 bit ARM (ARM64) ve x86_64 cihazlara kurulabilir. Native bir ön sürümdür.
 
 Dosyalarını seç, hedef biçimi belirle ve **Dönüştür** düğmesine dokun. Kayıt konumunu Android dosya seçicisinden belirleyebilirsin. Dosya yöneticisinin **Paylaş** menüsünden de dosya gönderebilirsin. **Diğer seçenekler → Uygulama dili** menüsünde **Türkçe**, **English** veya **Sistem dili** seçenekleri bulunur.
 
@@ -12,3 +12,5 @@ Dosyalarını seç, hedef biçimi belirle ve **Dönüştür** düğmesine dokun.
 | **Convert Offline 1.2.3** | Önceki WebView sürümü ayrı paket kimliğine sahiptir. İkisi aynı telefonda kurulu olabilir. [Klasik sürüm ve belgeleri](https://github.com/cross-blip/convert-offline-android/tree/v1.2.3) |
 
 Uygulama, **p2r3 (PortalRunner)** ve katkıcılarının geliştirdiği **Convert to it!** projesinin dosya dönüştürücülerini Android’e uyarlar. HTML, sunum ve üç boyutlu sahnelerin bazı görsel ayrıntıları siteden farklı olabilir. [Motorlar, derleme ve testler](android/native/README.tr.md) · [Orijinal proje](https://github.com/p2r3/convert) · [Lisans](LICENSE) · [Bileşen bildirimleri](NOTICE.md)
+
+Ana dala gelen yerel uygulama değişiklikleri ve Convert to it! motorunun yeni dağıtımları otomatik sürüm akışını başlatır. Motor Türkiye saatiyle her gün 04.23’te kontrol edilir. Özel F-Droid deposu iki saatte bir GitHub sürümlerini kontrol eder ve aynı imzalı APK’yı alır. [Yayın akışı](.github/workflows/native-release.yml)

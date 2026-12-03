@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Check the native registry against the pinned upstream catalog
         run: |
-          bash scripts/prepare-engine.sh
+          bash scripts/prepare-engine.sh --native
           python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/catalog.csv"
       - name: Compile the native UI and both language resources
         run: |

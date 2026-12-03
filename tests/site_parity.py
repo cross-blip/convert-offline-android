@@ -58,6 +58,7 @@ global_reference={f["format"] for h in catalog for f in h["supportedFormats"]}
 global_source=set()
 global_android=set()
 model_names={h["name"] for h in catalog}
+incomplete = []
 for handler in catalog:
     name=handler["name"]
     formats=handler["supportedFormats"]
@@ -68,6 +69,8 @@ for handler in catalog:
     global_android.update(x[0] for x in mapped["read"]|mapped["write"])
     def ids(pairs):return " | ".join(sorted({key for key,_ in pairs}))
     def missing(pairs):return " | ".join(sorted(key if key==codec else key+" ("+codec+")" for key,codec in pairs))
+    if inputs - mapped["read"] or outputs - mapped["write"]:
+        incomplete.append(name)
     group=mapped["group"]
     implementation="Yerel motor ve sitenin işleyicisi" if name in {"xcf","meyda","css","font"} else "Yerel motor" if group=="tools" else "Makine koduna derlenen işleyici" if group else "Eksik"
     writer.writerow((name,implementation,
@@ -79,3 +82,6 @@ print(f"{len(model_names&installed.keys())}/{len(model_names)} modül; "
       f"{len(global_source&global_android)}/{len(global_source)} yönü açık biçim kimliği ({len(global_reference)} toplam); "
       f"SHA-256 {hashlib.sha256(data).hexdigest()}",file=sys.stderr)
 if model_names!=installed.keys():raise SystemExit("Reference and Android module sets differ")
+
+if incomplete:
+    raise SystemExit("Native input/output coverage differs for: " + ", ".join(incomplete))

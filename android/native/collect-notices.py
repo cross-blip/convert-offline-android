@@ -6,7 +6,7 @@ from pathlib import Path
 work = Path(sys.argv[1]).resolve()
 notices = work / "notices"
 notices.mkdir(exist_ok=True)
-build = next((abi for abi in ("arm64-v8a", "x86_64") if (work / abi / "ffmpeg").is_dir()))
+build = next((abi for abi in ("arm64-v8a", "x86_64", "armeabi-v7a") if (work / abi / "ffmpeg").is_dir()))
 components = {
     "FFmpeg": (f"{build}/ffmpeg", ["LICENSE.md", "COPYING.GPLv3", "COPYING.LGPLv2.1"]),
     "x264": (f"{build}/x264", ["COPYING"]), "x265": (f"{build}/x265", ["COPYING"]),

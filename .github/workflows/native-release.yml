@@ -1,0 +1,138 @@
+name: Update and release Native
+on:
+  push:
+    branches: [main]
+    paths: ['android/native/**', 'android/res/**', 'android/java/OutputFile.java', 'android/java/OciLayer.java', 'scripts/prepare-engine.sh', 'scripts/release/**', '.github/workflows/native-release.yml']
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.plan.outputs.changed }}
+      code: ${{ steps.plan.outputs.code }}
+      lock: ${{ steps.plan.outputs.lock }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release/plan.py
+      - name: Check signing configuration before building
+        if: steps.plan.outputs.changed == 'true'
+        env:
+          READY: ${{ secrets.APK_KEYSTORE_B64 != '' && secrets.APK_KEYSTORE_PASSWORD != '' }}
+        run: test "$READY" = true || { echo "::error::Configure APK_KEYSTORE_B64 and APK_KEYSTORE_PASSWORD"; exit 1; }
+  build:
+    needs: plan
+    if: needs.plan.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [armeabi-v7a, arm64-v8a, x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+      ENGINE_LOCK: ${{ needs.plan.outputs.lock }}
+      VERSION_CODE: ${{ needs.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: {go-version: '1.20.14', cache: false}
+      - name: Prepare toolchains
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y patchelf nasm yasm libtool-bin libicu-dev ninja-build python3-fonttools python3-brotli
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install fonttools brotli Pillow
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'
+          echo "GO120=$(command -v go)" >> "$GITHUB_ENV"
+          case "$ABI" in armeabi-v7a) target=armv7-linux-androideabi;; arm64-v8a) target=aarch64-linux-android;; x86_64) target=x86_64-linux-android;; esac
+          rustup target add "$target"
+      - name: Compile and audit the native engine
+        run: |
+          python3 scripts/release/stage.py
+          bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/engine "$ABI"
+          python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/coverage.csv"
+          mkdir delivery
+          parts=("lib/$ABI" notices)
+          if [[ $ABI == armeabi-v7a ]]; then parts+=(site-assets); fi
+          tar -C build/engine -cf "delivery/$ABI.tar" "${parts[@]}"
+          if [[ $ABI == x86_64 ]]; then cp android/native/java/{NativeFormat,NativeSiteIndex}.java delivery/; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: engine-${{ matrix.abi }}
+          path: delivery/
+          retention-days: 2
+          compression-level: 5
+  package:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    env:
+      ENGINE_LOCK: ${{ needs.plan.outputs.lock }}
+      VERSION_CODE: ${{ needs.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {pattern: 'engine-*', path: delivery, merge-multiple: true}
+      - name: Assemble and test
+        run: |
+          python3 scripts/release/stage.py
+          mkdir engine
+          for abi in armeabi-v7a arm64-v8a x86_64; do tar -xf "delivery/$abi.tar" -C engine; done
+          cp delivery/*.java android/native/java/
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python3 -m venv "$RUNNER_TEMP/test-python"
+          "$RUNNER_TEMP/test-python/bin/pip" install Pillow
+          export PATH="$RUNNER_TEMP/test-python/bin:$PATH"
+          bash scripts/release/test-engine.sh
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35'
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac --release 8 -d "$RUNNER_TEMP" android/native/java/SessionPackets.java tests/SessionPacketsCheck.java
+          python3 -c 'import sys; sys.stdout.buffer.write((bytes.fromhex("47 1f ff 10") + bytes(184)) * 20)' > "$RUNNER_TEMP/source.ts"
+          java -cp "$RUNNER_TEMP" org.offlineconvert.android.SessionPacketsCheck "$RUNNER_TEMP"
+          UNSIGNED_APK=1 INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/apk unsigned.apk engine
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: candidate
+          path: |
+            unsigned.apk
+            delivery/*.java
+          retention-days: 2
+          compression-level: 0
+  publish:
+    needs: [plan, package]
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    env:
+      ENGINE_LOCK: ${{ needs.plan.outputs.lock }}
+      VERSION_CODE: ${{ needs.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: candidate}
+      - run: |
+          python3 scripts/release/stage.py
+          cp delivery/*.java android/native/java/
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+      - name: Sign and publish the verified candidate
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/publish.sh

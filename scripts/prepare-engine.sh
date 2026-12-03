@@ -8,6 +8,10 @@ revision=ea2d70e4111939bf691e8e4950d56e420de66b37
 layer_hash=a69b70e1e7b24d34d687e30ba6ec000cccac455f68c285754181ffe8dfebb46e
 archive_hash=ed54c44163fc82ba874202029690f0eacdc6ca1cce2caabd98ba25dbbe87618d
 inputs="$repo_dir/build/inputs"
+if [[ ${1:-} == --native ]]; then
+    read -r revision layer_hash archive_hash < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["revision"], d["layer"], d["archive"])' "$repo_dir/android/native/engine.lock.json")
+    [[ $revision =~ ^[a-f0-9]{40}$ && $layer_hash =~ ^[a-f0-9]{64}$ && $archive_hash =~ ^[a-f0-9]{64}$ ]]
+fi
 
 mkdir -p "$repo_dir/build"
 exec 9>"$repo_dir/build/prepare-engine.lock"

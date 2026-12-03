@@ -11,8 +11,8 @@ site="$repo/build/inputs/convert"
 jobs="${JOBS:-4}"
 src="$native/site"
 mkdir -p "$work"/{tools/image,npm,gen} "$engine"/{lib,notices,site-assets}
-bash "$repo/scripts/prepare-engine.sh"
-if [[ "$(sha256sum "$site/cache.json" | cut -d' ' -f1)" != 9285f4f11d862b01e52de1f7bbbd101e85e8c9f769bbdfd498dd07da5907bd47 ]];then exit 1;fi
+bash "$repo/scripts/prepare-engine.sh" --native
+if [[ "$(sha256sum "$site/cache.json" | cut -d' ' -f1)" != "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["catalog"])' "$native/engine.lock.json")" ]];then exit 1;fi
 fetch(){
     local file="$1" digest="$2" url="$3"
     if [[ ! -f "$file" ]];then curl -fsSL --retry 3 --proto '=https' "$url" -o "$file.part";mv "$file.part" "$file";fi

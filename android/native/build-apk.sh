@@ -8,8 +8,6 @@ out="$(realpath -m "${2:?APK output path required}")"
 engine="$(realpath "${3:?Engine directory required}")"
 : "${BT:?Path to SDK Build Tools required}"
 : "${ANDROID_JAR:?Path to platform android.jar required}"
-: "${KEYSTORE:?Signing keystore required}"
-: "${STOREPASS_FILE:?Signing password file required}"
 
 mkdir -p "$work" "$(dirname "$out")"
 classes="$(mktemp -d "$work/classes.XXXXXXXX")"
@@ -28,5 +26,11 @@ mapfile -t bytecode < <(find "$classes" -name '*.class' | sort)
 "$BT/d8" --min-api 28 --lib "$ANDROID_JAR" --output "$work/dex.zip" "${bytecode[@]}"
 python3 "$native/package.py" "$work" "$engine"
 "$BT/zipalign" -P 16 -f 4 "$work/raw.apk" "$work/aligned.apk"
+if [[ ${UNSIGNED_APK:-0} == 1 ]]; then
+    mv "$work/aligned.apk" "$out"
+    exit 0
+fi
+: "${KEYSTORE:?Signing keystore required}"
+: "${STOREPASS_FILE:?Signing password file required}"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "file:$STOREPASS_FILE" --v4-signing-enabled false --out "$out" "$work/aligned.apk"
 "$BT/apksigner" verify --verbose "$out"

@@ -1,4 +1,4 @@
-# Android 1.2.2 derlemesi
+# Android 1.2.3 derlemesi
 
 Linux'ta Bash, Python 3, curl, GNU tar, sha256sum, flock, JDK 17 veya 21 ve Android SDK gerekir. SDK Manager'dan **Android SDK Platform 35** ve **Android SDK Build-Tools 35.0.0** paketlerini kur. Komutları bu deponun kök dizininde çalıştır.
 
@@ -34,7 +34,7 @@ keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 \
   -dname "CN=Local Android Test"
 
 mkdir -p build/out
-bash android/build.sh "$PWD/build/android" "$PWD/build/out/Convert-Offline-1.2.2.apk"
+bash android/build.sh "$PWD/build/android" "$PWD/build/out/Convert-Offline-1.2.3.apk"
 ```
 
 Betiğin son adımı APK imzasını doğrular. Javac yerine Eclipse derleyicisi kullanılacaksa derlemeden önce `ECJ` değişkenine derleyici JAR dosyasının mutlak yolunu ver.
@@ -45,7 +45,7 @@ JavaScript kaynakları `android/source/ui/` altındadır. Bu dosyalarda değişi
 
 ```bash
 (cd android/source/ui && npm ci && npm run build)
-bash android/build.sh "$PWD/build/android" "$PWD/build/out/Convert-Offline-1.2.2.apk"
+bash android/build.sh "$PWD/build/android" "$PWD/build/out/Convert-Offline-1.2.3.apk"
 ```
 
 ## Dönüşüm testleri

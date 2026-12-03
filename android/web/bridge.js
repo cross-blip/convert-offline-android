@@ -1067,8 +1067,41 @@
     topStatus.hidden = true;
     document.body.prepend(banner, topStatus);
   }
+  function mountLogCopy() {
+    const logs = document.querySelector(".loading-screen .conversion-logs-inline");
+    if (!logs) return;
+    const rows = () => [...logs.querySelectorAll(".log-entry")];
+    let controls = logs.previousElementSibling;
+    if (!controls?.classList.contains("off-log-copy")) {
+      controls = el("div", void 0, "off-ui off-log-copy");
+      const status = el("span");
+      status.setAttribute("role", "status");
+      const copy = button(t("Copy log", "G\xFCnl\xFC\u011F\xFC kopyala"), async (event) => {
+        if (!event.isTrusted || !logs.isConnected) return;
+        const snapshot = rows().map((row) => {
+          const fields = [...row.children].map((field) => field.textContent.trim()).filter(Boolean);
+          return fields.length ? fields.join(" ") : row.textContent.trim();
+        }).filter(Boolean).join("\n");
+        if (!snapshot) return;
+        if (snapshot.length > 131072) {
+          status.textContent = t("The log is too long to copy", "G\xFCnl\xFCk kopyalamak i\xE7in \xE7ok uzun");
+          return;
+        }
+        try {
+          const result = await rpc("copy-conversion-log", snapshot);
+          status.textContent = result.state === "ok" ? t("Log copied", "G\xFCnl\xFCk kopyaland\u0131") : result.state === "too-long" ? t("The log is too long to copy", "G\xFCnl\xFCk kopyalamak i\xE7in \xE7ok uzun") : t("Could not copy the log", "G\xFCnl\xFCk kopyalanamad\u0131");
+        } catch {
+          status.textContent = t("Could not copy the log", "G\xFCnl\xFCk kopyalanamad\u0131");
+        }
+      });
+      controls.append(copy, status);
+      logs.before(controls);
+    }
+    controls.querySelector("button").disabled = !rows().length;
+  }
   function mount() {
     toolbarElements();
+    mountLogCopy();
     const header = document.querySelector(".upload-card-header,.conversion-header");
     if (header && !header.contains(toolbar)) header.append(toolbar);
     const area = document.querySelector(".loading-screen.state-done .loading-actions");

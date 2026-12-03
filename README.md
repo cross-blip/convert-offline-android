@@ -1,6 +1,6 @@
 # Convert Offline Android
 
-**[Android için APK’yı indir (1.2.2)](https://github.com/cross-blip/convert-offline-android/releases/download/v1.2.2/Convert-Offline-1.2.2.apk)** · [Tüm sürümler](https://github.com/cross-blip/convert-offline-android/releases)
+**[Android için APK’yı indir (1.2.3)](https://github.com/cross-blip/convert-offline-android/releases/download/v1.2.3/Convert-Offline-1.2.3.apk)** · [Tüm sürümler](https://github.com/cross-blip/convert-offline-android/releases)
 
 **F-Droid ile kur veya güncelle.** [İmzalı geliştirici deposunu ekle](https://fdroid.link/#https://cross-blip.github.io/convert-offline-fdroid/repo?fingerprint=48FF9F1CEBD7A0351572448B18EE59967B3ED9F37E3783BAB593A29289A137FD) veya [QR kodunu okut](https://cross-blip.github.io/convert-offline-fdroid/repo/index.png). Ardından F-Droid’de **Convert Offline** uygulamasını ara.
 
@@ -20,7 +20,7 @@ Uygulama içinden dosya seçebilir veya Galeri ve Dosyalar'ın **Paylaş** menü
 
 ## Sürüm ve derleme
 
-**1.2.2** · Paket kimliği `org.offlineconvert.android`
+**1.2.3** · Paket kimliği `org.offlineconvert.android`
 
 `android/java/` Android etkinliklerini, dosya erişimini ve güncelleme kodunu içerir. Web arayüzü bağlantısının düzenlenebilir kaynakları `android/source/ui/` dizinindedir. Derleme betiği web motorunu sabitlenmiş sürümden alır. [Derleme ve test adımları](BUILD.md)
 

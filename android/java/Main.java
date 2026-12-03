@@ -155,6 +155,14 @@ public final class Main extends Activity {
                 case "inbox":reply(source,id,"ok",incoming==null?JSONObject.NULL:new JSONObject().put("id",incomingId).put("files",incoming));return;
                 case "accepted":if(incoming!=null&&a.optString(2).equals(incomingId)){input.accepted(incoming);incoming=null;}reply(source,id,"ok","");return;
                 case "settings":settings();reply(source,id,"ok","");return;
+                case "copy-conversion-log":
+                    Object clip=a.opt(2);
+                    if(!(clip instanceof String)||!hasWindowFocus()||((String)clip).trim().isEmpty()){reply(source,id,"error","");return;}
+                    if(((String)clip).length()>131072){reply(source,id,"too-long","");return;}
+                    ClipboardManager clipboard=getSystemService(ClipboardManager.class);
+                    if(clipboard==null){reply(source,id,"error","");return;}
+                    clipboard.setPrimaryClip(ClipData.newPlainText(t("Conversion log","Dönüştürme günlüğü"),(String)clip));
+                    reply(source,id,"ok","");return;
                 case "view":case "share":reply(source,id,launchSaved(op,a.getJSONArray(2))?"ok":"unavailable","");return;
                 case "clearSaved":saved.clear();reply(source,id,"ok","");return;
                 case "folder":

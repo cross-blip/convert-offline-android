@@ -691,6 +691,8 @@ public final class NativeMain extends Activity {
     private void chooseSteps(Selection selection,List<NativeFormat> path){
         String name=selection.effectiveName(),mime=selection.effectiveMime();
         NativeFormat previous=path.isEmpty()?null:path.get(path.size()-1);
+        boolean silent = NativeGraph.imageInput(name, mime);
+        for (NativeFormat step : path) silent = NativeGraph.silentOutput(silent, step);
         if(previous!=null){name=previous.outputName(name);mime=previous.mime;}
         List<NativeFormat> available;
         if(previous!=null&&"ANY".equals(NativeGraph.family(previous)))available=new ArrayList<>(java.util.Arrays.asList(NativeFormat.values()));
@@ -698,6 +700,7 @@ public final class NativeMain extends Activity {
         else available=new ArrayList<>(new java.util.LinkedHashSet<>(NativeFormat.available(name,mime)));
         if(NativeSite.isSite(previous) && !"ANY".equals(NativeSite.id(previous)))
             available.removeIf(next->NativeSite.isSite(next) && !NativeSite.matches(next,NativeSite.id(previous)) && !NativeSite.wildcardWriter(next));
+        if (silent) available.removeIf(next -> !NativeGraph.supportsStreams(true, next));
         formatDialog(t("Next conversion step","Sonraki dönüşüm adımı"),available,step->{
             List<NativeFormat> chosen=new ArrayList<>(path);chosen.add(step);
             android.app.AlertDialog.Builder d=new android.app.AlertDialog.Builder(this).setTitle(routeLabel(chosen));
@@ -1067,7 +1070,7 @@ public final class NativeMain extends Activity {
             NativePipeline pipeline=new NativePipeline(this,converter,item);
             if(job.manual){
                 recordLog(job.sourceName+" → "+routeLabel(job.path));
-                return pipeline.follow(job.uri,job.sourceName,job.reader,job.path,job.toc);
+                return pipeline.follow(job.uri,job.sourceName,job.mime,job.reader,job.path,job.toc);
             }
             return pipeline.automatic(job.uri,job.sourceName,job.mime,job.reader,job.path,job.toc,job.equivalent,this::recordLog);
         } catch (Exception | OutOfMemoryError error) {

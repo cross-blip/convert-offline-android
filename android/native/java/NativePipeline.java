@@ -63,7 +63,7 @@ final class NativePipeline {
             NativeSettings original=converter.settings;
             try{
                 converter.settings=original.forStep(target,path.get(path.size()-1),true);
-                return new NativePipeline(context,converter,attempt).follow(source,name,reader,path,toc);
+                return new NativePipeline(context,converter,attempt).follow(source,name,mime,reader,path,toc);
             }catch(StepFailure e){
                 failure=e;log.write(e.getMessage());remove(attempt);
                 if(preserveDirect)throw e;
@@ -132,8 +132,14 @@ final class NativePipeline {
         path.delete();
     }
 
-    List<Result> follow(Uri source, String name, String reader, List<NativeFormat> path, boolean toc)
+    List<Result> follow(Uri source, String name, String mime, String reader, List<NativeFormat> path, boolean toc)
             throws IOException, InterruptedException {
+        boolean silent = NativeGraph.imageInput(name, mime);
+        for (NativeFormat format : path) {
+            if (!NativeGraph.supportsStreams(silent, format))
+                throw new IOException("This step requires audio. To generate sound from an image, choose the Meyda WAV conversion first.");
+            silent = NativeGraph.silentOutput(silent, format);
+        }
         List<Result> current = Collections.emptyList();
         for (int step = 0; step < path.size(); step++) {
             NativeFormat format = path.get(step);

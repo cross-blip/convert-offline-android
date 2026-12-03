@@ -7,6 +7,27 @@ import org.json.JSONObject;
 
 final class SiteMedia {
     private SiteMedia() {}
+
+    static boolean encodesStreams(NativeFormat format) {
+        if (!NativeSite.isSite(format)) {
+            return format.engine == null ? format.muxer != null && !format.document
+                : format.engine.startsWith("stream-");
+        }
+        String handler = NativeSite.handler(format);
+        return "FFmpeg".equals(handler) || "mediabunny".equals(handler);
+    }
+
+    static boolean requiresAudio(NativeFormat format) {
+        if (!encodesStreams(format)) return false;
+        if (!NativeSite.isSite(format)) {
+            return format.mime.startsWith("audio/") || "stream-audio".equals(format.engine);
+        }
+        JSONObject schema = NativeSite.schema(format);
+        return format.mime.startsWith("audio/") ||
+            (schema.has("sampleRate") && !schema.has("width")) ||
+            NativeMedia.audioOnly(NativeSite.codec(format));
+    }
+
     static List<NativePipeline.Result> layers(Context c,NativeConverter cv,File dir,List<String> names)throws IOException,InterruptedException{
         List<NativePipeline.Result> outputs=new ArrayList<>();
         for(int i=0;i<names.size();i++){
@@ -104,7 +125,8 @@ final class SiteMedia {
             }
         }
         int w=options.optInt("width",0),h=options.optInt("height",0);
-        if(w>0||h>0)cmd.addAll(Arrays.asList("-vf","scale="+(w>0?w:-2)+":"+(h>0?h:-2)));
+        if (requiresAudio(target)) cmd.add("-vn");
+        else if(w>0||h>0)cmd.addAll(Arrays.asList("-vf","scale="+(w>0?w:-2)+":"+(h>0?h:-2)));
         if(target.mime.equals("video/mp4"))cmd.addAll(Arrays.asList("-pix_fmt","yuv420p"));
         if(to.equals("dvd")||to.equals("vcd"))cmd.addAll(Arrays.asList("-target",to.equals("dvd")?"ntsc-dvd":"pal-vcd"));
         if(to.equals("asf"))cmd.addAll(Arrays.asList("-b:v","15M","-b:a","192k"));

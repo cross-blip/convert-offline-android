@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.offlineconvert.android.nativeapp" android:versionCode="10" android:versionName="0.10">
+    package="org.offlineconvert.android.nativeapp" android:versionCode="11" android:versionName="0.11">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <application android:icon="@drawable/icon" android:label="Convert Offline Native"
         android:localeConfig="@xml/locales_config" android:allowBackup="false" android:extractNativeLibs="true"

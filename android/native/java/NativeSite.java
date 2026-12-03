@@ -66,7 +66,10 @@ final class NativeSite {
     static List<NativeFormat> together(List<String> names,List<String> mimes){
         List<NativeFormat> shared=new ArrayList<>();
         if(names.isEmpty())return shared;
+        boolean allImages = true;
+        for (int i = 0; i < names.size(); i++) allImages &= NativeGraph.imageInput(names.get(i), mimes.get(i));
         for(NativeFormat target:choices(names.get(0),mimes.get(0),null)){
+            if (!NativeGraph.supportsStreams(allImages, target)) continue;
             Rule r=rules.get(handler(target));
             String first=choose(r,names.get(0),mimes.get(0),null);
             boolean match=true;

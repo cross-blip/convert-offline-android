@@ -23,7 +23,13 @@ public final class ParityProbe extends Instrumentation {
     private int jobs;
     private final StringBuilder checks = new StringBuilder();
 
-    public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    private boolean audioRouteOnly;
+
+    public void onCreate(Bundle args) {
+        super.onCreate(args);
+        audioRouteOnly = args != null && "true".equals(args.getString("audioRouteOnly"));
+        start();
+    }
     public void onStart() {
         Bundle report = new Bundle();
         try {
@@ -40,6 +46,12 @@ public final class ParityProbe extends Instrumentation {
             create.setAccessible(true);
             run = pipeline.getDeclaredMethod("run", Uri.class, String.class, String.class, target, boolean.class);
             run.setAccessible(true);
+            if (audioRouteOnly) {
+                imageAudioRoute(loader);
+                report.putString("stream", "\n" + checks);
+                finish(Activity.RESULT_OK, report);
+                return;
+            }
             if (Arrays.asList(getContext().getAssets().list("")).contains("03-turkce-veri.csv")) {
                 comparison(loader);
                 report.putString("stream", "\n" + checks);
@@ -217,6 +229,44 @@ public final class ParityProbe extends Instrumentation {
             report.putString("stream", "\n" + checks + android.util.Log.getStackTraceString(e));
             finish(Activity.RESULT_CANCELED, report);
         } finally { if (root != null) remove(root); }
+    }
+
+    private void imageAudioRoute(ClassLoader loader) throws Exception {
+        String name = "screenshot.jpg";
+        String mime = "image/jpeg";
+        Class<?> graph = loader.loadClass("org.offlineconvert.android.NativeGraph");
+        Method paths = graph.getDeclaredMethod("paths", String.class, String.class);
+        paths.setAccessible(true);
+        Object flac = Enum.valueOf(target.asSubclass(Enum.class), "SITE_FFMPEG_FLAC");
+        Object meyda = Enum.valueOf(target.asSubclass(Enum.class), "SITE_MEYDA_AUDIO");
+        Map<?, ?> routes = (Map<?, ?>) paths.invoke(null, name, mime);
+        List<?> route = (List<?>) routes.get(flac);
+        if (!Arrays.asList(meyda, flac).equals(route)) throw new AssertionError("JPG → FLAC: " + route);
+        Map<?, ?> video = (Map<?, ?>) paths.invoke(null, "recording.mp4", "video/mp4");
+        if (!Collections.singletonList(flac).equals(video.get(flac)))
+            throw new AssertionError("MP4 should still extract FLAC directly");
+
+        File input = new File(root, name);
+        android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(32, 32, android.graphics.Bitmap.Config.ARGB_8888);
+        image.eraseColor(android.graphics.Color.BLUE);
+        try (OutputStream out = new FileOutputStream(input)) {
+            if (!image.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out))
+                throw new AssertionError("JPEG fixture generation failed");
+        } finally { image.recycle(); }
+
+        Class<?> progress = loader.loadClass("org.offlineconvert.android.NativePipeline$Progress");
+        Method method = pipeline.getDeclaredMethod("automatic", Uri.class, String.class, String.class, String.class,
+            List.class, boolean.class, boolean.class, progress);
+        method.setAccessible(true);
+        Object listener = Proxy.newProxyInstance(loader, new Class<?>[]{progress}, (o, m, args) -> {
+            checks.append(args[0]).append('\n');
+            return null;
+        });
+        List<?> results = automatic(method, listener, input, name, mime, route);
+        byte[] bytes = Files.readAllBytes(resultFile(results.get(0)).toPath());
+        if (bytes.length < 100 || !new String(bytes, 0, 4, StandardCharsets.US_ASCII).equals("fLaC"))
+            throw new AssertionError("Invalid FLAC result");
+        checks.append("PASS JPEG → Meyda WAV → FLAC, with direct MP4 → FLAC route preserved\n");
     }
 
     private void comparison(ClassLoader loader) throws Exception {

@@ -8,13 +8,12 @@ import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.os.Build;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -227,43 +226,50 @@ final class NativeConverter {
             command.add(epub ? "--reference-doc=data/data" : "--epub-embed-font=data/data");
             command.add("--data-dir=data/data");
         }
-        Process running;
-        synchronized (this) {
-            check();
-            ProcessBuilder builder = new ProcessBuilder(command).directory(work).redirectErrorStream(!captureOutput);
-            if(captureOutput)builder.redirectOutput(output);
-            for (String key : Arrays.asList("HOME", "TMPDIR", "XDG_CACHE_HOME", "MAGICK_TEMPORARY_PATH")) {
-                builder.environment().put(key, work.getPath());
-            }
-            builder.environment().put("LD_LIBRARY_PATH", libraryPath);
-            if (armPandoc) builder.environment().put("pandoc_datadir", new File(work, "data").getPath());
-            builder.environment().put("RAYON_NUM_THREADS", "2");
-            process = builder.start();
-            running = process;
-            running.getOutputStream().close();
-        }
-        StringBuilder log = new StringBuilder();
+        File diagnostics = File.createTempFile("engine-", ".log", work);
+        Process running = null;
         try {
-            // Drain all diagnostic output while keeping the copy shown in the UI bounded.
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(captureOutput ? running.getErrorStream() : running.getInputStream(), StandardCharsets.UTF_8))) {
-                char[] buffer = new char[1024];
-                int count;
-                while ((count = reader.read(buffer)) != -1) {
-                    log.append(buffer, 0, count);
-                    if (log.length() > 65536) log.delete(0, log.length() - 65536);
+            synchronized (this) {
+                check();
+                ProcessBuilder builder = new ProcessBuilder(command).directory(work);
+                if (captureOutput) {
+                    builder.redirectOutput(output);
+                    builder.redirectError(diagnostics);
+                } else {
+                    builder.redirectErrorStream(true);
+                    builder.redirectOutput(diagnostics);
                 }
+                for (String key : Arrays.asList("HOME", "TMPDIR", "XDG_CACHE_HOME", "MAGICK_TEMPORARY_PATH")) {
+                    builder.environment().put(key, work.getPath());
+                }
+                builder.environment().put("LD_LIBRARY_PATH", libraryPath);
+                if (armPandoc) builder.environment().put("pandoc_datadir", new File(work, "data").getPath());
+                builder.environment().put("RAYON_NUM_THREADS", "2");
+                running = builder.start();
+                process = running;
+                running.getOutputStream().close();
             }
             int status = running.waitFor();
             check();
+            String log;
+            // Android can close a process pipe while a reader is draining it.
+            try (RandomAccessFile file = new RandomAccessFile(diagnostics, "r")) {
+                byte[] tail = new byte[(int) Math.min(file.length(), status == 0 ? 65536 : 4096)];
+                file.seek(file.length() - tail.length);
+                file.readFully(tail);
+                log = new String(tail, StandardCharsets.UTF_8);
+            }
             if (status != 0) {
-                String detail = log.substring(Math.max(0, log.length()-4096)).trim()
-                    .replace(input.getAbsolutePath(), "input").replace(output.getAbsolutePath(), "output");
+                String detail = log.trim().replace(input.getAbsolutePath(), "input").replace(output.getAbsolutePath(), "output");
                 throw new IOException(detail.isEmpty() ? "Conversion engine exited with code " + status : detail);
             }
-            return log.toString();
+            return log;
         } finally {
-            synchronized (this) { process = null; }
-            if (running.isAlive()) running.destroyForcibly();
+            synchronized (this) {
+                if (process == running) process = null;
+            }
+            if (running != null && running.isAlive()) running.destroyForcibly();
+            diagnostics.delete();
         }
     }
 }

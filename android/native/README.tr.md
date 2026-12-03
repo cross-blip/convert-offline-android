@@ -1,4 +1,4 @@
-# Convert Offline Native 0.10
+# Convert Offline Native 0.11
 
 Android 9 ve üzeri için çevrimdışı dosya dönüştürücü. Dosya seçimi, dönüşüm adımları, ayarlar, kaydetme ve paylaşma ekranları Android bileşenleriyle çalışır. Motorlar APK içindedir. Android internet izni gerekmez. Paket kimliği `org.offlineconvert.android.nativeapp` olduğu için Convert Offline 1.2.3 ile birlikte kurulabilir.
 
@@ -51,7 +51,7 @@ export BT="$ANDROID_HOME/build-tools/35.0.0"
 export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 export GO120=/opt/go1.20.14/bin/go
 bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/native/engine armeabi-v7a arm64-v8a x86_64
-INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/native/apk build/native/Convert-Offline-Native-0.10.apk build/native/engine
+INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/native/apk build/native/Convert-Offline-Native-0.11.apk build/native/engine
 ```
 
 Kütüphane kaynakları, sabit sürümler ve SHA-256 doğrulamaları `android/native` altındaki betiklerde ve kilit dosyalarındadır. Tam motor arşivlerini pakete eklemek için `INCLUDE_ENGINE_SOURCES=1` kullan. Telefon için dağıtılan APK, uygulama kaynaklarını ve üçüncü taraf bildirimlerini de içerir.

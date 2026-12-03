@@ -9,8 +9,9 @@ final class NativeGraph {
     private static final class Node {
         final String name, mime;
         final List<NativeFormat> steps;
-        Node(String name, String mime, List<NativeFormat> steps) {
-            this.name=name; this.mime=mime; this.steps=steps;
+        final boolean silent;
+        Node(String name, String mime, List<NativeFormat> steps, boolean silent) {
+            this.name=name; this.mime=mime; this.steps=steps; this.silent=silent;
         }
     }
 
@@ -35,6 +36,20 @@ final class NativeGraph {
         if (bridge == NativeFormat.DOCUMENT_PDF)
             return target.document || "page-image".equals(target.engine);
         return "magick".equals(target.engine) || target.image() || target == NativeFormat.DATA_HTML;
+    }
+
+    static boolean imageInput(String name, String mime) {
+        return mime.startsWith("image/") ||
+            NativeFormat.directFormats(name, "").contains(NativeFormat.PNG);
+    }
+
+    static boolean silentOutput(boolean silentInput, NativeFormat target) {
+        return target.mime.startsWith("image/") || target == NativeFormat.HEVC || "stream-video".equals(target.engine) ||
+            (silentInput && target.video() && SiteMedia.encodesStreams(target));
+    }
+
+    static boolean supportsStreams(boolean silentInput, NativeFormat target) {
+        return !silentInput || !SiteMedia.requiresAudio(target);
     }
 
     static Map<NativeFormat,List<NativeFormat>> paths(String name, String mime) {
@@ -77,32 +92,35 @@ final class NativeGraph {
     static Map<NativeFormat,List<NativeFormat>> paths(String name, String mime,String initialId,Set<String> rejected) {
         Map<NativeFormat,List<NativeFormat>> paths=new LinkedHashMap<>();
         Set<String> visited=new HashSet<>();
+        Set<String> enqueued=new HashSet<>();
         ArrayDeque<Node> queue=new ArrayDeque<>();
-        queue.add(new Node(name, mime, Collections.emptyList()));
+        queue.add(new Node(name, mime, Collections.emptyList(), imageInput(name, mime)));
         while (!queue.isEmpty()) {
             Node node=queue.remove();
             String ext=NativeFormat.extensionOf(node.name);
             NativeFormat prior=node.steps.isEmpty()?null:node.steps.get(node.steps.size()-1);
             String id=prior==null?initialId:NativeSite.isSite(prior)?NativeSite.id(prior):null;
-            String state=ext+"|"+(id==null?"":id);
+            String state=ext+"|"+(id==null?"":id)+"|"+node.silent;
             if(prior!=null && !rejected.isEmpty())state+="|"+prior.name();
             if (!visited.add(state)) continue;
             List<NativeFormat> choices=prior==null&&initialId!=null?NativeSite.choices(node.name,node.mime,id):NativeFormat.available(node.name,node.mime,id);
             List<NativeFormat> intermediates=bridges(ext);
             for (NativeFormat end : choices) {
+                if (!supportsStreams(node.silent, end)) continue;
                 if(!rejected.isEmpty() && rejected.contains(edge(prior==null?"":prior.name(),end)))continue;
                 if (prior!=null) {
                     if (NativeSite.isSite(end) && id!=null && !NativeSite.matches(end,id) && !NativeSite.wildcardWriter(end)) continue;
                     if (!NativeSite.isSite(prior) && !NativeSite.isSite(end) && !useful(end,prior)) continue;
                 }
-                if (paths.containsKey(end)) continue;
+                if (prior != null && node.steps.contains(end)) continue;
                 List<NativeFormat> route=new ArrayList<>(node.steps);
                 route.add(end);
-                paths.put(end,route);
+                paths.putIfAbsent(end,route);
                 boolean siteBridge=NativeSite.isSite(end) && !end.pages && !NativeSite.id(end).equals("ANY")
                     && !NativeSite.wildcardWriter(end);
-                if (intermediates.contains(end) || siteBridge)
-                    queue.add(new Node("intermediate."+end.extension,end.mime,route));
+                boolean silent = silentOutput(node.silent, end);
+                if ((intermediates.contains(end) || siteBridge) && enqueued.add(end.name() + "|" + silent))
+                    queue.add(new Node("intermediate."+end.extension,end.mime,route,silent));
             }
         }
         if(rejected.isEmpty()){

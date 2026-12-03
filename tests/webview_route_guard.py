@@ -136,18 +136,15 @@ def select_pair(app):
                 prev = None
             else:
                 prev = sig
-        elif pattern.startswith(r"\.aif") and not searched:
-            search = next((n for v, n in entries if n.get("class") == "android.widget.EditText" and valid(n)), None)
-            if search is not None and ui.press_node(search):
+        elif pattern.startswith(r"\.aif"):
+            search = next((n for v, n in entries if "search output formats" in v and valid(n)), None)
+            if search is not None and not searched and ui.press_node(search):
                 ui.adb("shell", "input", "text", "aif")
+                ui.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                print("Filtered output formats using their search field", flush=True)
                 searched = True
             else:
-                visible = [ui.bounds(n) for v, n in entries if v.startswith(".") and valid(n)]
-                if len(visible) >= 2:
-                    left, top, right, bottom = visible[0]
-                    x = (left + right) // 2
-                    y = max(box[3] for box in visible)
-                    ui.adb("shell", "input", "swipe", str(x), str(y-4), str(x), str(top+4), "350")
+                ui.adb("shell", "input", "swipe", "450", "1100", "450", "800", "400")
         time.sleep(.4)
     raise AssertionError(f"Could not select WAV → AIFF: {diagnostic}, controls: {sorted(labels)[:50]}")
 
@@ -182,6 +179,8 @@ with tempfile.TemporaryDirectory() as d:
             print(f"RESULT {version} WAV → AIFF: FFmpeg: {error.group()}",flush=True)
             break
         if "Save file" in labels:
+            if target=="FLAC":
+                assert re.search(r"Converting wav .* flac using .*mediabunny",console,re.I), console[-3000:]
             if target=="AIFF":
                 assert re.search(r"\[FFmpeg\].*Successfully converted",evidence,re.I), labels[-30:]
             print(f"RESULT {version} WAV → {target}: conversion complete, Save file visible",flush=True)

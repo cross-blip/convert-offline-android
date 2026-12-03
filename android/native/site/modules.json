@@ -1,0 +1,99 @@
+{
+  "data": [
+    "config",
+    "fromJson",
+    "toJson",
+    "toon",
+    "bson",
+    "nbt",
+    "infiniteCraft",
+    "minecraftLang",
+    "chessjs",
+    "har",
+    "textToSource"
+  ],
+  "files": [
+    "brarchive",
+    "lzh",
+    "wad",
+    "gdlvl",
+    "kra",
+    "krz",
+    "cbzRename",
+    "cbtRename",
+    "cbrRename",
+    "cb7Rename",
+    "envelope",
+    "epub",
+    "azw3"
+  ],
+  "audio": [
+    "wavebreak",
+    "qoaFu",
+    "midiCodec"
+  ],
+  "pixel": [
+    "rgba",
+    "qoiFu",
+    "cgbiToPng",
+    "curani",
+    "aperturePicture",
+    "ota",
+    "icns",
+    "xcursor",
+    "rpgmvp",
+    "svgTrace",
+    "cybergrind",
+    "piskel"
+  ],
+  "models": [
+    "bunburrows",
+    "bsor",
+    "sppd",
+    "vtf",
+    "xcf",
+    "aseprite",
+    "mcMap",
+    "mcSchematic",
+    "terrariaWld",
+    "celariaMap",
+    "opusMagnumMain",
+    "opusMagnumTTM",
+    "opusMagnumITM"
+  ],
+  "drawing": [
+    "pyTurtle",
+    "vectorDrawable",
+    "imageToIcs"
+  ],
+  "extras": [
+    "batToExe",
+    "htmlToExe",
+    "exeToBat",
+    "shToElf",
+    "htmlEmbed",
+    "canvasToBlob",
+    "meyda",
+    "bbmodel"
+  ],
+  "font": [
+    "font"
+  ],
+  "scratch": [
+    "turbowarp"
+  ],
+  "score": [
+    "vexFlow"
+  ],
+  "styles": [
+    "css"
+  ],
+  "docs": [
+    "textToPdf",
+    "textEncoding"
+  ],
+  "slides": [],
+  "geometry": [
+    "threejs"
+  ]
+}

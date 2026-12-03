@@ -1,0 +1,86 @@
+{
+  "aarch64": {
+    "libaom": {
+      "path": "pool/main/liba/libaom/libaom_3.15.3_aarch64.deb",
+      "sha256": "942fa9a844e77a5a0bd73da4928261538f08cf79109c0608d28f0243eaeba1a2"
+    },
+    "libdav1d": {
+      "path": "pool/main/libd/libdav1d/libdav1d_1.5.5_aarch64.deb",
+      "sha256": "18716edc2e9caf2e71a6be7702e66517fbc069b8e24d6a7b6fa00bda6e6d241b"
+    },
+    "libogg": {
+      "path": "pool/main/libo/libogg/libogg_1.3.6-1_aarch64.deb",
+      "sha256": "4f1700a532f251ad3600f44f88cd764f1f6b0542d3343391117944b47a92802d"
+    },
+    "libvorbis": {
+      "path": "pool/main/libv/libvorbis/libvorbis_1.3.7-4_aarch64.deb",
+      "sha256": "6bfd70c4b570b85594bd06116b75a6f8109ec58cbc123e938b630a6eefdedf4e"
+    },
+    "libtheora": {
+      "path": "pool/main/libt/libtheora/libtheora_1.2.0-1_aarch64.deb",
+      "sha256": "9d4582f14f71df7a48101ee05297a57a898654ead55ef10ca4d73e254151b1e8"
+    },
+    "libspeex": {
+      "path": "pool/main/libs/libspeex/libspeex_1.2.1-1_aarch64.deb",
+      "sha256": "76700b8db0026be73baa7ee087554587bf31049e5e22443d544b0042ee6bbfcd"
+    },
+    "libopencore-amr": {
+      "path": "pool/main/libo/libopencore-amr/libopencore-amr_0.1.6-1_aarch64.deb",
+      "sha256": "8ad25c12b892d56e85a21517d814146109fea7865b2548b8637743d7d6e0fee2"
+    },
+    "libvo-amrwbenc": {
+      "path": "pool/main/libv/libvo-amrwbenc/libvo-amrwbenc_0.1.3-2_aarch64.deb",
+      "sha256": "aa913ca492246ed1e6ce57a3c52fe856c323cbb6e8dbdb6904b80214551f6e00"
+    },
+    "libvpx": {
+      "path": "pool/main/libv/libvpx/libvpx_1:1.17.0_aarch64.deb",
+      "sha256": "1dbc5be0610c9da58732f480c7a27dbb32cf72a472e88c6c0993bdc0feeae00a"
+    },
+    "libwebp": {
+      "path": "pool/main/libw/libwebp/libwebp_1.6.0.0.0.1+really1.6.0_aarch64.deb",
+      "sha256": "8ba7fcfadd1a9957a7632c6407d6ef3e41d34dbd96a41769b245592ed4559045"
+    }
+  },
+  "x86_64": {
+    "libaom": {
+      "path": "pool/main/liba/libaom/libaom_3.15.3_x86_64.deb",
+      "sha256": "157b5b66e7bed4dd93bc9ba389dfb2bbe6974b923fb147062e1efdcec6ee4748"
+    },
+    "libdav1d": {
+      "path": "pool/main/libd/libdav1d/libdav1d_1.5.5_x86_64.deb",
+      "sha256": "82b6d3594e2f563c55c84eb4de72bdf52f6eef806e52fb98647f6ab074dfebc2"
+    },
+    "libogg": {
+      "path": "pool/main/libo/libogg/libogg_1.3.6-1_x86_64.deb",
+      "sha256": "55dd0908feb56bec69fdf1c0aaeedb73f6c74cc28495c0d640172845863c9eed"
+    },
+    "libvorbis": {
+      "path": "pool/main/libv/libvorbis/libvorbis_1.3.7-4_x86_64.deb",
+      "sha256": "9515c03de58faa17e2e19deb78da09289c90b939c17fcbaf4b171aebfefb65bf"
+    },
+    "libtheora": {
+      "path": "pool/main/libt/libtheora/libtheora_1.2.0-1_x86_64.deb",
+      "sha256": "b1903d622483976402e2554df61845c7b789b36a7b86fda087307e19802d2d7c"
+    },
+    "libspeex": {
+      "path": "pool/main/libs/libspeex/libspeex_1.2.1-1_x86_64.deb",
+      "sha256": "d63982cdec703e9ffea3ae2fb59880b2821e7988eddfd97e199f5dd81a32dec7"
+    },
+    "libopencore-amr": {
+      "path": "pool/main/libo/libopencore-amr/libopencore-amr_0.1.6-1_x86_64.deb",
+      "sha256": "820cb0c2be317bea917e3ae5a083c4d2bfa095367ad4b623b4696f258c032db4"
+    },
+    "libvo-amrwbenc": {
+      "path": "pool/main/libv/libvo-amrwbenc/libvo-amrwbenc_0.1.3-2_x86_64.deb",
+      "sha256": "c66b14c24adc1f26436dbe4e5703c039f87c2d0a3dafce360af083ca071e7022"
+    },
+    "libvpx": {
+      "path": "pool/main/libv/libvpx/libvpx_1:1.17.0_x86_64.deb",
+      "sha256": "f7716a1eaad1d727a0eca42f3761188f1539186260f8deca248eef77e0d238d1"
+    },
+    "libwebp": {
+      "path": "pool/main/libw/libwebp/libwebp_1.6.0.0.0.1+really1.6.0_x86_64.deb",
+      "sha256": "3274f3b6b3b765ed5cfb3d33cf309a2222de7766ad53f0eaefcbe89563f2f7a3"
+    }
+  }
+}

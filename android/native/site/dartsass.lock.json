@@ -1,0 +1,10 @@
+{
+  "arm64-v8a": {
+    "url": "https://registry.npmjs.org/sass-embedded-android-arm64/-/sass-embedded-android-arm64-1.107.1.tgz",
+    "sha256": "7c4d4afee9e4feb881c48d6adf7daf1ccd276091dbff2098d6a8b7681c94bb1c"
+  },
+  "x86_64": {
+    "url": "https://registry.npmjs.org/sass-embedded-android-x64/-/sass-embedded-android-x64-1.107.1.tgz",
+    "sha256": "af8637f4cbfca7cf207768f2ca88cf6095c046376be48241be4e588695b81b49"
+  }
+}

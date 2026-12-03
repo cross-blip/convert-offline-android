@@ -29,3 +29,7 @@ Sürüm sayfasındaki **Kaynaklar.zip** paketi Android kaynaklarını, derleme b
 ## Lisans
 
 Android uyarlamasının kaynak kodu **GNU GPL sürüm 2 veya sonraki bir sürüm** kapsamında yayımlanır (`GPL-2.0-or-later`). Diğer geliştiricilerin bileşenleri kendi lisanslarını korur. [Lisans metni](LICENSE) · [Katkı sahipleri ve APK dağıtımı](NOTICE.md)
+
+## Convert Offline Native 0.5
+
+[Convert Offline Native](android/native/README.md) sitenin dosya dönüştürme modüllerini Android bileşenleri, makine koduna derlenmiş site işleyicileri ve cihazda çalışan dönüştürücülerle sunar. Ayrı bir Android paketi olarak kurulabilir.

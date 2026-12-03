@@ -1,0 +1,78 @@
+{
+  "aarch64": {
+    "libandroid-posix-semaphore": {
+      "path": "pool/main/liba/libandroid-posix-semaphore/libandroid-posix-semaphore_0.1-4_aarch64.deb",
+      "sha256": "0efa8677a0166315ba4e685863712eba0ca0a1732827492f38226e2723730c7a"
+    },
+    "libandroid-utimes": {
+      "path": "pool/main/liba/libandroid-utimes/libandroid-utimes_0.4_aarch64.deb",
+      "sha256": "c3d4c315d201225ac1bdd7e7a558c067f2b0f195b6eda73b493c1b49cd203e12"
+    },
+    "libffi": {
+      "path": "pool/main/libf/libffi/libffi_3.8.2_aarch64.deb",
+      "sha256": "24e32ef321a2c8969cece066422d94928b1062f8fb4ed44b2e3d55bd85903863"
+    },
+    "libgmp": {
+      "path": "pool/main/libg/libgmp/libgmp_6.3.0-2_aarch64.deb",
+      "sha256": "5a3c1325638946ca212ddcb89bffb2c4459b4c90757d6e69f820e176534037fa"
+    },
+    "libiconv": {
+      "path": "pool/main/libi/libiconv/libiconv_1.19.1_aarch64.deb",
+      "sha256": "a1c6323eff4f660e16ae6f5832356444b3269c19a4f61146355a49e7c4be5ed1"
+    },
+    "lua54": {
+      "path": "pool/main/l/lua54/lua54_5.4.9_aarch64.deb",
+      "sha256": "b2ebed488ce852a0677d71a7b5aed83982cd280dc00d9726084666f7bedbc322"
+    },
+    "openssl": {
+      "path": "pool/main/o/openssl/openssl_1:3.6.5_aarch64.deb",
+      "sha256": "a2fb7856875e63ef6b90442752e05974813372c3ca86d2513a78ea43c67a0f8b"
+    },
+    "pandoc": {
+      "path": "pool/main/p/pandoc/pandoc_3.14_aarch64.deb",
+      "sha256": "3513c9c6e3e98be51279bab82120fb7f85b730ddfb48cca8cae83d80d711c151"
+    },
+    "typst": {
+      "path": "pool/main/t/typst/typst_0.15.1_aarch64.deb",
+      "sha256": "79ef02ae0aee0e84625d345c8f53c5100e2287c57d6c1aacb719c84d1b07e2c4"
+    }
+  },
+  "x86_64": {
+    "libandroid-posix-semaphore": {
+      "path": "pool/main/liba/libandroid-posix-semaphore/libandroid-posix-semaphore_0.1-4_x86_64.deb",
+      "sha256": "4bde3f8bc00fa59761544593f0606a05e4b449801f1c79038c42ce66988d0eb0"
+    },
+    "libandroid-utimes": {
+      "path": "pool/main/liba/libandroid-utimes/libandroid-utimes_0.4_x86_64.deb",
+      "sha256": "836e27c6bc5f1e39b62f364c93a61a639211817f4c7e6f871b28a563790009d1"
+    },
+    "libffi": {
+      "path": "pool/main/libf/libffi/libffi_3.8.2_x86_64.deb",
+      "sha256": "f1163fccc2c7d51d0036c451b7e180215287aef4e768321b133f17f9de1b15bb"
+    },
+    "libgmp": {
+      "path": "pool/main/libg/libgmp/libgmp_6.3.0-2_x86_64.deb",
+      "sha256": "743e742d1d2900bffecf17e85487c830df871653bcdaede223425d2c62ac1b49"
+    },
+    "libiconv": {
+      "path": "pool/main/libi/libiconv/libiconv_1.19.1_x86_64.deb",
+      "sha256": "3eb0c454676ad24d26c79601721b2eb3f9485c611ad0179fb86b17229344f46d"
+    },
+    "lua54": {
+      "path": "pool/main/l/lua54/lua54_5.4.9_x86_64.deb",
+      "sha256": "ba5a5347a7c3a4354550131558375df32e002ac40b823260cd140742a2a1cba4"
+    },
+    "openssl": {
+      "path": "pool/main/o/openssl/openssl_1:3.6.5_x86_64.deb",
+      "sha256": "540f144592d23d35672976e175ede1b5d8cf464f153f646df5d4e6dcd8491a15"
+    },
+    "pandoc": {
+      "path": "pool/main/p/pandoc/pandoc_3.14_x86_64.deb",
+      "sha256": "aa57fd6d0be0c41d015edfdca411d31c71ce19dfd3c406023b4b0513e44f65c2"
+    },
+    "typst": {
+      "path": "pool/main/t/typst/typst_0.15.1_x86_64.deb",
+      "sha256": "0a71974073f7c49bf3cf9e4ad59e3f5c537cdfd95f4234642b2330ed3473d59e"
+    }
+  }
+}

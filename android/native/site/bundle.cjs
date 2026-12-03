@@ -1,0 +1,98 @@
+/* Link the deployed converter's worker modules into independent native compilation units. */
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const [assetRoot, output, packages] = process.argv.slice(2).map(x => path.resolve(x));
+const esbuild = require(path.join(packages, "esbuild"));
+const groups = require("./modules.json");
+const chunks = fs.readdirSync(assetRoot);
+const converter = chunks.find(file => /^Converter-.*\.js$/.test(file));
+const loader = fs.readFileSync(path.join(assetRoot, converter), "utf8");
+const imports = Array.from(loader.matchAll(/import\([`"]\.\/([\w.-]+\.js)[`"]\)/g), match => match[1]);
+const aliases = {fromJson:"json", toJson:"json", midiCodec:"midi", midiSynth:"midi",
+    cbzRename:"comics", cbtRename:"comics", cbrRename:"comics", cb7Rename:"comics",
+    opusMagnumMain:"opusMagnum", opusMagnumTTM:"opusMagnum", opusMagnumITM:"opusMagnum"};
+const plugin = {
+    name:"native-ports",
+    setup(build) {
+        build.onLoad({filter:/meyda-[\w-]+\.js$/},args=>{
+            const original=fs.readFileSync(args.path,"utf8");
+            const begin=original.indexOf("h=new Float32Array(d*_+g),v=new Float32Array(u*g)");
+            const end=original.indexOf("let S=l();S.fromScratch(1,r,",begin);
+            if(begin<0||end<0)throw Error("Unexpected pinned spectrogram implementation");
+            return {contents:original.slice(0,begin)+"h=new Float32Array(siteSpectrumAudio(m.buffer,d,u,r));"+original.slice(end),resolveDir:assetRoot};
+        });
+        build.onResolve({filter:/^\.\/three\.module-[\w-]+\.js$/},args=>{
+            if(/^(bsor|sppd|threejs)-/.test(path.basename(args.importer)))return {path:args.path,namespace:"native-three"};
+        });
+        build.onLoad({filter:/.*/,namespace:"native-three"},()=>({contents:"export const t=require("+JSON.stringify(path.join(__dirname,"three-renderer.cjs"))+").Renderer;",resolveDir:__dirname}));
+        build.onLoad({filter:/pptxRenderer-[\w-]+\.js$/}, args=>{
+            const original=fs.readFileSync(args.path,"utf8");
+            const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
+            const chartEnd=original.indexOf("function eW(e,t,n,r){",chartStart);
+            const stop=original.indexOf("async function t$(");
+            if(chartStart<0||chartEnd<=chartStart||stop<=chartEnd)throw Error("Unexpected pinned PPTX renderer");
+            return {contents:original.slice(0,chartStart)+"globalThis.queueSlideChart(a,s,e4,e.size);return r}"+original.slice(chartEnd,stop)+"export{AA as build,gO as unzip,NG as render};",resolveDir:assetRoot};
+        });
+        build.onResolve({filter:/^fs$|^path$|^stream$|^buffer$|^util$|^os$|^http$|^https$|^url$|^zlib$|^crypto$/}, args => {
+            if (args.path === "fs") return {path:path.join(__dirname,"font-files.cjs")};
+            return {path:args.path,namespace:"absent-node-service"};
+        });
+        build.onLoad({filter:/.*/,namespace:"absent-node-service"}, () => ({contents:"module.exports = {};"}));
+        build.onResolve({filter:/^\.\/sass\.default-[\w-]+\.js$/}, args => ({path:args.path,namespace:"absent-node-service"}));
+        // Upstream MIDI synthesis and 7-Zip have dedicated native backends.
+        // These imports belong to other exports in the same worker chunk.
+        build.onResolve({filter:/\.\/lib-[\w-]+\.js$|\.\/sevenZip-[\w-]+\.js$/}, args => {
+            if (/midi-|comics-/.test(path.basename(args.importer)))
+                return {path:args.path,namespace:"absent-node-service"};
+        });
+    }
+};
+fs.mkdirSync(output,{recursive:true});
+async function emit(name, contents) {
+    const result = await esbuild.build({stdin:{contents,resolveDir:assetRoot,sourcefile:name+".js"},
+        outfile:path.join(output,name+".js"),bundle:true,format:"iife",platform:"browser",target:"es2016",
+        supported:{"dynamic-import":false,"regexp-lookbehind-assertions":true,"regexp-unicode-property-escapes":true},
+        nodePaths:[packages],define:{"import.meta.url":'"file:///assets/unit.js"',"process.env.NODE_ENV":'"production"'},plugins:[plugin],
+        logLevel:"silent",minifySyntax:true,metafile:true});
+    const sources=Object.keys(result.metafile.inputs).filter(f=>fs.existsSync(f) && path.resolve(f).startsWith(assetRoot+path.sep)).sort();
+    const digests=Object.fromEntries(sources.map(f=>[path.basename(f),crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex")]));
+    fs.writeFileSync(path.join(output,name+".sources.json"),JSON.stringify(digests));
+}
+(async()=>{
+    await emit("platform", `require(${JSON.stringify(path.join(__dirname,"platform.cjs"))});`);
+    for(const [group, names] of Object.entries(groups)){
+        if(group==="slides"){
+            const ppt=imports.find(file=>file.startsWith("pptxRenderer-"));
+            const epub=imports.find(file=>file.startsWith("epub-"));
+            const dom=fs.readFileSync(path.join(assetRoot,epub),"utf8").match(/from["'](\.\/dom-[\w-]+\.js)["']/)[1];
+            await emit(group,"import {t as Parser} from "+JSON.stringify(dom)+";import {unzip,build,render} from "+JSON.stringify("./"+ppt)+";globalThis.siteSlidePages(Parser,unzip,build,render);");
+            continue;
+        }
+        const named=[];
+        const rows=names.map(name=>{
+            const base=aliases[name]||name;
+            const file=imports.find(f=>f.startsWith(base+"-"));
+            if(!file) throw Error("Missing worker for "+name);
+            const exported=aliases[name]?name+"Handler":"default";
+            const hasNamed=/export\s*\{[^}]*,[^}]*\}\s*;?\s*$/.test(fs.readFileSync(path.join(assetRoot,file),"utf8"));
+            if(aliases[name]||hasNamed){
+                named.push("import {"+exported+" as H_"+name+"} from "+JSON.stringify("./"+file)+";");
+                return JSON.stringify(name)+":()=>H_"+name;
+            }
+            return JSON.stringify(name)+":()=>require("+JSON.stringify("./"+file)+")["+JSON.stringify(exported)+"]";
+        });
+        if(group==="geometry"){
+            const epub=imports.find(file=>file.startsWith("epub-"));
+            const parser=fs.readFileSync(path.join(assetRoot,epub),"utf8").match(/from["'](\.\/dom-[\w-]+\.js)["']/)[1];
+            named.push("import {t as SceneParser} from "+JSON.stringify(parser)+";globalThis.DOMParser=SceneParser;");
+        }
+        if(group==="files"){
+            const deployed=imports.find(file=>file.startsWith("epub-"));
+            const parserChunk=fs.readFileSync(path.join(assetRoot,deployed),"utf8").match(/from["'](\.\/dom-[\w-]+\.js)["']/)[1];
+            named.push("import {t as BookParser} from "+JSON.stringify(parserChunk)+";","globalThis.nativeBook=files=>require("+JSON.stringify(path.join(__dirname,"epub.cjs"))+").convert(files,BookParser);");
+        }
+        if(group==="font")named.push("globalThis.nativeFont=require("+JSON.stringify(path.join(__dirname,"font-sfnt.cjs"))+").convert;");
+        await emit(group,named.join("\n")+"\nsiteStart({"+rows.join(",")+"});");
+    }
+})().catch(e=>{console.error(e);process.exitCode=1;});

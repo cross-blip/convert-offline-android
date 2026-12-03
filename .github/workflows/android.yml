@@ -1,8 +1,21 @@
-name: Android offline conversion
+name: Classic Android offline conversion
 on:
   push:
     branches: [main]
+    paths: &classic
+      - 'android/build.sh'
+      - 'android/AndroidManifest.xml'
+      - 'android/java/**'
+      - 'android/res/**'
+      - 'android/source/**'
+      - 'android/web/**'
+      - 'scripts/prepare-engine.sh'
+      - 'tests/android_webview.py'
+      - 'tests/browser.mjs'
+      - 'tests/package*.json'
+      - '.github/workflows/android.yml'
   pull_request:
+    paths: *classic
   workflow_dispatch:
 permissions:
   contents: read
@@ -74,6 +87,11 @@ jobs:
           adb shell wm dismiss-keyguard
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
+          adb shell svc data disable
+          # Recent emulator images can also expose Ethernet as the default network.
+          adb root
+          adb wait-for-device
+          adb shell 'for iface in /sys/class/net/eth*; do [ ! -e "$iface" ] || ip link set "${iface##*/}" down || exit 1; done'
           test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
           adb shell dumpsys webviewupdate | sed -n '/Current WebView package/p'
           adb install --no-incremental "$RUNNER_TEMP/convert.apk"

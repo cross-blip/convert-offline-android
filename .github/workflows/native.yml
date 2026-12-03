@@ -1,0 +1,39 @@
+name: Native Android checks
+on:
+  push:
+    branches: [main, android-native]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the native registry against the pinned upstream catalog
+        run: |
+          bash scripts/prepare-engine.sh
+          python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/catalog.csv"
+      - name: Compile the native UI and both language resources
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          work=$(mktemp -d)
+          mkdir -p "$work/generated" "$work/classes"
+          "$bt/aapt2" compile --dir android/res -o "$work/common.zip"
+          "$bt/aapt2" compile --dir android/native/res -o "$work/native.zip"
+          "$bt/aapt2" link -I "$jar" --manifest android/native/AndroidManifest.xml --java "$work/generated" -o "$work/base.apk" "$work/common.zip" "$work/native.zip"
+          javac --release 8 -classpath "$jar" -d "$work/classes" "$work/generated/org/offlineconvert/android/nativeapp/R.java" android/native/java/*.java android/java/{OutputFile,OciLayer}.java
+          mapfile -t classes < <(find "$work/classes" -name '*.class')
+          "$bt/d8" --min-api 28 --lib "$jar" --output "$work/dex.zip" "${classes[@]}"
+      - name: Test native packet conversions
+        run: |
+          work=$(mktemp -d)
+          javac --release 8 -d "$work" android/native/java/SessionPackets.java tests/SessionPacketsCheck.java
+          python3 -c 'import sys; sys.stdout.buffer.write((bytes.fromhex("47 1f ff 10") + bytes(184)) * 20)' > "$work/source.ts"
+          java -cp "$work" org.offlineconvert.android.SessionPacketsCheck "$work"

@@ -45,9 +45,33 @@ final class NativeGraph {
 
     static String family(NativeFormat format){
         if(NativeSite.isSite(format))return NativeSite.id(format);
+        if(format==NativeFormat.PANDOC_CSLJSON)return "csljson";
         if(format==NativeFormat.UNPACK)return "ANY";
         String ext=format.extension;
         return ext.equals("jpg")?"jpeg":ext.equals("yml")?"yaml":ext;
+    }
+
+    static NativeFormat preferred(String input, String family) {
+        String extension=NativeFormat.extensionOf(input);
+        if(extension.equals("csv") && family.equals("json"))return NativeFormat.SITE_TOJSON_JSON;
+        if(extension.equals("pptx") && family.equals("pdf"))return NativeFormat.SITE_PPTXRENDERER_PDF;
+        if((extension.equals("html")||extension.equals("htm")) && family.equals("svg"))return NativeFormat.SITE_HTMLTOSVG_SVG;
+        if(NativeRoutes.modelInput(extension) && family.equals("png"))return NativeFormat.SITE_THREEJS_PNG;
+        return null;
+    }
+
+    static List<NativeFormat> simpleFormats(String input, Map<NativeFormat,List<NativeFormat>> paths) {
+        Map<String,NativeFormat> choices = new LinkedHashMap<>();
+        for (Map.Entry<NativeFormat,List<NativeFormat>> entry : paths.entrySet()) {
+            NativeFormat candidate=entry.getKey();
+            String family=family(candidate);
+            NativeFormat current=choices.get(family), recommended=preferred(input,family);
+            if (current==null || candidate==recommended ||
+                    (current!=recommended && entry.getValue().size()<paths.get(current).size())) {
+                choices.put(family,candidate);
+            }
+        }
+        return new ArrayList<>(choices.values());
     }
 
     static Map<NativeFormat,List<NativeFormat>> paths(String name, String mime,String initialId,Set<String> rejected) {

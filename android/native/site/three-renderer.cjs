@@ -1,5 +1,45 @@
 /* Render the converter's Three.js scenes into the native raster surface. */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const srgb=value=>value<=0.0031308?12.92*value:1.055*Math.pow(value,1/2.4)-0.055;
+const linear=value=>value<=0.04045?value/12.92:Math.pow((value+0.055)/1.055,2.4);
+
+function lighting(scene){
+    const lights=[];
+    scene.traverseVisible(light=>{
+        if(!light.isAmbientLight&&!light.isHemisphereLight&&!light.isDirectionalLight)return;
+        const direction=light.getWorldPosition(light.position.clone());
+        if(light.isDirectionalLight){
+            light.target.updateWorldMatrix(true,false);
+            direction.sub(light.target.getWorldPosition(light.position.clone()));
+        }
+        direction.normalize();
+        lights.push({light,direction});
+    });
+    return lights;
+}
+
+function shadedColor(material,normal,vertexColor,base,lights){
+    const channels=["r","g","b"];
+    const intensity=[0,0,0];
+    for(const {light,direction} of lights){
+        const facing=normal.dot(direction);
+        for(let k=0;k<3;k++){
+            const channel=channels[k];
+            let energy=light.color[channel];
+            if(light.isDirectionalLight)energy*=Math.max(0,facing);
+            if(light.isHemisphereLight){
+                const ground=light.groundColor[channel];
+                energy=ground+(energy-ground)*clamp((facing+1)/2,0,1);
+            }
+            intensity[k]+=energy*light.intensity;
+        }
+    }
+    return base.map((value,k)=>{
+        const albedo=material.color?material.color[channels[k]]:linear(value/255);
+        const emission=material.emissive?material.emissive[channels[k]]*(material.emissiveIntensity??1):0;
+        return 255*srgb(clamp(albedo*vertexColor[k]*intensity[k]/Math.PI+emission,0,1));
+    });
+}
 function clip(vertices,axis,sign){
     if(!vertices.length)return vertices;
     const result=[];
@@ -64,25 +104,32 @@ class Renderer{
         const depth=new Float32Array(w*h);depth.fill(Infinity);
         scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
         const view=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+        const lights=lighting(scene);
         scene.traverseVisible(obj=>{
             if(!obj.isMesh&&!obj.isPoints&&!obj.isLine)return;
             const geo=obj.geometry,position=geo.attributes.position;
             if(!position)return;
             const m=view.clone().multiply(obj.matrixWorld).elements;
             const index=geo.index,all=index?index.count:position.count;
-            const uv=geo.attributes.uv,colors=geo.attributes.color;
+            const uv=geo.attributes.uv,colors=geo.attributes.color,normals=geo.attributes.normal;
+            const normalMatrix=normals?obj.normalMatrix.clone().getNormalMatrix(obj.matrixWorld):null;
             const groups=Array.isArray(obj.material)?geo.groups:[{start:0,count:all,materialIndex:0}];
             for(const group of groups){
                 const mat=Array.isArray(obj.material)?obj.material[group.materialIndex]:obj.material;
                 if(!mat||mat.visible===false)continue;
                 const color=mat.color?mat.color.getHex():0xffffff,base=[color>>16,(color>>8)&255,color&255];
-                const vertices=new Map(),local=obj.position.clone();
+                const vertices=new Map(),local=obj.position.clone(),normal=obj.position.clone();
+                const lit=obj.isMesh && normalMatrix && lights.length && !mat.isMeshBasicMaterial && !mat.isShaderMaterial &&
+                    (mat.isMeshLambertMaterial || mat.isMeshPhongMaterial || mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial);
                 function vertex(idx){
                     if(vertices.has(idx))return vertices.get(idx);
                     if(obj.getVertexPosition)obj.getVertexPosition(idx,local);else local.fromBufferAttribute(position,idx);
                     const {x,y,z}=local;
                     const p=[0,1,2,3].map(k=>m[k]*x+m[4+k]*y+m[8+k]*z+m[12+k]);
-                    p.push(uv?uv.getX(idx):0,uv?uv.getY(idx):0,...base.map((b,k)=>b*(mat.vertexColors&&colors?[colors.getX(idx),colors.getY(idx),colors.getZ(idx)][k]:1)));
+                    const vertexColor=mat.vertexColors&&colors?[colors.getX(idx),colors.getY(idx),colors.getZ(idx)]:[1,1,1];
+                    if(lit)normal.fromBufferAttribute(normals,idx).applyNormalMatrix(normalMatrix);
+                    const shaded=lit?shadedColor(mat,normal,vertexColor,base,lights):base.map((value,k)=>value*vertexColor[k]);
+                    p.push(uv?uv.getX(idx):0,uv?uv.getY(idx):0,...shaded);
                     vertices.set(idx,p);return p;
                 }
                 const state={w,h,depth,pixels,texture:textureOf(mat),opacity:mat.opacity===undefined?1:mat.opacity};

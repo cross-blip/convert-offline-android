@@ -45,6 +45,7 @@ final class NativePipeline {
     private List<Result> search(Uri source,String name,String mime,String reader,List<NativeFormat> first,
             boolean toc,boolean equivalent,Progress log,int depth)throws IOException,InterruptedException{
         NativeFormat target=first.get(first.size()-1);
+        boolean preserveDirect=first.size()==1 && NativeGraph.preferred(name,NativeGraph.family(target))==target;
         String id=reader!=null&&reader.startsWith("site:")?reader.substring(5):null;
         Set<String> rejected=new HashSet<>();
         List<NativeFormat> path=first;
@@ -65,6 +66,7 @@ final class NativePipeline {
                 return new NativePipeline(context,converter,attempt).follow(source,name,reader,path,toc);
             }catch(StepFailure e){
                 failure=e;log.write(e.getMessage());remove(attempt);
+                if(preserveDirect)throw e;
                 if(!rejected.add(e.edge))break;
             }finally{converter.settings=original;}
             if(!unpacked && depth<4 && !targetIsWrapper(target)){

@@ -40,6 +40,12 @@ public final class ParityProbe extends Instrumentation {
             create.setAccessible(true);
             run = pipeline.getDeclaredMethod("run", Uri.class, String.class, String.class, target, boolean.class);
             run.setAccessible(true);
+            if (Arrays.asList(getContext().getAssets().list("")).contains("03-turkce-veri.csv")) {
+                comparison(loader);
+                report.putString("stream", "\n" + checks);
+                finish(Activity.RESULT_OK, report);
+                return;
+            }
             File text = fixture("deneme.md", "# Deneme\n\nİstanbul çizelgesi".getBytes(StandardCharsets.UTF_8));
             File docx = single(text, "deneme.md", "markdown", "PANDOC_DOCX");
             try (ZipFile zip = new ZipFile(docx)) {
@@ -211,6 +217,76 @@ public final class ParityProbe extends Instrumentation {
             report.putString("stream", "\n" + checks + android.util.Log.getStackTraceString(e));
             finish(Activity.RESULT_CANCELED, report);
         } finally { if (root != null) remove(root); }
+    }
+
+    private void comparison(ClassLoader loader) throws Exception {
+        File output = context.getExternalFilesDir("comparison");
+        if (output == null) throw new IOException("No comparison output directory");
+        Class<?> graph = loader.loadClass("org.offlineconvert.android.NativeGraph");
+        Method paths = graph.getDeclaredMethod("paths", String.class, String.class);
+        Method choices = graph.getDeclaredMethod("simpleFormats", String.class, Map.class);
+        Method family = graph.getDeclaredMethod("family", target);
+        paths.setAccessible(true);
+        choices.setAccessible(true);
+        family.setAccessible(true);
+        Class<?> progress = loader.loadClass("org.offlineconvert.android.NativePipeline$Progress");
+        Object listener = java.lang.reflect.Proxy.newProxyInstance(loader,new Class<?>[]{progress},(object,method,args)->null);
+        Method automatically = pipeline.getDeclaredMethod("automatic",Uri.class,String.class,String.class,String.class,List.class,
+            boolean.class,boolean.class,progress);
+        automatically.setAccessible(true);
+        String[][] fixtures = {
+            {"03-turkce-veri.csv","text/csv","json","SITE_TOJSON_JSON","03-turkce-veri.json"},
+            {"04-css-yerlesimi.html","text/html","svg","SITE_HTMLTOSVG_SVG","04-css-yerlesimi.svg"},
+            {"05-grafikli-sunum.pptx","application/vnd.openxmlformats-officedocument.presentationml.presentation","pdf","SITE_PPTXRENDERER_PDF","05-grafikli-sunum.pdf"},
+            {"06-asimetrik-model.obj","model/obj","png","SITE_THREEJS_PNG","06-asimetrik-model.png"}
+        };
+        for (String[] item : fixtures) {
+            File input = new File(root,item[0]);
+            try (InputStream stream=getContext().getAssets().open(item[0])) {
+                Files.copy(stream,input.toPath());
+            }
+            Map<?,?> routes=(Map<?,?>)paths.invoke(null,item[0],item[1]);
+            List<?> simple=(List<?>)choices.invoke(null,item[0],routes);
+            Object chosen=null;
+            for(Object candidate:simple)if(item[2].equals(family.invoke(null,candidate))){
+                chosen=candidate;
+                break;
+            }
+            if (chosen==null || !((Enum<?>)chosen).name().equals(item[3])) throw new AssertionError("Unexpected default for "+item[0]+": "+chosen);
+            List<?> result=automatic(automatically,listener,input,item[0],item[1],(List<?>)routes.get(chosen));
+            if (result.size()!=1) throw new AssertionError("Unexpected output count for "+item[0]);
+            File saved=resultFile(result.get(0));
+            switch (item[2]) {
+                case "json":
+                    org.json.JSONArray rows=new org.json.JSONArray(new String(Files.readAllBytes(saved.toPath()),StandardCharsets.UTF_8));
+                    if(rows.length()!=4 || !rows.getJSONObject(0).getString("kimlik").equals("001")
+                            || !rows.getJSONObject(1).getString("not").equals("İlk satır\nİkinci satır")
+                            || !rows.getJSONObject(3).getString("adet").isEmpty())throw new AssertionError("CSV row content");
+                    break;
+                case "svg":
+                    String svg=new String(Files.readAllBytes(saved.toPath()),StandardCharsets.UTF_8);
+                    if(!svg.contains("viewBox=\"0 0 960 720\""))throw new AssertionError("HTML viewport");
+                    break;
+                case "pdf":
+                    try (android.os.ParcelFileDescriptor fd=android.os.ParcelFileDescriptor.open(saved,android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+                         android.graphics.pdf.PdfRenderer renderer=new android.graphics.pdf.PdfRenderer(fd);
+                         android.graphics.pdf.PdfRenderer.Page page=renderer.openPage(0)) {
+                        if(renderer.getPageCount()!=1 || Math.abs(page.getWidth()/(double)page.getHeight()-16.0/9)>.01)
+                            throw new AssertionError("Slide page count or aspect ratio");
+                    }
+                    break;
+                case "png":
+                    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(saved.getPath());
+                    Set<Integer> tones=new HashSet<>();
+                    if(bitmap!=null)for(int y=0;y<bitmap.getHeight();y+=5)
+                        for(int x=0;x<bitmap.getWidth();x+=5)tones.add(bitmap.getPixel(x,y));
+                    if(tones.size()<4)throw new AssertionError("Model missing lighting: "+tones.size());
+                    bitmap.recycle();
+                    break;
+            }
+            Files.copy(saved.toPath(),new File(output,item[4]).toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            checks.append("PASS ").append(item[0]).append(" -> ").append(item[4]).append(" with ").append(item[3]).append('\n');
+        }
     }
 
     private List<?> automatic(Method method,Object listener,File input,String name,String mime,List<?> path)throws Exception{

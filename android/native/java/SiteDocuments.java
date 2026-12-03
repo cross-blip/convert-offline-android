@@ -106,7 +106,16 @@ final class SiteDocuments {
         }
         String ext=NativeFormat.extensionOf(name);
         if(!ext.matches("[a-zA-Z0-9]{1,20}"))ext=from.matches("[a-zA-Z0-9]{1,20}")?from:"bin";
-        File input=new File(dir,"input."+ext);Files.move(raw.toPath(),input.toPath());
+        File input=new File(dir,"input."+ext);
+        if(h.equals("htmlToSvg")){
+            int width=opts.optInt("width",960);
+            try {
+                Files.write(new File(dir,"job.json").toPath(),
+                    new JSONObject().put("width",width).toString().getBytes(StandardCharsets.UTF_8));
+            } catch(JSONException error) { throw new IOException("Invalid HTML viewport",error); }
+            SiteTools.command(c,cv,dir,"site",new File(dir,"out-0"),"html",dir.getPath());
+            Files.move(new File(dir,"out-0").toPath(),input.toPath());
+        }else Files.move(raw.toPath(),input.toPath());
         if(h.equals("pandoc")){
             List<String> args=new ArrayList<>(Arrays.asList("--sandbox","--from",from,"--to",to.equals("mathml")?"html":to));
             if(to.equals("mathml"))args.add("--mathml");else if(to.startsWith("html"))args.add("--mathjax");
@@ -144,8 +153,7 @@ final class SiteDocuments {
         List<String> options=new ArrayList<>();
         if(to.equals("svg"))options.add("text=text");
         if(raster){for(String key:Arrays.asList("width","height"))if(opts.optInt(key)>0)options.add(key+"="+opts.optInt(key));}
-        if(h.equals("htmlToSvg")&&opts.optInt("width")>0)args.addAll(Arrays.asList("-W",opts.optString("width")));
-        if(h.equals("htmlToSvg")&&opts.optInt("height")>0)args.addAll(Arrays.asList("-H",opts.optString("height")));
+        if(stack)args.addAll(Arrays.asList("-W",Integer.toString(opts.optInt("width",960)), "-H",Integer.toString(opts.optInt("height",720))));
         if(!options.isEmpty())args.addAll(Arrays.asList("-O",String.join(",",options)));
         args.add(input.getPath());
         SiteTools.command(c,cv,dir,"mupdf",dest,args.toArray(new String[0]));

@@ -537,6 +537,7 @@ public final class NativeMain extends Activity {
 
     private String formatName(NativeFormat format) {
         if ("ANY".equals(NativeGraph.family(format))) return t("Extract files", "Dosyaları çıkar");
+        if ("csljson".equals(NativeGraph.family(format))) return "CSL JSON";
         return format.extension.toUpperCase(java.util.Locale.ROOT);
     }
 
@@ -599,13 +600,7 @@ public final class NativeMain extends Activity {
 
     private List<NativeFormat> visibleFormats(Selection selection){
         if (advanced) return new ArrayList<>(selection.formats);
-        java.util.Map<String,NativeFormat> first=new java.util.LinkedHashMap<>();
-        for(NativeFormat f:selection.formats){
-            String family=NativeGraph.family(f);
-            NativeFormat current=first.get(family);
-            if(current==null || selection.paths.get(f).size()<selection.paths.get(current).size())first.put(family,f);
-        }
-        return new ArrayList<>(first.values());
+        return NativeGraph.simpleFormats(selection.effectiveName(),selection.paths);
     }
 
     private void chooseInput(Selection selection){

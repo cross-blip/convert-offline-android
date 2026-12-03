@@ -62,6 +62,13 @@ async function emit(name, contents) {
 (async()=>{
     await emit("platform", `require(${JSON.stringify(path.join(__dirname,"platform.cjs"))});`);
     for(const [group, names] of Object.entries(groups)){
+        if(group==="html"){
+            const epub=imports.find(file=>file.startsWith("epub-"));
+            const dom=fs.readFileSync(path.join(assetRoot,epub),"utf8").match(/from["'](\.\/dom-[\w-]+\.js)["']/)[1];
+            await emit(group,"import {t as Parser} from "+JSON.stringify(dom)+";require("+
+                JSON.stringify(path.join(__dirname,"html-layout.cjs"))+").run(Parser);");
+            continue;
+        }
         if(group==="slides"){
             const ppt=imports.find(file=>file.startsWith("pptxRenderer-"));
             const epub=imports.find(file=>file.startsWith("epub-"));

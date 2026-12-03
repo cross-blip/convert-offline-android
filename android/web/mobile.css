@@ -17,3 +17,7 @@
 .off-dialog::backdrop {background:#0007}
 .off-dialog button+button {margin-inline-start:.35rem}
 @media (max-width:480px){.off-tools button{padding:.3rem .5rem;font-size:.78rem}.off-row button{min-width:44px}}
+.off-log-copy {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.35rem}
+.off-log-copy button {color:inherit;font:inherit;background:transparent;border:1px solid currentColor;border-radius:.45rem;padding:.3rem .55rem;cursor:pointer}
+.off-log-copy button:disabled {opacity:.55;cursor:default}
+.off-log-copy [role=status] {font-size:.85em}

@@ -139,12 +139,19 @@ public final class NativeMain extends Activity {
         LinearLayout root = ui.column();
         root.setBackgroundColor(ui.background);
         LinearLayout header = ui.row();
-        header.setPadding(dp(20), dp(8), dp(16), dp(10));
-        TextView title = ui.label("Convert Offline", 25, ui.text, true);
+        header.setPadding(dp(20), dp(10), dp(12), dp(12));
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageDrawable(new NativeGlyph(NativeGlyph.Mark.BRAND, NativeUi.LIME, dp(23)));
+        logo.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        logo.setBackground(ui.shape(NativeUi.PINE, 12, 0));
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams logoSize = new LinearLayout.LayoutParams(dp(40), dp(40));
+        logoSize.setMarginEnd(dp(11));
+        header.addView(logo, logoSize);
+        TextView title = ui.label("Convert Offline", 21, ui.text, true);
         title.setAccessibilityHeading(true);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        more = ui.action("⋯", false, this::showAppMenu);
-        more.setContentDescription(t("More options", "Diğer seçenekler"));
+        more = ui.icon(NativeGlyph.Mark.MORE, t("More options", "Diğer seçenekler"), this::showAppMenu);
         header.addView(more);
         root.addView(header);
 
@@ -155,31 +162,36 @@ public final class NativeMain extends Activity {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        empty = ui.card(content, 8);
-        TextView symbol = ui.label("⇄", 38, ui.accent, true);
-        symbol.setGravity(android.view.Gravity.CENTER);
-        symbol.setBackground(ui.shape(ui.accentSurface, 18, 0));
-        symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams icon = new LinearLayout.LayoutParams(dp(72), dp(72));
-        icon.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        icon.topMargin = dp(14);
-        empty.addView(symbol, icon);
-        TextView lead = ui.label(t("Convert a file", "Dosya dönüştür"), 23, ui.text, true);
-        lead.setGravity(android.view.Gravity.CENTER);
+        empty = ui.column();
+        android.graphics.drawable.GradientDrawable hero = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            new int[]{0xff25483c, 0xff152f27});
+        hero.setCornerRadius(dp(26));
+        empty.setBackground(hero);
+        empty.setPadding(dp(21), dp(15), dp(21), dp(20));
+        ui.add(content, empty, 10);
+        empty.addView(new NativeArtwork(this), new LinearLayout.LayoutParams(-1, dp(155)));
+        TextView lead = ui.label(t("Convert your files", "Dosyalarını dönüştür"), 37, 0xfffcfff2, true);
+        lead.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        lead.setLetterSpacing(-0.035f);
         lead.setAccessibilityHeading(true);
-        ui.add(empty, lead, 16);
-        TextView hint = ui.label(t("Choose a file, then select its new format.",
-            "Dosyanı seç ve hangi biçime dönüştürüleceğini belirle."), 16, ui.muted, false);
-        hint.setGravity(android.view.Gravity.CENTER);
+        ui.add(empty, lead, 10);
+        TextView hint = ui.label(t("Works offline. Files stay on your device.",
+            "İnternet gerekmez. Dosyalar cihazında kalır."), 15, 0xffcfddce, false);
         ui.add(empty, hint, 8);
-        pick = ui.action(t("Choose files", "Dosya seç"), true, this::chooseFiles);
+        pick = ui.action(t("Choose files", "Dosya seç"), NativeUi.LIME, NativeUi.PINE, 0, this::chooseFiles);
+        ui.trailing(pick, NativeGlyph.Mark.FOLDER, NativeUi.PINE);
         ui.add(empty, pick, 24);
+        Button paste = ui.action(t("Add from clipboard", "Panodan dosya ekle"), 0x00000000,
+            0xfff0f7e6, 0xff628275, this::pasteFiles);
+        ui.add(empty, paste, 9);
 
         fileHeader = ui.row();
         fileHeading = ui.label("", 18, ui.text, true);
         fileHeading.setAccessibilityHeading(true);
         fileHeader.addView(fileHeading, new LinearLayout.LayoutParams(0, -2, 1));
         addMore = ui.action(t("Add files", "Dosya ekle"), false, this::chooseFiles);
+        ui.trailing(addMore, NativeGlyph.Mark.ADD, ui.text);
         fileHeader.addView(addMore);
         ui.add(content, fileHeader, 6);
         sharedFormat = ui.action(t("Use one format for all", "Tümüne aynı biçimi seç"), false, this::chooseSharedFormat);
@@ -199,7 +211,7 @@ public final class NativeMain extends Activity {
         ui.add(resultCard, share, 8);
 
         footer = ui.column();
-        footer.setBackgroundColor(ui.surface);
+        footer.setBackgroundColor(ui.background);
         footer.setPadding(dp(20), dp(10), dp(20), dp(12));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true);
@@ -207,6 +219,7 @@ public final class NativeMain extends Activity {
         footer.addView(progressLabel);
         ui.add(footer, progress, 4);
         convertButton = ui.action(t("Convert", "Dönüştür"), true, this::startConversion);
+        ui.trailing(convertButton, NativeGlyph.Mark.ARROW, ui.onAccent);
         ui.add(footer, convertButton, 0);
         alternate = ui.action(t("Batch and archive options", "Toplu işlem ve arşiv"), false, this::showBatchMenu);
         ui.add(footer, alternate, 8);
@@ -214,6 +227,10 @@ public final class NativeMain extends Activity {
         ui.add(footer, cancel, 6);
         root.addView(footer);
 
+        getWindow().setStatusBarColor(ui.background);
+        getWindow().setNavigationBarColor(ui.background);
+        if (!ui.night) getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if (Build.VERSION.SDK_INT >= 35) {
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -384,12 +401,18 @@ public final class NativeMain extends Activity {
         for (Selection selection : selected) {
             LinearLayout card = ui.card(list, 12);
             LinearLayout top = ui.row();
+            String extension = NativeFormat.extensionOf(selection.effectiveName()).toUpperCase(java.util.Locale.ROOT);
+            TextView badge = ui.fileBadge(extension.isEmpty() || extension.length() > 5
+                ? t("FILE", "DOSYA") : extension);
+            LinearLayout.LayoutParams badgeSize = new LinearLayout.LayoutParams(-2, -2);
+            badgeSize.setMarginEnd(dp(12));
+            top.addView(badge, badgeSize);
             TextView name = ui.label(selection.name, 17, ui.text, true);
             name.setMaxLines(2);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-            Button options = ui.action("⋯", false, () -> showFileMenu(selection));
-            options.setContentDescription(t("File options", "Dosya seçenekleri") + " · " + selection.name);
+            Button options = ui.icon(NativeGlyph.Mark.MORE,
+                t("File options", "Dosya seçenekleri") + " · " + selection.name, () -> showFileMenu(selection));
             options.setEnabled(!busy);
             top.addView(options);
             card.addView(top);
@@ -405,7 +428,8 @@ public final class NativeMain extends Activity {
             Button target = ui.action(selection.format == null
                     ? t("Choose output format", "Çıktı biçimini seç")
                     : t("Output", "Çıktı") + " · " + formatName(selection.format),
-                false, () -> chooseOutput(selection));
+                ui.accentSurface, ui.text, 0, () -> chooseOutput(selection));
+            ui.trailing(target, NativeGlyph.Mark.ARROW, ui.text);
             target.setEnabled(!busy);
             target.setContentDescription(selection.format == null ? target.getText()
                 : t("Change output format", "Çıktı biçimini değiştir") + " · " + formatName(selection.format));
@@ -422,11 +446,7 @@ public final class NativeMain extends Activity {
         List<Runnable> actions = new ArrayList<>();
         if (active == null && pending == null) {
             titles.add(t("Add from clipboard", "Panodan dosya ekle"));
-            actions.add(() -> {
-                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (!acceptClips(clipboard.getPrimaryClip())) status.setText(t("No file on the clipboard.", "Panoda dosya yok."));
-                render();
-            });
+            actions.add(this::pasteFiles);
             titles.add(advanced ? t("Hide conversion engines", "Dönüştürme motorlarını gizle")
                 : t("Show conversion engines", "Dönüştürme motorlarını göster"));
             actions.add(() -> {
@@ -440,6 +460,15 @@ public final class NativeMain extends Activity {
             actions.add(this::showDetails);
         }
         showMenu(t("More options", "Diğer seçenekler"), titles, actions);
+    }
+
+    private void pasteFiles() {
+        android.content.ClipboardManager clipboard =
+            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null || !acceptClips(clipboard.getPrimaryClip())) {
+            status.setText(t("No file on the clipboard.", "Panoda dosya yok."));
+        }
+        render();
     }
 
     private void showFileMenu(Selection selection) {
@@ -492,9 +521,18 @@ public final class NativeMain extends Activity {
 
     private void showMenu(String title, List<String> labels, List<Runnable> actions) {
         if (labels.isEmpty()) return;
-        new android.app.AlertDialog.Builder(this).setTitle(title)
-            .setItems(labels.toArray(new String[0]), (dialog, position) -> actions.get(position).run())
-            .setNegativeButton(android.R.string.cancel, null).show();
+        LinearLayout panel = ui.column();
+        android.widget.ListView menu = new android.widget.ListView(this);
+        menu.setDivider(new android.graphics.drawable.ColorDrawable(ui.border));
+        menu.setDividerHeight(dp(1));
+        menu.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels));
+        int available = getResources().getConfiguration().screenHeightDp;
+        panel.addView(menu, new LinearLayout.LayoutParams(-1, dp(Math.min(labels.size() * 52, available / 2))));
+        android.app.Dialog dialog = ui.sheet(title, t("Close", "Kapat"), panel);
+        menu.setOnItemClickListener((parent, view, position, id) -> {
+            dialog.dismiss();
+            actions.get(position).run();
+        });
     }
 
     private String formatName(NativeFormat format) {
@@ -629,10 +667,19 @@ public final class NativeMain extends Activity {
         input.setSingleLine();
         input.setSelectAllOnFocus(true);
         input.setHint(t("Search formats (e.g. PDF)", "Biçim ara (ör. PDF)"));
-        panel.setPadding(dp(16), 0, dp(16), dp(4));
-        panel.addView(input);
+        input.setTextSize(16);
+        input.setTextColor(ui.text);
+        input.setHintTextColor(ui.muted);
+        input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        input.setBackground(ui.shape(ui.background, 12, ui.border));
+        ui.add(panel, input, 0);
         android.widget.ListView results = new android.widget.ListView(this);
-        panel.addView(results, new LinearLayout.LayoutParams(-1, dp(280)));
+        results.setDivider(new android.graphics.drawable.ColorDrawable(ui.border));
+        results.setDividerHeight(dp(1));
+        int available = getResources().getConfiguration().screenHeightDp;
+        LinearLayout.LayoutParams resultSize = new LinearLayout.LayoutParams(-1, dp(Math.min(280, available / 2)));
+        resultSize.topMargin = dp(8);
+        panel.addView(results, resultSize);
         TextView emptyResults = ui.label(t("No matching format.", "Eşleşen biçim yok."), 15, ui.muted, false);
         panel.addView(emptyResults);
         results.setEmptyView(emptyResults);
@@ -657,13 +704,10 @@ public final class NativeMain extends Activity {
             public void afterTextChanged(android.text.Editable text) {}
         });
         filter.run();
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-            .setTitle(title).setView(panel).setNegativeButton(android.R.string.cancel, null).create();
+        android.app.Dialog dialog = ui.sheet(title, t("Close", "Kapat"), panel);
         results.setOnItemClickListener((parent, view, i, id) -> {
             T result=matches.get(i);dialog.dismiss();onSelect.accept(result);
         });
-        dialog.show();
-        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 
     private static boolean hasSettings(NativeFormat format) {

@@ -20,7 +20,7 @@ parser.add_argument("--assets",type=Path,required=True)
 parser.add_argument("--only",default="")
 args=parser.parse_args()
 lib,rt,assets=map(Path.resolve,(args.lib,args.runtime,args.assets))
-prefix=([str(args.qemu.resolve())] if args.qemu else [])+[str(rt/"linker64")]
+prefix=([str(args.qemu.resolve())] if args.qemu else [])+[str(rt / ("linker64" if (rt / "linker64").exists() else "linker"))]
 env=dict(os.environ,LD_LIBRARY_PATH=f"{lib}:{rt}",TZ="UTC",LANG="C.UTF-8",RAYON_NUM_THREADS="2")
 groups={name:g for g,names in json.loads((Path(__file__).resolve().parents[1]/"android/native/site/modules.json").read_text()).items() for name in names}
 def job(handler,source,dest,names,data,options=None):

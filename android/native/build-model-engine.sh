@@ -25,6 +25,7 @@ cp "$src/LICENSE" "$work/notices/assimp-LICENSE"
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 for abi in "${abis[@]}"; do
     case "$abi" in
+        armeabi-v7a) triple=armv7a-linux-androideabi ;;
         arm64-v8a) triple=aarch64-linux-android ;;
         x86_64) triple=x86_64-linux-android ;;
         *) exit 2 ;;

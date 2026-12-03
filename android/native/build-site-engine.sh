@@ -40,7 +40,7 @@ for unit in "${units[@]}"; do
     "$host/bin/shermes" -O -g0 -w -emit-c -exported-unit="site_$unit" -o="$work/gen/$unit.c" "$work/gen/$unit.js"
 done
 for abi in "${abis[@]}";do
-    case "$abi" in arm64-v8a) arch=aarch64;;x86_64) arch=x86_64;;*)exit 2;;esac
+    case "$abi" in armeabi-v7a) arch=arm;;arm64-v8a) arch=aarch64;;x86_64) arch=x86_64;;*)exit 2;;esac
     tc=(-DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28
         -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
     cmake -S "$hermes" -B "$work/tools/$abi" -G Ninja "${tc[@]}" -DHERMES_UNICODE_LITE=ON -DHERMES_ENABLE_DEBUGGER=OFF \

@@ -193,7 +193,40 @@ final class NativeConverter {
     String execute(List<String> command, File input, File output, boolean captureOutput) throws IOException, InterruptedException {
         return execute(command,input,output,captureOutput,output.getParentFile());
     }
+    private static void link(File name, File target) throws IOException {
+        java.nio.file.Path path = name.toPath();
+        if (java.nio.file.Files.isSymbolicLink(path) && java.nio.file.Files.readSymbolicLink(path).equals(target.toPath())) return;
+        java.nio.file.Files.createSymbolicLink(path, target.toPath());
+    }
+
     String execute(List<String> command, File input, File output, boolean captureOutput, File work) throws IOException, InterruptedException {
+        File libraries = new File(context.getApplicationInfo().nativeLibraryDir);
+        String libraryPath = libraries.getPath();
+        File loader = new File(libraries, "libpandoc_ld-linux-armhf_so_3.so");
+        boolean armPandoc = new File(command.get(0)).getName().equals("libconvert_pandoc.so") && loader.isFile();
+        if (armPandoc) {
+            work = new File(work, "pandoc-runtime");
+            File data = new File(work, "data");
+            java.nio.file.Files.createDirectories(data.toPath());
+            link(new File(work, ".p-ld"), loader);
+            link(new File(data, "data"), SiteTools.data(context, this, "pandoc-armhf-data"));
+            String[] names = {"ld-linux-armhf.so.3", "libc.so.6", "libm.so.6", "libffi.so.8", "libgmp.so.10",
+                "liblua5.4.so.0", "libnuma.so.1", "libyaml-0.so.2", "libgcc_s.so.1", "libz.so.1"};
+            for (String name : names) {
+                link(new File(work, name), new File(libraries, "libpandoc_" + name.replace('.', '_') + ".so"));
+            }
+            libraryPath = work.getPath();
+            // PandocPure imports only explicitly supplied paths into its sandbox.
+            // Supply the packaged reference files through an option unused by the chosen writer.
+            boolean epub = false;
+            for (int i = 1; i < command.size(); i++) {
+                if (("--to".equals(command.get(i - 1)) || "-t".equals(command.get(i - 1))) &&
+                    command.get(i).startsWith("epub")) epub = true;
+            }
+            command = new ArrayList<>(command);
+            command.add(epub ? "--reference-doc=data/data" : "--epub-embed-font=data/data");
+            command.add("--data-dir=data/data");
+        }
         Process running;
         synchronized (this) {
             check();
@@ -202,7 +235,8 @@ final class NativeConverter {
             for (String key : Arrays.asList("HOME", "TMPDIR", "XDG_CACHE_HOME", "MAGICK_TEMPORARY_PATH")) {
                 builder.environment().put(key, work.getPath());
             }
-            builder.environment().put("LD_LIBRARY_PATH", context.getApplicationInfo().nativeLibraryDir);
+            builder.environment().put("LD_LIBRARY_PATH", libraryPath);
+            if (armPandoc) builder.environment().put("pandoc_datadir", new File(work, "data").getPath());
             builder.environment().put("RAYON_NUM_THREADS", "2");
             process = builder.start();
             running = process;

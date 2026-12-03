@@ -21,7 +21,7 @@ with (
     apk.writestr("classes.dex", dex.read("classes.dex"))
     for ffmpeg in libraries:
         abi = ffmpeg.parent.name
-        if abi not in ("arm64-v8a", "x86_64"):
+        if abi not in ("armeabi-v7a", "arm64-v8a", "x86_64"):
             raise SystemExit(f"Unexpected ABI: {abi}")
         expected = {"libhermesvmlean.so", "libsass_snapshot.so"}
         for tool in ("ffmpeg", "mupdf", "magick", "imagefull", "archive", "pandoc", "typst", "model", "site", "sound", "flo",
@@ -30,7 +30,13 @@ with (
         files = sorted(ffmpeg.parent.glob("lib*.so"))
         missing = expected - {f.name for f in files}
         if missing:raise SystemExit(f"Missing native tools for {abi}: {sorted(missing)}")
+        machine = {"armeabi-v7a": (1, 40), "arm64-v8a": (2, 183), "x86_64": (2, 62)}[abi]
         for library in files:
+            with library.open("rb") as binary:
+                header = binary.read(20)
+            if (header[:4] != b"\x7fELF" or header[5] != 1 or
+                    (header[4], int.from_bytes(header[18:20], "little")) != machine):
+                raise ValueError(f"{library.name} does not match {abi}")
             if library.name not in {"libconvert_sass.so", "libsass.so"}:
                 apk.write(library, f"lib/{abi}/{library.name}")
     assets=engine / "site-assets"

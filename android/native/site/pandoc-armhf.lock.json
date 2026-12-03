@@ -1,0 +1,42 @@
+{
+  "pandoc": {
+    "path": "pool/main/p/pandoc/pandoc_3.11-1_armhf.deb",
+    "sha256": "b124d006675d698583da1320f72f7595315ae17238d7dc10042910033544c542"
+  },
+  "pandoc-data": {
+    "path": "pool/main/h/haskell-pandoc/pandoc-data_3.11-1_all.deb",
+    "sha256": "1c9bdea5f3e7a7160afd17f9f243bbaf3960e003a725116df7912d7f528ca5ad"
+  },
+  "libc6": {
+    "path": "pool/main/g/glibc/libc6_2.43-8_armhf.deb",
+    "sha256": "094ba844969f1f732fd306d5057cb4fefeb7a40e45c1c6e638dccc765c64ba84"
+  },
+  "libgmp10": {
+    "path": "pool/main/g/gmp/libgmp10_6.3.0+dfsg-5+b2_armhf.deb",
+    "sha256": "d144e5b4c2394a2f1f3d54eed05940ef3e8a886dffa11b9bef84df425c737830"
+  },
+  "libffi8": {
+    "path": "pool/main/libf/libffi/libffi8_3.8.2-1_armhf.deb",
+    "sha256": "10b92867023c43f8ed16fa9d3ada4d938f9681f00bad6c0f07f157306bb91026"
+  },
+  "liblua5.4-0": {
+    "path": "pool/main/l/lua5.4/liblua5.4-0_5.4.9-2_armhf.deb",
+    "sha256": "a5360143aa2c6eb664c79678f9e907636b56a76ea8491f291b30e1bc9ec07552"
+  },
+  "libyaml-0-2": {
+    "path": "pool/main/liby/libyaml/libyaml-0-2_0.2.7-1_armhf.deb",
+    "sha256": "5af004b5ca0a2981db43006e5b3018b6ed9c3255ba83e6491b8f3813766fed78"
+  },
+  "libnuma1": {
+    "path": "pool/main/n/numactl/libnuma1_2.0.19-1+b2_armhf.deb",
+    "sha256": "75102bb76d0024948f6cff602668c86ec016cfbf0c74e734d76a3d8337e5c50f"
+  },
+  "zlib1g": {
+    "path": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.2-4_armhf.deb",
+    "sha256": "eae09f255abaae86fe65f783bd96f92eb8b7399c90b922c2541bc8790d4ec4ae"
+  },
+  "libgcc-s1": {
+    "path": "pool/main/g/gcc-16/libgcc-s1_16.2.0-6_armhf.deb",
+    "sha256": "e0a76416902fb00eeec728015aa6773dab688905ce0b55dc614a4d972960161c"
+  }
+}

@@ -31,6 +31,7 @@ fi
 
 for abi in "${abis[@]}"; do
     case "$abi" in
+        armeabi-v7a) triple=armv7a-linux-androideabi; emulation=armelf_linux_eabi ;;
         arm64-v8a) triple=aarch64-linux-android; emulation=aarch64linux ;;
         x86_64) triple=x86_64-linux-android; emulation=elf_x86_64 ;;
         *) echo "Unsupported ABI: $abi" >&2; exit 2 ;;

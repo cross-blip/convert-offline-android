@@ -14,15 +14,31 @@ parser.add_argument("--runtime", type=Path, required=True)
 parser.add_argument("--qemu", type=Path)
 opts = parser.parse_args()
 lib, runtime = opts.lib.resolve(), opts.runtime.resolve()
-prefix = ([str(opts.qemu.resolve())] if opts.qemu else []) + [str(runtime / "linker64")]
+prefix = ([str(opts.qemu.resolve())] if opts.qemu else []) + [str(runtime / ("linker64" if (runtime / "linker64").exists() else "linker"))]
 env = dict(os.environ, LD_LIBRARY_PATH=f"{lib}:{runtime}", LANG="C.UTF-8", RAYON_NUM_THREADS="2")
 declarations = (Path(__file__).resolve().parents[1] / "android/native/java/NativeFormat.java").read_text()
 counts = {}
 
 
 def run(engine, *args):
-    proc = subprocess.run([*prefix, lib / f"libconvert_{engine}.so", *map(str, args)],
-                          env=env, capture_output=True, timeout=120)
+    cmd = [*prefix, lib / f"libconvert_{engine}.so", *map(str, args)]
+    run_env = env
+    cwd = None
+    if engine == "pandoc" and (lib / "libpandoc_ld-linux-armhf_so_3.so").exists():
+        cwd = work / "pandoc-runtime"
+        if not cwd.exists():
+            cwd.mkdir()
+            (cwd / ".p-ld").symlink_to(lib / "libpandoc_ld-linux-armhf_so_3.so")
+            for binary in lib.glob("libpandoc_*.so"):
+                soname = binary.name[len("libpandoc_"):-3].replace("_", ".").replace("libgcc.s", "libgcc_s")
+                (cwd / soname).symlink_to(binary)
+            with zipfile.ZipFile(lib.parent.parent / "site-assets/pandoc-armhf-data.zip") as data:
+                data.extractall(cwd / "data/data")
+        writer = args[args.index("-t") + 1]
+        cmd = ([opts.qemu.resolve()] if opts.qemu else []) + [lib / "libconvert_pandoc.so", *map(str, args),
+            "--data-dir=data/data", "--reference-doc=data/data" if writer.startswith("epub") else "--epub-embed-font=data/data"]
+        run_env = dict(env, LD_LIBRARY_PATH=str(cwd), pandoc_datadir=str(cwd / "data"))
+    proc = subprocess.run(cmd, cwd=cwd, env=run_env, capture_output=True, timeout=120)
     if proc.returncode:
         raise RuntimeError(f"{engine} {args}: {proc.stderr.decode(errors='replace')[-1200:]}")
     return proc.stdout

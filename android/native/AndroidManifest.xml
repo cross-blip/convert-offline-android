@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.offlineconvert.android.nativeapp" android:versionCode="9" android:versionName="0.9">
+    package="org.offlineconvert.android.nativeapp" android:versionCode="10" android:versionName="0.10">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <application android:icon="@drawable/icon" android:label="Convert Offline Native"
-        android:allowBackup="false" android:extractNativeLibs="true"
+        android:localeConfig="@xml/locales_config" android:allowBackup="false" android:extractNativeLibs="true"
         android:theme="@style/OfflineTheme">
         <activity android:name="org.offlineconvert.android.NativeMain" android:exported="true"
             android:launchMode="singleTask"

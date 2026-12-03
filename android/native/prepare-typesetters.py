@@ -15,7 +15,7 @@ downloads.mkdir(parents=True, exist_ok=True)
 notices = work / "notices"
 notices.mkdir(exist_ok=True)
 for abi in abis:
-    arch = {"arm64-v8a": "aarch64", "x86_64": "x86_64"}[abi]
+    arch = {"armeabi-v7a":"arm", "arm64-v8a": "aarch64", "x86_64": "x86_64"}[abi]
     target = work / "lib" / abi
     target.mkdir(parents=True, exist_ok=True)
     for package, item in lock[arch].items():
@@ -51,6 +51,9 @@ for abi in abis:
     files = ["libconvert_pandoc.so", "libconvert_typst.so", "libssl.so", "libcrypto.so",
              "liblua5.4.so", "libffi.so", "libiconv.so", "libgmp.so",
              "libandroid-posix-semaphore.so", "libandroid-utimes.so"]
+    if abi == "armeabi-v7a":
+        files.remove("libconvert_pandoc.so")
+        subprocess.run([sys.executable, Path(__file__).parent / "site/pandoc-armhf.py", work], check=True)
     for name in files:
         library = target / name
         needed = subprocess.check_output(["patchelf", "--print-needed", library], text=True).splitlines()

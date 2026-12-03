@@ -2,7 +2,11 @@ package org.offlineconvert.android;
 
 import android.app.Activity;
 import android.content.ClipData;
+import org.offlineconvert.android.nativeapp.R;
 import android.content.Intent;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.os.LocaleList;
 import android.database.Cursor;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -116,6 +120,42 @@ public final class NativeMain extends Activity {
     private NativeConverter active;
     private List<Job> pending;
     private int pendingRoute;
+
+    private static final String LANGUAGE_PREFS = "language";
+    private static final String LANGUAGE_TAG = "tag";
+    private static final String[] LANGUAGES = {"", "en", "tr"};
+
+    @Override protected void attachBaseContext(Context base) {
+        if (Build.VERSION.SDK_INT < 33) {
+            String tag = base.getSharedPreferences(LANGUAGE_PREFS, MODE_PRIVATE).getString(LANGUAGE_TAG, "");
+            if (!tag.isEmpty()) {
+                Configuration config = new Configuration(base.getResources().getConfiguration());
+                config.setLocales(LocaleList.forLanguageTags(tag));
+                base = base.createConfigurationContext(config);
+            }
+        }
+        super.attachBaseContext(base);
+    }
+
+    private void chooseLanguage() {
+        String current = Build.VERSION.SDK_INT >= 33
+            ? getSystemService(android.app.LocaleManager.class).getApplicationLocales().toLanguageTags()
+            : getSharedPreferences(LANGUAGE_PREFS, MODE_PRIVATE).getString(LANGUAGE_TAG, "");
+        String[] labels = {getString(R.string.system_language), "English", "Türkçe"};
+        int selectedIndex = Math.max(0, java.util.Arrays.asList(LANGUAGES).indexOf(current));
+        new android.app.AlertDialog.Builder(this).setTitle(getString(R.string.app_language))
+            .setSingleChoiceItems(labels, selectedIndex, (dialog, index) -> {
+                dialog.dismiss();
+                String tag = LANGUAGES[index];
+                if (tag.equals(current)) return;
+                if (Build.VERSION.SDK_INT >= 33) {
+                    getSystemService(android.app.LocaleManager.class).setApplicationLocales(LocaleList.forLanguageTags(tag));
+                } else {
+                    getSharedPreferences(LANGUAGE_PREFS, MODE_PRIVATE).edit().putString(LANGUAGE_TAG, tag).apply();
+                    recreate();
+                }
+            }).setNegativeButton(android.R.string.cancel, null).show();
+    }
 
     private boolean isTurkish() {
         return "tr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
@@ -280,6 +320,15 @@ public final class NativeMain extends Activity {
                     }
                 }
             }
+            ArrayList<Uri> outputs = state.getParcelableArrayList("outputs");
+            ArrayList<String> types = state.getStringArrayList("outputTypes");
+            if (outputs != null && types != null && outputs.size() == types.size()) {
+                for (int i = 0; i < outputs.size(); i++) saved.add(new Saved(outputs.get(i), types.get(i)));
+            }
+            errorDetails = state.getString("errors");
+            conversionLog.append(state.getString("log", ""));
+            if (!saved.isEmpty()) status.setText(savedCount(saved.size()));
+            if (errorDetails != null) status.append((saved.isEmpty() ? "" : "\n") + t("Conversion or save failed.", "Dönüşüm veya kayıt tamamlanamadı."));
             String batch=state.getString("batch");
             if(batch!=null)batchFormat=NativeFormat.valueOf(batch);
             String archive = state.getString("archive");
@@ -332,6 +381,13 @@ public final class NativeMain extends Activity {
         if(batchFormat!=null)state.putString("batch",batchFormat.name());
         state.putString("archive", packFormat.name());
         if (pending != null) state.putInt("pickerRoute", pendingRoute);
+        ArrayList<Uri> outputs = new ArrayList<>();
+        ArrayList<String> types = new ArrayList<>();
+        for (Saved output : saved) { outputs.add(output.uri); types.add(output.mime); }
+        state.putParcelableArrayList("outputs", outputs);
+        state.putStringArrayList("outputTypes", types);
+        state.putString("errors", errorDetails);
+        state.putString("log", conversionLog.toString());
         state.putBoolean("converting", active != null);
     }
 
@@ -445,6 +501,8 @@ public final class NativeMain extends Activity {
         List<String> titles = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         if (active == null && pending == null) {
+            titles.add(getString(R.string.app_language));
+            actions.add(this::chooseLanguage);
             titles.add(t("Add from clipboard", "Panodan dosya ekle"));
             actions.add(this::pasteFiles);
             titles.add(advanced ? t("Hide conversion engines", "Dönüştürme motorlarını gizle")
@@ -1068,6 +1126,10 @@ public final class NativeMain extends Activity {
         } catch (Exception ignored) {}
     }
 
+    private String savedCount(int count) {
+        return count + t(count == 1 ? " file saved." : " files saved.", " dosya kaydedildi.");
+    }
+
     private void finishConversion(NativeConverter converter, List<Saved> written, List<String> errors) {
         if (isDestroyed() || active != converter) return;
         active = null;
@@ -1076,7 +1138,7 @@ public final class NativeMain extends Activity {
         if (converter.cancelled()) result.append(t("Conversion cancelled.", "Dönüşüm iptal edildi."));
         if (!written.isEmpty()) {
             if (result.length() != 0) result.append('\n');
-            result.append(written.size()).append(t(" file(s) saved.", " dosya kaydedildi."));
+            result.append(savedCount(written.size()));
         }
         if (!errors.isEmpty() && !converter.cancelled()) {
             if (result.length() != 0) result.append('\n');

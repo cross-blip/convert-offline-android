@@ -14,7 +14,7 @@ src=Path(__file__).resolve().parent
 work=Path(sys.argv[1]).resolve()
 engine=Path(sys.argv[2]).resolve()
 arch=sys.argv[3]
-abi={"aarch64":"arm64-v8a","x86_64":"x86_64"}[arch]
+abi={"arm":"armeabi-v7a","aarch64":"arm64-v8a","x86_64":"x86_64"}[arch]
 cache=work/arch
 cache.mkdir(parents=True,exist_ok=True)
 lib=engine/"lib"/abi

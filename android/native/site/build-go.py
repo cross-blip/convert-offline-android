@@ -44,6 +44,6 @@ func run() error {
 func main(){if err:=run();err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}}
 ''')
 for abi in abis:
-    arch={"arm64-v8a":"arm64","x86_64":"amd64"}[abi]
-    env=dict(os.environ,GOOS="android",GOARCH=arch,CGO_ENABLED="1",CC=str(Path(os.environ["ANDROID_NDK"])/"toolchains/llvm/prebuilt/linux-x86_64/bin"/({"arm64":"aarch64","amd64":"x86_64"}[arch]+"-linux-android28-clang")),CGO_LDFLAGS="-Wl,-z,max-page-size=16384",GOCACHE=str(work/"cache"),GOMODCACHE=str(work/"modules"),GOTOOLCHAIN="local")
+    arch={"armeabi-v7a":"arm","arm64-v8a":"arm64","x86_64":"amd64"}[abi]
+    env=dict(os.environ,GOOS="android",GOARCH=arch,CGO_ENABLED="1",CC=str(Path(os.environ["ANDROID_NDK"])/"toolchains/llvm/prebuilt/linux-x86_64/bin"/({"arm":"armv7a-linux-androideabi","arm64":"aarch64-linux-android","amd64":"x86_64-linux-android"}[arch]+"28-clang")),CGO_LDFLAGS="-Wl,-z,max-page-size=16384",GOCACHE=str(work/"cache"),GOMODCACHE=str(work/"modules"),GOTOOLCHAIN="local")
     subprocess.run([go,"build","-mod=mod","-trimpath","-buildmode=pie","-ldflags=-linkmode=external -s -w -buildid=","-o",engine/"lib"/abi/"libconvert_gojs.so","./internal/cmd/compile/android"],cwd=build,env=env,check=True)

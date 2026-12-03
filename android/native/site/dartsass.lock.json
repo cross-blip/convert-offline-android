@@ -6,5 +6,9 @@
   "x86_64": {
     "url": "https://registry.npmjs.org/sass-embedded-android-x64/-/sass-embedded-android-x64-1.107.1.tgz",
     "sha256": "af8637f4cbfca7cf207768f2ca88cf6095c046376be48241be4e588695b81b49"
+  },
+  "armeabi-v7a": {
+    "url": "https://registry.npmjs.org/sass-embedded-android-arm/-/sass-embedded-android-arm-1.107.1.tgz",
+    "sha256": "70a0a9a1a182826fb0535714dd093497d5229b2ee4e3ccaf9dd1df6e3efb83f2"
   }
 }

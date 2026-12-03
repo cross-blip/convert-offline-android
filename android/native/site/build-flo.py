@@ -27,9 +27,9 @@ adapter.parent.mkdir(exist_ok=True)
 shutil.copyfile(Path(__file__).with_name("flo.rs"),adapter)
 ndk=Path(os.environ["ANDROID_NDK"])/"toolchains/llvm/prebuilt/linux-x86_64/bin"
 for abi in abis:
-    target={"arm64-v8a":"aarch64-linux-android","x86_64":"x86_64-linux-android"}[abi]
+    target={"armeabi-v7a":"armv7-linux-androideabi","arm64-v8a":"aarch64-linux-android","x86_64":"x86_64-linux-android"}[abi]
     rust_env=target.upper().replace("-","_")
-    env=dict(os.environ,CARGO_BUILD_JOBS="2",**{"CARGO_TARGET_"+rust_env+"_LINKER":str(ndk/(target+"28-clang")),
+    env=dict(os.environ,CARGO_BUILD_JOBS="2",**{"CARGO_TARGET_"+rust_env+"_LINKER":str(ndk/(("armv7a-linux-androideabi" if abi=="armeabi-v7a" else target)+"28-clang")),
         "CARGO_TARGET_"+rust_env+"_RUSTFLAGS":"-C link-arg=-Wl,-z,max-page-size=16384"})
     subprocess.run(["cargo","build","--locked","--no-default-features","--profile","dev","--bin","convert_android","--target",target],cwd=project,env=env,check=True)
     subprocess.run([ndk/"llvm-strip","--strip-unneeded",project/"target"/target/"debug/convert_android","-o",engine/"lib"/abi/"libconvert_flo.so"],check=True)

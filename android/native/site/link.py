@@ -11,7 +11,7 @@ import subprocess
 parser=argparse.ArgumentParser()
 parser.add_argument("work",type=Path)
 parser.add_argument("ndk",type=Path)
-parser.add_argument("abi",choices=["arm64-v8a","x86_64"])
+parser.add_argument("abi",choices=["armeabi-v7a","arm64-v8a","x86_64"])
 parser.add_argument("destination",type=Path)
 parser.add_argument("--jobs",type=int,default=2)
 args=parser.parse_args()
@@ -19,7 +19,7 @@ work=args.work.resolve()
 src=Path(__file__).resolve().parent
 tools=work/"tools"
 abi=args.abi
-target={"arm64-v8a":"aarch64-linux-android","x86_64":"x86_64-linux-android"}[abi]+"28"
+target={"armeabi-v7a":"armv7a-linux-androideabi","arm64-v8a":"aarch64-linux-android","x86_64":"x86_64-linux-android"}[abi]+"28"
 compiler=args.ndk.resolve()/"toolchains/llvm/prebuilt/linux-x86_64/bin"
 obj=work/("objects-"+abi)
 obj.mkdir(exist_ok=True)

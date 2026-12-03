@@ -19,7 +19,7 @@ p.add_argument("--qemu",type=Path)
 p.add_argument("--only",default="")
 args=p.parse_args()
 lib,rt,assets=map(Path.resolve,(args.lib,args.runtime,args.assets))
-prefix=([str(args.qemu.resolve())] if args.qemu else [])+[str(rt/"linker64")]
+prefix=([str(args.qemu.resolve())] if args.qemu else [])+[str(rt / ("linker64" if (rt / "linker64").exists() else "linker"))]
 env=dict(os.environ,LD_LIBRARY_PATH=f"{lib}:{rt}",RAYON_NUM_THREADS="2",TZ="UTC")
 def call(name,*arguments,folder,timeout=180,input=None):
     return subprocess.run(prefix+[str(lib/("libconvert_"+name+".so")),*map(str,arguments)],cwd=folder,env=env,

@@ -11,7 +11,7 @@ import sys
 import tarfile
 
 work,engine=map(lambda p:Path(p).resolve(),sys.argv[1:3]);abi=sys.argv[3]
-arch={"arm64-v8a":"aarch64","x86_64":"x86_64"}[abi]
+arch={"armeabi-v7a":"arm","arm64-v8a":"aarch64","x86_64":"x86_64"}[abi]
 dst=engine/"lib"/abi;dst.mkdir(parents=True,exist_ok=True)
 cache=work/"images"/arch;cache.mkdir(parents=True,exist_ok=True)
 packages=json.loads(Path(__file__).with_name("image-packages.lock.json").read_text())[arch]

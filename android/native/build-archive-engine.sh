@@ -31,6 +31,7 @@ printf '%s\n' '_Static_assert(sizeof(off_t) == 8, "64-bit off_t required");' > "
 jobs="${JOBS:-$(nproc)}"
 for abi in "${abis[@]}"; do (
     case "$abi" in
+        armeabi-v7a) triple=armv7a-linux-androideabi ;;
         arm64-v8a) triple=aarch64-linux-android ;;
         x86_64) triple=x86_64-linux-android ;;
         *) exit 2 ;;
@@ -39,6 +40,7 @@ for abi in "${abis[@]}"; do (
     prefix="$build/prefix"
     export CC="$bin/${triple}28-clang" AR="$bin/llvm-ar" RANLIB="$bin/llvm-ranlib"
     export CPPFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib -Wl,-z,max-page-size=16384" CFLAGS="-O2 -fPIC"
+    if [[ "$abi" == armeabi-v7a ]]; then CPPFLAGS+=" -D_FILE_OFFSET_BITS=64"; fi
     export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" PKG_CONFIG_PATH=""
     mkdir -p "$build"/{xz,archive} "$prefix"/{lib,include} "$work/lib/$abi"
     if [ ! -f "$prefix/lib/libbz2.a" ]; then

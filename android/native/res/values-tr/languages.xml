@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_language">Uygulama dili</string>
+    <string name="system_language">Sistem dili</string>
+</resources>

@@ -37,6 +37,7 @@ fetch opus 65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1 \
 build_abi() (
     local abi=$1 arch triple
     case "$abi" in
+        armeabi-v7a) arch=arm; triple=armv7a-linux-androideabi ;;
         arm64-v8a) arch=aarch64; triple=aarch64-linux-android ;;
         x86_64) arch=x86_64; triple=x86_64-linux-android ;;
         *) echo "Unsupported ABI: $abi" >&2; exit 2 ;;

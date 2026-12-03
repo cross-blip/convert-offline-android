@@ -482,5 +482,247 @@
       "path": "pool/main/z/zstd/zstd_1.6.0_x86_64.deb",
       "sha256": "ca9b36002f306ce1f442867f778276eb9c3b7ce81e5f9ef61c6e03efbaf6b041"
     }
+  },
+  "arm": {
+    "7zip": {
+      "path": "pool/main/7/7zip/7zip_26.06_arm.deb",
+      "sha256": "344db6d0e75bc8bc769f2cac49a0b697d20029fba4d03a32577b93d41c78439e"
+    },
+    "abseil-cpp": {
+      "path": "pool/main/a/abseil-cpp/abseil-cpp_20260817.0_arm.deb",
+      "sha256": "3a5efda64cf7c5d778258805de2a9dcaef00f4ebe6494a6da31998f07998df03"
+    },
+    "brotli": {
+      "path": "pool/main/b/brotli/brotli_1.2.1_arm.deb",
+      "sha256": "e10b91213cc34899fd915039ede172323e0d0fd58f5ae33bcc9e16589bd356a3"
+    },
+    "ca-certificates": {
+      "path": "pool/main/c/ca-certificates/ca-certificates_1:2026.12.03_all.deb",
+      "sha256": "88f0589eed0543064cf74b3c327e5dfe17a83dd00081e285c778872fddce7540"
+    },
+    "clang": {
+      "path": "pool/main/c/clang/clang_21.1.8-3_arm.deb",
+      "sha256": "7f3659870dcaed013f084cb718cf569e12fb328199096e0557fc2244283b5310"
+    },
+    "dbus": {
+      "path": "pool/main/d/dbus/dbus_1.16.4_arm.deb",
+      "sha256": "f74bff8cf1ea4c3c3accda35a971eaeb1e0ad742d36233ea833a8da51d23ce53"
+    },
+    "espeak": {
+      "path": "pool/main/e/espeak/espeak_1.52.0-1_arm.deb",
+      "sha256": "6befd9d7c4d1c02c411872030e90fca08c44ad4792496f1113aa2594c9c16455"
+    },
+    "fluidsynth": {
+      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.3_arm.deb",
+      "sha256": "778246fbc866b5dff364f32ca9a1ff783324a53d2c2172f66f3c709e9054f8ec"
+    },
+    "gdbm": {
+      "path": "pool/main/g/gdbm/gdbm_1.26-1_arm.deb",
+      "sha256": "52ce193d089b36f31432fc23b788ec25bcbf5f91427b117d6bb9b79a025a285c"
+    },
+    "glib": {
+      "path": "pool/main/g/glib/glib_2.90.2_arm.deb",
+      "sha256": "5e161491b95072a9ce9d3cc744c31d8cdb5b4a4838077c1b74f9b588a48fc211"
+    },
+    "libandroid-execinfo": {
+      "path": "pool/main/liba/libandroid-execinfo/libandroid-execinfo_0.1-3_arm.deb",
+      "sha256": "9d78f90e7e8f9e02edb176b40acd288c00e4d4c25f22c068656a2e0da71fdd38"
+    },
+    "libandroid-glob": {
+      "path": "pool/main/liba/libandroid-glob/libandroid-glob_0.6-3_arm.deb",
+      "sha256": "a499b313eac0cd712d6196947649cd4390c5c5a0ac5f4b6f52d95b49367faf96"
+    },
+    "libandroid-posix-semaphore": {
+      "path": "pool/main/liba/libandroid-posix-semaphore/libandroid-posix-semaphore_0.1-4_arm.deb",
+      "sha256": "317f87d9a3e127bc9d694a558dccac7ff8080f36cbcc33d9c478819f029b6055"
+    },
+    "libandroid-stub": {
+      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-3_arm.deb",
+      "sha256": "54a9515d81fb39f09afa4d6a454ccfc3545c3b8b00599c1a4b797a275f01f589"
+    },
+    "libandroid-support": {
+      "path": "pool/main/liba/libandroid-support/libandroid-support_29-1_arm.deb",
+      "sha256": "67150f1cb050d4852cb21d2b138676c68920b2ec7f059795b287b75cf2cf6cb6"
+    },
+    "libbz2": {
+      "path": "pool/main/libb/libbz2/libbz2_1.0.8-8_arm.deb",
+      "sha256": "e432fbc010384ebb73c7f381e6016312870152fff01a0d413a274ba6bfe9bd4c"
+    },
+    "libc++": {
+      "path": "pool/main/libc/libc++/libc++_30_arm.deb",
+      "sha256": "5d4e4dfea77402c0b3ee05b6cb4c73108bb69cc149e2d3a73d4ec6ee6919fd16"
+    },
+    "libcrypt": {
+      "path": "pool/main/libc/libcrypt/libcrypt_0.2-6_arm.deb",
+      "sha256": "111ff17330ac375b12677bd14d8d44edea2e423dffabc2dd26583d5940e4fcb1"
+    },
+    "libexpat": {
+      "path": "pool/main/libe/libexpat/libexpat_2.11.0_arm.deb",
+      "sha256": "807be744c5081330d1ca82ae47e386ae0a6e55a3f583467a61263f978e933adf"
+    },
+    "libffi": {
+      "path": "pool/main/libf/libffi/libffi_3.8.2_arm.deb",
+      "sha256": "e5f6df2ed336186b661d21584c75f37f6f5beaae6d7196906da428760a5dbc66"
+    },
+    "libflac": {
+      "path": "pool/main/libf/libflac/libflac_1.5.0-1_arm.deb",
+      "sha256": "303943c28e47750a220ca914c5e75d6c7dd087862e85ba1ac55bbe10930a7cd2"
+    },
+    "libiconv": {
+      "path": "pool/main/libi/libiconv/libiconv_1.19.1_arm.deb",
+      "sha256": "d0c21741ba47c89d8a86c23cf434376b116d4c0c27834cf35cbe4e35f7523132"
+    },
+    "libllvm": {
+      "path": "pool/main/libl/libllvm/libllvm_21.1.8-3_arm.deb",
+      "sha256": "7612dfb00b1662d9ef57efbe5059eb04594e99dc09ab11c42620b948971bfb97"
+    },
+    "libltdl": {
+      "path": "pool/main/libl/libltdl/libltdl_2.6.2_arm.deb",
+      "sha256": "9de613abbcb09ec605510a927dda1d55508f5fcbc7e5ef7768700dea03be81d5"
+    },
+    "liblzma": {
+      "path": "pool/main/libl/liblzma/liblzma_5.8.4_arm.deb",
+      "sha256": "428f2a7b3b6e1ccaa69a87ef60e2748985516b48ee4b7e37c4183b84ae454871"
+    },
+    "libmp3lame": {
+      "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_arm.deb",
+      "sha256": "79b1d1fb70bc8fa896a5048ecbfb624bdd03499a7d686bff4222de7bb0dd0668"
+    },
+    "libmpg123": {
+      "path": "pool/main/libm/libmpg123/libmpg123_1.33.7_arm.deb",
+      "sha256": "65d5445454d2ad167b9b5c6d5946736655fba77b33145274a3d4d1744bef5789"
+    },
+    "libogg": {
+      "path": "pool/main/libo/libogg/libogg_1.3.6-1_arm.deb",
+      "sha256": "8f7f1754210f878556040f5f8de5cfe50b1c55c5aa1f6a07aa35276622184999"
+    },
+    "libopenmpt": {
+      "path": "pool/main/libo/libopenmpt/libopenmpt_0.8.10_arm.deb",
+      "sha256": "30b021c8143f310c91022b14c27e9b4853ddd401ea4e8434a55c5406a1aa42e5"
+    },
+    "libopus": {
+      "path": "pool/main/libo/libopus/libopus_1.6.1_arm.deb",
+      "sha256": "a28ceddf3fa2fdf02308e9444712d727839b077f44c0e210f7fedd9dcabb3651"
+    },
+    "libsass": {
+      "path": "pool/main/libs/libsass/libsass_3.6.6-1_arm.deb",
+      "sha256": "36d6d6543b05148b658dad1bef884c05c5285fa7b574e564acaf64e862b7204e"
+    },
+    "libsndfile": {
+      "path": "pool/main/libs/libsndfile/libsndfile_1.2.2-3_arm.deb",
+      "sha256": "70ef688cedcbeff4eb6381ad0c595b9f1717d2bfee50c6bb8e7d06c2b03ed614"
+    },
+    "libsoxr": {
+      "path": "pool/main/libs/libsoxr/libsoxr_0.1.3-8_arm.deb",
+      "sha256": "7673fe2865f99bb00b41e98d6cc2d57629f438fc55b04ed7c9c26c6ca7340e2f"
+    },
+    "libsqlite": {
+      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_arm.deb",
+      "sha256": "cd0169da8570cf231c544b2c0bb42aff12ae5077aee767e72bc645f0a907e4d9"
+    },
+    "libvorbis": {
+      "path": "pool/main/libv/libvorbis/libvorbis_1.3.7-4_arm.deb",
+      "sha256": "d6fa26aa0ce8146bdda0f39affe45a649ed23365e6b905da9314ec73cf14e12f"
+    },
+    "libwebrtc-audio-processing": {
+      "path": "pool/main/libw/libwebrtc-audio-processing/libwebrtc-audio-processing_2.1_arm.deb",
+      "sha256": "0b2b11eb6ca99b1e844208a10015011a60276606879c1ee2c3088f2ccd203dfe"
+    },
+    "libx11": {
+      "path": "pool/main/libx/libx11/libx11_1.8.14_arm.deb",
+      "sha256": "99d7d4a6e58a3a5010cbd36220d54c293f3e1e7fe7bf76dbe40d078642058c76"
+    },
+    "libxau": {
+      "path": "pool/main/libx/libxau/libxau_1.0.12-2_arm.deb",
+      "sha256": "46a7c913fdb1ccf3e803fed55ceac41deecbfd36a6dca86c851341a99e460fb3"
+    },
+    "libxcb": {
+      "path": "pool/main/libx/libxcb/libxcb_1.17.0-1_arm.deb",
+      "sha256": "fff800917f83666b522fb0f9923f724aaf8edd802d7761d742ea55645a79c5c9"
+    },
+    "libxdmcp": {
+      "path": "pool/main/libx/libxdmcp/libxdmcp_1.1.5-2_arm.deb",
+      "sha256": "0db6b14a17c769598cba3cfac38814a4493c445a44a625f89bd99223cf142e74"
+    },
+    "libxml2": {
+      "path": "pool/main/libx/libxml2/libxml2_2.15.4-1_arm.deb",
+      "sha256": "0b163b7b9b454a59454018c3fb39fa8d6af46249d44c82450217d9a0ec5e49c9"
+    },
+    "lld": {
+      "path": "pool/main/l/lld/lld_21.1.8-3_arm.deb",
+      "sha256": "29d03be507061b500843359d111437bb03c7c3e718d793bceed61e24642948a2"
+    },
+    "ncurses": {
+      "path": "pool/main/n/ncurses/ncurses_6.6.20260307+really6.5.20250830_arm.deb",
+      "sha256": "a729f77be4109f8123aeb59702e49bf2d30f67a213d305c276859af52e12a3bb"
+    },
+    "ncurses-ui-libs": {
+      "path": "pool/main/n/ncurses-ui-libs/ncurses-ui-libs_6.6.20260307+really6.5.20250830_arm.deb",
+      "sha256": "1379d901c39abf9a5ca1a6f408fb0ab0047a6f23e95a28573fcea05675450877"
+    },
+    "openssl": {
+      "path": "pool/main/o/openssl/openssl_1:3.6.5_arm.deb",
+      "sha256": "4271df34c1cad73da0143b6d9013df4b80a4f6fc4d8a107f4069ef864606e0a9"
+    },
+    "pcaudiolib": {
+      "path": "pool/main/p/pcaudiolib/pcaudiolib_1.3-1_arm.deb",
+      "sha256": "5ef29c5d9da3039bcbf04ba560a28cf0062db128b85ec43a0a4bd0c908270910"
+    },
+    "pcre2": {
+      "path": "pool/main/p/pcre2/pcre2_10.49_arm.deb",
+      "sha256": "27fb90cbb86a3bd290b816a6f8386a448f59dfb17af54e17b8493bff3738d581"
+    },
+    "pulseaudio": {
+      "path": "pool/main/p/pulseaudio/pulseaudio_17.0-5_arm.deb",
+      "sha256": "b1163a816203b238c94703f9eb5ff6eac6b3a91fb900dc3f5146ea005cfe9c01"
+    },
+    "python": {
+      "path": "pool/main/p/python/python_3.14.10-2_arm.deb",
+      "sha256": "9a722ec6c078444db21d9e24e77063fcf350247acb2bfe13dc038c0131e9b74b"
+    },
+    "readline": {
+      "path": "pool/main/r/readline/readline_8.3.6_arm.deb",
+      "sha256": "4b3bdacdbee97503a9062a81e5e460ff5c4f3b35fed4b1cb3a612c5b8c79e64f"
+    },
+    "resolv-conf": {
+      "path": "pool/main/r/resolv-conf/resolv-conf_1.3-1_all.deb",
+      "sha256": "0305ab0dfde3fdc5adafb673f4b920d20f4532a19cbfa9981429e2428601e974"
+    },
+    "sassc": {
+      "path": "pool/main/s/sassc/sassc_3.6.2-2_arm.deb",
+      "sha256": "370e4581541b7c48a2629fb37f5a44c6b992bf6611fbd8c56f070cd59193dd94"
+    },
+    "speexdsp": {
+      "path": "pool/main/s/speexdsp/speexdsp_1.2.1-1_arm.deb",
+      "sha256": "7351c7ab2c95879483756c1c52fd6e4f5c55599bef1e9be5a353a97d6ffc157f"
+    },
+    "wabt": {
+      "path": "pool/main/w/wabt/wabt_1.0.42_arm.deb",
+      "sha256": "9b94cec92327373665534448355487bdaaeaaf62db0778b23463fc09f3593a31"
+    },
+    "wasmtime": {
+      "path": "pool/main/w/wasmtime/wasmtime_51.0.0_arm.deb",
+      "sha256": "682c30698737b4e6edbb28d8e03ce30094f2f956d391ba12b38cf58fbe63eab2"
+    },
+    "woff2": {
+      "path": "pool/main/w/woff2/woff2_1.0.3_arm.deb",
+      "sha256": "ce66ed97ce4d55e1c45911789cded90a32a0f4dc30735c32d851c5723d9ec1ed"
+    },
+    "xorg-util-macros": {
+      "path": "pool/main/x/xorg-util-macros/xorg-util-macros_1.20.2_all.deb",
+      "sha256": "11765ad1a6f181e36f807464f7b4360593d847dce245202a393eb2ca156520d0"
+    },
+    "xorgproto": {
+      "path": "pool/main/x/xorgproto/xorgproto_2026.1_all.deb",
+      "sha256": "2463651143a386eba0d7baebac87ca5d2db5239d36cf38f9b2086f3c1bfdcbce"
+    },
+    "zlib": {
+      "path": "pool/main/z/zlib/zlib_1.4_arm.deb",
+      "sha256": "a04f6ce4f36749b49a7ee0432e6fe3f235bdde95ed53f6b9f86138d58fbdc816"
+    },
+    "zstd": {
+      "path": "pool/main/z/zstd/zstd_1.6.0_arm.deb",
+      "sha256": "e74a53b61dadc85844112b401c6999f79aa3d42b970f16dcdc1085c430076251"
+    }
   }
 }

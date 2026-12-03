@@ -1,0 +1,14 @@
+# Android için Convert Offline
+
+[English](README.md) · [Native 0.10 APK’yı indir](https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.10/Convert-Offline-Native-0.10.apk) · [Özel F-Droid deposunu ekle](https://fdroid.link/#https://cross-blip.github.io/convert-offline-fdroid/repo?fingerprint=48FF9F1CEBD7A0351572448B18EE59967B3ED9F37E3783BAB593A29289A137FD)
+
+Android 9 ve üzerindeki cihazlarda dosyalarını çevrimdışı dönüştür. Yerel uygulama tüm motorları APK içinde taşır. Tarayıcı, WebView veya internet izni gerektirmez. Tek APK, 32 bit ARM (ARMv7), 64 bit ARM (ARM64) ve x86_64 cihazlara kurulabilir. Native 0.10 bir ön sürümdür.
+
+Dosyalarını seç, hedef biçimi belirle ve **Dönüştür** düğmesine dokun. Kayıt konumunu Android dosya seçicisinden belirleyebilirsin. Dosya yöneticisinin **Paylaş** menüsünden de dosya gönderebilirsin. **Diğer seçenekler → Uygulama dili** menüsünde **Türkçe**, **English** veya **Sistem dili** seçenekleri bulunur.
+
+| Sürüm | Kurulum ve güncelleme |
+| --- | --- |
+| **Convert Offline Native** | Ana geliştirme sürümü. F-Droid’de **Convert Offline Native** adıyla bulunur. Önceki Native sürümlerinin üzerine kurulabilir. |
+| **Convert Offline 1.2.3** | Önceki WebView sürümü ayrı paket kimliğine sahiptir. İkisi aynı telefonda kurulu olabilir. [Klasik sürüm ve belgeleri](https://github.com/cross-blip/convert-offline-android/tree/v1.2.3) |
+
+Uygulama, **p2r3 (PortalRunner)** ve katkıcılarının geliştirdiği **Convert to it!** projesinin dosya dönüştürücülerini Android’e uyarlar. HTML, sunum ve üç boyutlu sahnelerin bazı görsel ayrıntıları siteden farklı olabilir. [Motorlar, derleme ve testler](android/native/README.tr.md) · [Orijinal proje](https://github.com/p2r3/convert) · [Lisans](LICENSE) · [Bileşen bildirimleri](NOTICE.md)

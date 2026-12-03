@@ -1,7 +1,7 @@
-const { init, setPlatformAPI, use } = require("echarts/core");
-const { BarChart, CandlestickChart, LineChart, PieChart, RadarChart, ScatterChart } = require("echarts/charts");
-const { GraphicComponent, GridComponent, LegendComponent, RadarComponent, TitleComponent } = require("echarts/components");
-const { SVGRenderer } = require("echarts/renderers");
+import { init, setPlatformAPI, use } from "echarts/core";
+import { BarChart, CandlestickChart, LineChart, PieChart, RadarChart, ScatterChart } from "echarts/charts";
+import { GraphicComponent, GridComponent, LegendComponent, RadarComponent, TitleComponent } from "echarts/components";
+import { SVGRenderer } from "echarts/renderers";
 
 use([
     BarChart, CandlestickChart, LineChart, PieChart, RadarChart, ScatterChart,
@@ -29,7 +29,7 @@ function xml({ tag, attrs, children, text }) {
     return "<" + tag + attributes + ">" + body + "</" + tag + ">";
 }
 
-exports.render = (option, size) => {
+export function render(option, size) {
     const chart = init(null, null, { renderer: "svg", ssr: true, width: size.w, height: size.h });
     try {
         chart.setOption({ ...option, animation: false });
@@ -39,4 +39,4 @@ exports.render = (option, size) => {
     } finally {
         chart.dispose();
     }
-};
+}

@@ -70,8 +70,8 @@ async function emit(name, contents) {
             continue;
         }
         if(group==="slideCharts"){
-            await emit(group,"globalThis.siteRenderSlideChart=require("+
-                JSON.stringify(path.join(__dirname,"slide-charts.cjs"))+").render;");
+            await emit(group,"import {render} from "+JSON.stringify(path.join(__dirname,"slide-charts.mjs"))+
+                ";globalThis.siteRenderSlideChart=render;");
             continue;
         }
         if(group==="slides"){

@@ -1142,7 +1142,12 @@ public final class NativeMain extends Activity {
         intent.setClipData(clips);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
-            startActivity(sharing ? Intent.createChooser(intent, null) : intent);
+            if (sharing) {
+                Intent chooser=Intent.createChooser(intent,t("Share converted files","Dönüştürülen dosyaları paylaş"));
+                chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                    new android.content.ComponentName[]{new android.content.ComponentName(this,NativeMain.class)});
+                startActivity(chooser);
+            } else startActivity(intent);
         } catch (RuntimeException failure) {
             status.setText(t("No compatible app was available.", "Uygun uygulama bulunamadı."));
         }

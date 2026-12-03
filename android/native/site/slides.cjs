@@ -11,11 +11,13 @@ function dimension(node,key){
 }
 function textRow(node,width){
     const runs=[],metric=new OffscreenCanvas(1,1).getContext("2d");
+    const metricSize=16;
+    metric.font=metricSize+"px ConvertSans";
     function visit(n,s){
         if(n.nodeType===3){
             for(const token of (n.textContent||"").match(/\s+|[\u3000-\u9fff]|[^\s\u3000-\u9fff]+/g)||[]){
-                metric.font=s.size+"px sans-serif";
-                const w=metric.measureText(token).width||token.length*s.size*0.56;
+                const advance=/^[\u3000-\u9fff]$/.test(token)?metricSize:metric.measureText(token).width;
+                const w=(advance||token.length*metricSize*.56)*s.size/metricSize;
                 runs.push({token,w,style:s});
             }
             return;
@@ -23,23 +25,24 @@ function textRow(node,width){
         if(!n.style)return;
         const z=n.style;
         const next={size:length(z.fontSize,s.size,s.size),color:z.color||s.color,bold:z.fontWeight||s.bold,
-            italic:z.fontStyle||s.italic,family:(z.fontFamily||s.family).split(",")[0].replace(/["']/g,"")};
+            italic:z.fontStyle||s.italic};
         if(n.localName==="br"){runs.push({newline:true});return;}
         for(const child of n.childNodes)visit(child,next);
     }
-    const base={size:length(node.style.fontSize,width,16),color:"#111",bold:"normal",italic:"normal",family:"sans-serif"};
+    const base={size:length(node.style.fontSize,width,16),color:"#111",bold:"normal",italic:"normal"};
     visit(node,base);
     const lines=[[]],sizes=[0];let i=0;
     for(const f of runs){
         if(f.newline||sizes[i] && sizes[i]+f.w>width && f.token.trim()){i++;lines.push([]);sizes.push(0);}
         if(!f.newline){lines[i].push(f);sizes[i]+=f.w;}
     }
-    const h=length(node.style.lineHeight,base.size,base.size*1.15);
+    const lineHeight=node.style.lineHeight;
+    const h=lineHeight&&/^\d*\.?\d+$/.test(lineHeight)?Number(lineHeight)*base.size:length(lineHeight,base.size,base.size*1.15);
     const content=lines.map((line,index)=>{
         let x=node.style.textAlign==="center"?(width-sizes[index])/2:node.style.textAlign==="right"?width-sizes[index]:0;
         return line.map(f=>{
             const s=f.style,at=x;x+=f.w;
-            return '<text xml:space="preserve" x="'+at+'" y="'+(index*h+s.size*.85)+'" font-family="'+esc(s.family)+'" font-size="'+s.size+'" font-weight="'+esc(s.bold)+'" font-style="'+esc(s.italic)+'" fill="'+esc(s.color)+'">'+esc(f.token)+'</text>';
+            return '<text xml:space="preserve" x="'+at+'" y="'+(index*h+s.size*.85)+'" font-family="sans-serif" font-size="'+s.size+'" font-weight="'+esc(s.bold)+'" font-style="'+esc(s.italic)+'" fill="'+esc(s.color)+'">'+esc(f.token)+'</text>';
         }).join("");
     }).join("");
     return {content,height:h*lines.length};
@@ -54,7 +57,12 @@ function contentOf(node,pw,ph){
         return textRow(node,w);
     let content="";
     const bg=st.backgroundColor||st.background||"";
-    if(bg&&bg!=="transparent"&&!bg.startsWith("url("))content+='<rect width="'+w+'" height="'+h+'" fill="'+esc(bg)+'"/>';
+    if(bg&&bg!=="transparent"&&!bg.startsWith("url(")){
+        const rgba=bg.match(/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/);
+        const fill=rgba?'rgb('+rgba.slice(1,4).join(",")+')':esc(bg);
+        const opacity=rgba?' fill-opacity="'+rgba[4]+'"':"";
+        content+='<rect width="'+w+'" height="'+h+'" fill="'+fill+'"'+opacity+'/>';
+    }
     const children=Array.from(node.children||[]).map(n=>({n,r:contentOf(n,w,h)}));
     const flow=children.filter(({n})=>n.style && n.style.position!=="absolute" && n.localName!=="svg");
     const flowHeight=flow.reduce((v,{r})=>v+r.height,0);

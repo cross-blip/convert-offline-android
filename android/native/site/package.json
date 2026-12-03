@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "echarts": "6.1.0",
     "esbuild": "0.25.12",
     "fflate": "0.8.2",
     "pureimage": "0.4.18",

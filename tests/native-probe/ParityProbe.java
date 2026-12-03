@@ -287,6 +287,20 @@ public final class ParityProbe extends Instrumentation {
             Files.copy(saved.toPath(),new File(output,item[4]).toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             checks.append("PASS ").append(item[0]).append(" -> ").append(item[4]).append(" with ").append(item[3]).append('\n');
         }
+        if (context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionCode>=9) {
+            StringBuilder html=new StringBuilder("<html><body><div style=\"display:grid;grid-template-columns:repeat(2,minmax(0,1fr))\">"
+                +"<div style=\"display:flex;gap:8px\"><span style=\"flex:1\">One</span><span style=\"flex:1\">Two</span></div>"
+                +"<p>Right column</p></div>");
+            for(int i=0;i<100;i++) html.append("<p>Paragraph ").append(i).append("</p>");
+            html.append("<p>zzEndMark</p></body></html>");
+            File longHtml=fixture("layout-long.html",html.toString().getBytes(StandardCharsets.UTF_8));
+            File merged=single(longHtml,longHtml.getName(),"site:html","SITE_HTMLTOSVG_SVG");
+            String svg=new String(Files.readAllBytes(merged.toPath()),StandardCharsets.UTF_8);
+            if (!svg.contains("translate(0 720.0)") || !svg.contains("zzEndMark") || svg.contains("data:image/svg+xml;base64,"))
+                throw new AssertionError("Multi-page SVG must retain the later pages as vectors");
+            Files.copy(merged.toPath(),new File(output,"layout-long.svg").toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            checks.append("PASS multi-page HTML to SVG preserves the final paragraph\n");
+        }
     }
 
     private List<?> automatic(Method method,Object listener,File input,String name,String mime,List<?> path)throws Exception{

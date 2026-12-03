@@ -2,17 +2,21 @@ package org.offlineconvert.android;
 
 import android.content.Context;
 import android.net.Uri;
-import android.util.Base64;
+import android.util.Xml;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.regex.*;
 import org.json.*;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
 import android.graphics.*;
 import android.graphics.pdf.PdfDocument;
 
 final class SiteDocuments {
+    private static final Pattern SVG_REFERENCE=Pattern.compile("url\\(\\s*(['\"]?)#([^'\")\\s]+)\\1\\s*\\)");
+
     private SiteDocuments(){}
     private static List<NativePipeline.Result> one(File out,String name)throws IOException{
         if(!out.isFile())throw new IOException("Document engine produced no file");
@@ -43,10 +47,55 @@ final class SiteDocuments {
             writer.write("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\""+width+"\" height=\""+height+"\" viewBox=\"0 0 "+width+" "+height+"\">");
             for(int i=0;i<files.length;i++){
                 double[] b=bounds.get(i);
-                writer.write("<image y=\""+b[2]+"\" width=\""+b[0]+"\" height=\""+b[1]+"\" xlink:href=\"data:image/svg+xml;base64,");
-                writer.write(Base64.encodeToString(Files.readAllBytes(files[i].toPath()),Base64.NO_WRAP));writer.write("\"/>");
+                appendSvgPage(writer, files[i], b, "page-"+i+"-");
             }
             writer.write("</svg>");
+        }
+    }
+    private static String svgReference(String value, String prefix) {
+        Matcher reference=SVG_REFERENCE.matcher(value);
+        StringBuffer rewritten=new StringBuffer();
+        while(reference.find()) reference.appendReplacement(rewritten,Matcher.quoteReplacement("url(#"+prefix+reference.group(2)+")"));
+        return reference.appendTail(rewritten).toString();
+    }
+    private static String xml(String text) {
+        return text.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;");
+    }
+    private static void appendSvgPage(Writer out, File file, double[] bounds, String prefix) throws IOException {
+        try (Reader in=Files.newBufferedReader(file.toPath(),StandardCharsets.UTF_8)) {
+            out.write("<g transform=\"translate(0 "+bounds[2]+")\">");
+            XmlPullParser reader=Xml.newPullParser();
+            reader.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES,false);
+            reader.setInput(in);
+            boolean inStyle=false;
+            for (int event=reader.next();event!=XmlPullParser.END_DOCUMENT;event=reader.next()) {
+                if (event==XmlPullParser.START_TAG) {
+                    boolean root=reader.getDepth()==1;
+                    if (reader.getName().equals("style")) inStyle=true;
+                    out.write("<"+reader.getName());
+                    for (int i=0;i<reader.getAttributeCount();i++) {
+                        String attr=reader.getAttributeName(i);
+                        if (root && Arrays.asList("x","y","width","height").contains(attr)) continue;
+                        String value=reader.getAttributeValue(i);
+                        if (attr.equals("id")) value=prefix+value;
+                        else if ((attr.equals("href")||attr.equals("xlink:href")) && value.startsWith("#")) value="#"+prefix+value.substring(1);
+                        else if (value.contains("url(")) value=svgReference(value,prefix);
+                        out.write(" "+attr+"=\""+xml(value)+"\"");
+                    }
+                    if (root) out.write(" width=\""+bounds[0]+"\" height=\""+bounds[1]+"\"");
+                    out.write(">");
+                } else if (event==XmlPullParser.END_TAG) {
+                    out.write("</"+reader.getName()+">");
+                    if (reader.getName().equals("style")) inStyle=false;
+                }
+                else if (event==XmlPullParser.TEXT) {
+                    String text=reader.getText();
+                    out.write(xml(inStyle&&text.contains("url(")?svgReference(text,prefix):text));
+                }
+            }
+            out.write("</g>");
+        } catch (XmlPullParserException e) {
+            throw new IOException("Invalid SVG page",e);
         }
     }
     private static void slides(Context c,NativeConverter cv,File dir,File out,JSONObject opts)throws IOException,InterruptedException{

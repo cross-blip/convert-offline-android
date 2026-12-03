@@ -109,7 +109,10 @@ int execute(const std::string &group) {
     bind(rt,"siteFail",1,[&](auto &r,auto a){
         failed=true;auto message=a[0].asString(r).utf8(r);std::fprintf(stderr,"%.2400s\n",message.c_str());return jsi::Value::undefined();
     });
-    if(!_sh_initialize_units(runtime.get(),2,sh_export_site_platform,creator))return 1;
+    const bool initialized=group=="slides"
+        ? _sh_initialize_units(runtime.get(),3,sh_export_site_platform,sh_export_site_slideCharts,creator)
+        : _sh_initialize_units(runtime.get(),2,sh_export_site_platform,creator);
+    if(!initialized)return 1;
     auto next=rt.global().getPropertyAsFunction(rt,"siteNextTask");
     for(size_t ticks=0;!done&&!failed&&ticks<1000000;ticks++){
         rt.drainMicrotasks();

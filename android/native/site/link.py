@@ -13,6 +13,7 @@ parser.add_argument("work",type=Path)
 parser.add_argument("ndk",type=Path)
 parser.add_argument("abi",choices=["arm64-v8a","x86_64"])
 parser.add_argument("destination",type=Path)
+parser.add_argument("--jobs",type=int,default=2)
 args=parser.parse_args()
 work=args.work.resolve()
 src=Path(__file__).resolve().parent
@@ -40,7 +41,7 @@ def compile(unit):
     source=work/"gen"/(unit+".c"); out=obj/(unit+".o")
     if not out.exists() or source.stat().st_mtime>out.stat().st_mtime:
         subprocess.run([compiler/(target+"-clang"),*common,"-w","-O0","-c",source,"-o",out],check=True)
-with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
     list(pool.map(compile,names))
 for unit in ["runner","raster"]:
     subprocess.run([compiler/(target+"-clang++"),*common,"-std=c++17","-O1","-c",src/(unit+".cpp"),"-o",obj/(unit+".o")],check=True)

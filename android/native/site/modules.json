@@ -93,6 +93,7 @@
     "textEncoding"
   ],
   "slides": [],
+  "slideCharts": [],
   "html": [],
   "geometry": [
     "threejs"

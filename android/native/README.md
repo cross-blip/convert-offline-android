@@ -1,4 +1,4 @@
-# Convert Offline Native 0.8
+# Convert Offline Native 0.9
 
 Android 9 ve üzeri için çevrimdışı dosya dönüştürücü. Dosya seçimi, dönüşüm adımları, ayarlar, kaydetme ve paylaşma ekranları Android bileşenleriyle çalışır. Motorlar APK içindedir. Android internet izni gerekmez. Paket kimliği `org.offlineconvert.android.nativeapp` olduğu için Convert Offline 1.2.3 ile birlikte kurulabilir.
 
@@ -9,6 +9,8 @@ Android 9 ve üzeri için çevrimdışı dosya dönüştürücü. Dosya seçimi,
 3. **Dönüştür** ile kaydetme konumunu seç. Birden çok çıktı için klasör veya ZIP seçebilirsin.
 
 Her dosyanın **Diğer seçenekler** düğmesinden giriş biçimini, çıktı ayarlarını ve dönüşüm adımlarını düzenleyebilirsin. **Toplu işlem ve arşiv** bölümünde seçili dosyaları birlikte dönüştürebilir veya orijinalleri tek arşivde toplayabilirsin. Panodan ekleme ve motor seçimi uygulamanın üst menüsündedir.
+
+PowerPoint grafiklerinde yığılmış seriler ve değer etiketleri yerel SVG çizicisiyle işlenir. HTML dönüşümünde temel iç içe Grid ve Flex düzenleri desteklenir. Birden çok sayfaya yayılan içerik, tek SVG içinde vektör olarak saklanır.
 
 ## Motorlar
 
@@ -45,7 +47,7 @@ export BT="$ANDROID_HOME/build-tools/35.0.0"
 export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 export GO120=/opt/go1.20.14/bin/go
 bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/native/engine arm64-v8a
-INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/native/apk build/native/Convert-Offline-Native-0.8-arm64-v8a.apk build/native/engine
+INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/native/apk build/native/Convert-Offline-Native-0.9-arm64-v8a.apk build/native/engine
 ```
 
 Kütüphane kaynakları, sabit sürümler ve SHA-256 doğrulamaları `android/native` altındaki betiklerde ve kilit dosyalarındadır. Tam motor arşivlerini pakete eklemek için `INCLUDE_ENGINE_SOURCES=1` kullan. Telefon için dağıtılan APK, uygulama kaynaklarını ve üçüncü taraf bildirimlerini de içerir.

@@ -32,7 +32,7 @@ const plugin = {
             const chartEnd=original.indexOf("function eW(e,t,n,r){",chartStart);
             const stop=original.indexOf("async function t$(");
             if(chartStart<0||chartEnd<=chartStart||stop<=chartEnd)throw Error("Unexpected pinned PPTX renderer");
-            return {contents:original.slice(0,chartStart)+"globalThis.queueSlideChart(a,s,e4,e.size);return r}"+original.slice(chartEnd,stop)+"export{AA as build,gO as unzip,NG as render};",resolveDir:assetRoot};
+            return {contents:original.slice(0,chartStart)+"globalThis.queueSlideChart(a,s,e.size);return r}"+original.slice(chartEnd,stop)+"export{AA as build,gO as unzip,NG as render};",resolveDir:assetRoot};
         });
         build.onResolve({filter:/^fs$|^path$|^stream$|^buffer$|^util$|^os$|^http$|^https$|^url$|^zlib$|^crypto$/}, args => {
             if (args.path === "fs") return {path:path.join(__dirname,"font-files.cjs")};
@@ -69,11 +69,16 @@ async function emit(name, contents) {
                 JSON.stringify(path.join(__dirname,"html-layout.cjs"))+").run(Parser);");
             continue;
         }
+        if(group==="slideCharts"){
+            await emit(group,"globalThis.siteRenderSlideChart=require("+
+                JSON.stringify(path.join(__dirname,"slide-charts.cjs"))+").render;");
+            continue;
+        }
         if(group==="slides"){
             const ppt=imports.find(file=>file.startsWith("pptxRenderer-"));
             const epub=imports.find(file=>file.startsWith("epub-"));
             const dom=fs.readFileSync(path.join(assetRoot,epub),"utf8").match(/from["'](\.\/dom-[\w-]+\.js)["']/)[1];
-            await emit(group,"import {t as Parser} from "+JSON.stringify(dom)+";import {unzip,build,render} from "+JSON.stringify("./"+ppt)+";globalThis.siteSlidePages(Parser,unzip,build,render);");
+            await emit(group,"import {t as Parser} from "+JSON.stringify(dom)+";import {unzip,build,render} from "+JSON.stringify("./"+ppt)+";globalThis.siteSlidePages(Parser,unzip,build,render,globalThis.siteRenderSlideChart);");
             continue;
         }
         const named=[];

@@ -2,6 +2,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"
 const rgbaColor=String.raw`rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)`;
 const rgbaValue=new RegExp("^"+rgbaColor+"$");
 const rgbaFill=new RegExp('\\sfill="'+rgbaColor+'"',"g");
+const chartSvg=Symbol("chartSvg");
 function svgFill(r,g,b,alpha){
     return 'fill="rgb('+[r,g,b].join(",")+')" fill-opacity="'+alpha+'"';
 }
@@ -59,6 +60,7 @@ function contentOf(node,pw,ph){
     if(tag==="svg")return {content:node.outerHTML.replace(rgbaFill,(_,r,g,b,a)=>" "+svgFill(r,g,b,a)),height:h};
     if(tag==="img")return {content:'<image width="'+w+'" height="'+h+'" xlink:href="'+esc(node.getAttribute("src")||"")+'"/>',height:h};
     if(st.visibility==="hidden"||st.display==="none")return {content:"",height:0};
+    if(node[chartSvg])return {content:node[chartSvg],height:h};
     if(tag==="span"||Array.from(node.childNodes).some(e=>e.nodeType===3&&e.textContent.trim()||e.nodeType===1&&e.localName==="span"))
         return textRow(node,w);
     let content="";
@@ -86,51 +88,7 @@ function contentOf(node,pw,ph){
     }
     return {content,height:st.height?h:flowHeight};
 }
-// ECharts can require a window-bound drawing surface for individual series.
-function chartVector(option,width,height){
-    const series=Array.isArray(option.series)?option.series:[option.series].filter(Boolean);
-    const colors=option.color||["#5470c6","#91cc75","#fac858","#ee6666","#73c0de","#3ba272"];
-    const left=width*.1,top=height*.1,w=width*.84,h=height*.78;
-    const value=v=>{const x=v&&typeof v==="object"&&!Array.isArray(v)?v.value:v;return Number(Array.isArray(x)?x[x.length-1]:x)||0;};
-    const numbers=series.flatMap(s=>(s.data||[]).map(value));
-    const min=Math.min(0,...numbers),max=Math.max(1,...numbers),sy=v=>top+h*(max-v)/(max-min);
-    let shapes="";
-    for(let j=0;j<series.length;j++){
-        const s=series[j],data=s.data||[],color=Array.isArray(colors)?colors[j%colors.length]:"#5470c6";
-        if(s.type==="pie"){
-            const total=data.reduce((sum,v)=>sum+Math.abs(value(v)),0),cx=width/2,cy=height/2,rad=Math.min(w,h)*.43;
-            let a=-Math.PI/2;
-            data.forEach((entry,i)=>{
-                const b=a+2*Math.PI*Math.abs(value(entry))/(total||1);const fill=Array.isArray(colors)?colors[i%colors.length]:color;
-                if(b-a>=2*Math.PI-1e-6)shapes+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="'+esc(fill)+'"/>';
-                else shapes+='<path d="M '+cx+' '+cy+' L '+(cx+rad*Math.cos(a))+' '+(cy+rad*Math.sin(a))+' A '+rad+' '+rad+' 0 '+(b-a>Math.PI?1:0)+' 1 '+(cx+rad*Math.cos(b))+' '+(cy+rad*Math.sin(b))+' Z" fill="'+esc(fill)+'"/>';
-                a=b;
-            });continue;
-        }
-        if(s.type==="radar"){
-            const radar=Array.isArray(option.radar)?option.radar[0]:option.radar,ind=radar&&radar.indicator||[];
-            const cx=width/2,cy=height/2,r=Math.min(w,h)*.45;
-            for(const row of data){
-                const values=row.value||row,pts=values.map((v,i)=>{
-                    const a=-Math.PI/2+2*Math.PI*i/values.length,f=r*Number(v)/(ind[i]&&ind[i].max||Math.max(1,...values));
-                    const x=cx+Math.cos(a),y=cy+Math.sin(a);
-                    shapes+='<path d="M '+cx+' '+cy+' l '+Math.cos(a)*r+' '+Math.sin(a)*r+'" stroke="#bac1c8"/>';
-                    return (cx+(x-cx)*f)+","+(cy+(y-cy)*f);
-                });
-                shapes+='<polygon points="'+pts.join(" ")+'" fill="'+esc(color)+'" fill-opacity=".2" stroke="'+esc(color)+'"/>';
-            }continue;
-        }
-        const count=data.length||1,dx=w/count;
-        const pts=data.map((v,i)=>[left+dx*(i+.5),sy(value(v))]);
-        if(s.type==="line")shapes+='<polyline points="'+pts.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="'+esc(color)+'" stroke-width="2"/>';
-        else if(s.type==="scatter")for(const [x,y] of pts)shapes+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="'+esc(color)+'"/>';
-        else for(let i=0;i<count && i<data.length;i++){
-            const v=value(data[i]);shapes+='<rect x="'+(left+dx*i+dx*(j+.1)/(series.length||1))+'" y="'+Math.min(sy(0),sy(v))+'" width="'+(.8*dx/(series.length||1))+'" height="'+Math.abs(sy(v)-sy(0))+'" fill="'+esc(color)+'"/>';
-        }
-    }
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'">'+shapes+'</svg>';
-}
-function environment(Parser){
+function environment(Parser, renderChart){
     globalThis.DOMParser=class extends Parser{
         parseFromString(input,type){
             const doc=super.parseFromString(input,type);
@@ -155,21 +113,15 @@ function environment(Parser){
     };
     URL.createObjectURL=blob=>"data:"+(blob.type||"application/octet-stream")+";base64,"+blob.data.toBase64();
     URL.revokeObjectURL=()=>{};
-    globalThis.queueSlideChart=(el,option,init,size)=>{
+    globalThis.queueSlideChart=(element,option,size)=>{
         globalThis.slideCharts.push(()=>{
-        let graph;
-        try{
-            graph=init(null,null,{renderer:"svg",ssr:true,width:size.w,height:size.h});
-            option.animation=false;graph.setOption(option);
-            el.innerHTML=graph.renderToSVGString({useViewBox:true});
-        }catch(e){el.innerHTML=chartVector(option,size.w,size.h);}
-        finally{if(graph)graph.dispose();}
+            element[chartSvg]=renderChart(option,size);
         });
     };
 }
-exports.pages=async (Parser,unzip,build,render)=>{
+exports.pages=async (Parser,unzip,build,render,renderChart)=>{
     try{
-        environment(Parser);
+        environment(Parser,renderChart);
         globalThis.sitePhase="reading the presentation";
         const archive=await unzip(siteRead(0)),book=build(archive),files=[];
         if(!book.slides.length)throw Error("Presentation has no slides");

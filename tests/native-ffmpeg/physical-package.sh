@@ -3,7 +3,7 @@ set -euo pipefail
 ndk=${1:?NDK root}
 work="$RUNNER_TEMP/hevc-physical"
 artifact="$RUNNER_TEMP/arm64-test-artifact"
-id=org.offlineconvert.android.hevctest
+id=org.offlineconvert.android.hevctestdiag
 mkdir -p "$artifact"
 mkdir -p "$work"
 bash scripts/prepare-engine.sh
@@ -14,7 +14,7 @@ openssl rand -hex 24 > "$STOREPASS_FILE"
 keytool -genkeypair -alias test -keyalg RSA -keystore "$KEYSTORE" -storetype PKCS12 -storepass:file "$STOREPASS_FILE" -keypass:file "$STOREPASS_FILE" -dname "CN=Convert Offline HEVC Physical Test" -validity 14
 bash android/build.sh "$work/control-build" "$work/control.apk"
 for source in native-pcm native-hevc; do
-  sed 's/Java_org_offlineconvert_android_/Java_org_offlineconvert_android_hevctest_/'     "tests/native-ffmpeg/$source.c" > "$work/$source.c"
+  sed 's/Java_org_offlineconvert_android_/Java_org_offlineconvert_android_hevctestdiag_/'     "tests/native-ffmpeg/$source.c" > "$work/$source.c"
 done
 toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 for target in x86_64 arm64-v8a; do
@@ -43,7 +43,7 @@ for target in x86_64 arm64-v8a; do
     cp "$work/x86_64/android/web/bridge.js" "$package/android/web/bridge.js"
   fi
   sed -i "s/org\.offlineconvert\.android/$id/g" "$package/android/AndroidManifest.xml" "$package/android/java/"*.java
-  sed -i 's/android:label="Convert Offline"/android:label="Convert Offline HEVC Test"/' "$package/android/AndroidManifest.xml"
+  sed -i 's/android:label="Convert Offline"/android:label="Convert Offline HEVC Test R2"/' "$package/android/AndroidManifest.xml"
   bash "$package/android/build.sh" "$package/build" "$work/$target.apk"
   unzip -p "$work/$target.apk" "lib/$target/libconvert_pcm.so" > "$package/packaged.so"
   cmp "$package/libconvert_pcm.so" "$package/packaged.so"
@@ -56,14 +56,14 @@ for target in x86_64 arm64-v8a; do
 done
 stat -c '%n: %s bytes' "$work/control.apk" "$work/x86_64.apk" "$work/arm64-v8a.apk"
 
-cp "$work/arm64-v8a.apk" "$artifact/Convert-Offline-HEVC-Test-arm64.apk"
-"$BT/aapt2" dump badging "$artifact/Convert-Offline-HEVC-Test-arm64.apk" > "$artifact/PACKAGE.txt"
+cp "$work/arm64-v8a.apk" "$artifact/Convert-Offline-HEVC-Test-R2-arm64.apk"
+"$BT/aapt2" dump badging "$artifact/Convert-Offline-HEVC-Test-R2-arm64.apk" > "$artifact/PACKAGE.txt"
 grep -F "package: name='$id'" "$artifact/PACKAGE.txt"
-grep -F "application-label:'Convert Offline HEVC Test'" "$artifact/PACKAGE.txt"
-"$BT/aapt2" dump permissions "$artifact/Convert-Offline-HEVC-Test-arm64.apk" >> "$artifact/PACKAGE.txt"
+grep -F "application-label:'Convert Offline HEVC Test R2'" "$artifact/PACKAGE.txt"
+"$BT/aapt2" dump permissions "$artifact/Convert-Offline-HEVC-Test-R2-arm64.apk" >> "$artifact/PACKAGE.txt"
 grep -F "$id.permission.HANDOFF" "$artifact/PACKAGE.txt"
 ! grep -F "org.offlineconvert.android.permission.HANDOFF" "$artifact/PACKAGE.txt"
-"$BT/apksigner" verify --verbose --print-certs "$artifact/Convert-Offline-HEVC-Test-arm64.apk" | tee "$artifact/SIGNATURE.txt"
+"$BT/apksigner" verify --verbose --print-certs "$artifact/Convert-Offline-HEVC-Test-R2-arm64.apk" | tee "$artifact/SIGNATURE.txt"
 python3 - "$artifact" <<'FIXTURES'
 import sys
 from pathlib import Path

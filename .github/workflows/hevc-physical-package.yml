@@ -1,7 +1,7 @@
-name: Bounded Android HEVC variable-input proof
+name: Diagnose native HEVC in the isolated test APK
 on:
   push:
-    branches: [ci/arm64-physical-test-package]
+    branches: [ci/arm64-hevc-native-diagnostic]
 permissions:
   contents: read
 jobs:
@@ -32,13 +32,7 @@ jobs:
           bash tests/native-ffmpeg/build.sh "$ndk" "$RUNNER_TEMP/native-arm64-v8a" aarch64-linux-android
       - name: Build and verify the separate test application packages and fixtures
         run: bash tests/native-ffmpeg/physical-package.sh "$ANDROID_HOME/ndk/28.2.13676358"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Convert-Offline-HEVC-arm64-physical-test
-          path: ${{ runner.temp }}/arm64-test-artifact/
-          if-no-files-found: error
-          retention-days: 7
-      - name: Check that the original and the test APK install and that the test app launches
+      - name: Verify side-by-side install, offline native conversion and invalid-input rejection
         timeout-minutes: 19
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
@@ -88,7 +82,17 @@ jobs:
           adb install --no-incremental "$work/control.apk"
           adb install --no-incremental "$work/x86_64.apk"
           adb shell pm path org.offlineconvert.android
-          adb shell pm path org.offlineconvert.android.hevctest
-          adb shell am start -W -n org.offlineconvert.android.hevctest/.Start
+          adb shell pm path org.offlineconvert.android.hevctestdiag
+          adb shell am start -W -n org.offlineconvert.android.hevctestdiag/.Start
           sleep 4
-          adb shell dumpsys activity activities | grep 'ResumedActivity.*org.offlineconvert.android.hevctest'
+          adb shell dumpsys activity activities | grep 'ResumedActivity.*org.offlineconvert.android.hevctestdiag'
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          export KEYSTORE="$work/key.p12" STOREPASS_FILE="$work/password"
+          bash tests/ffmpeg-worker/picker/install.sh
+          HEVC_TEST_PACKAGE=org.offlineconvert.android.hevctestdiag python3 tests/native-ffmpeg/hevc-ui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Convert-Offline-HEVC-R2-arm64-physical-test
+          path: ${{ runner.temp }}/arm64-test-artifact/
+          if-no-files-found: error
+          retention-days: 7

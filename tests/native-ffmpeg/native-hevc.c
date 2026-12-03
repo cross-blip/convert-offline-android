@@ -97,3 +97,11 @@ JNIEXPORT jint JNICALL Java_org_offlineconvert_android_NativeHevc_encodeHevc(
     (*env)->ReleaseStringUTFChars(env, input_name, input);
     return status;
 }
+
+JNIEXPORT jboolean JNICALL Java_org_offlineconvert_android_NativeHevc_hasEncoder(
+        JNIEnv *env, jclass type)
+{
+    (void)env;
+    (void)type;
+    return avcodec_find_encoder_by_name("libx265") ? JNI_TRUE : JNI_FALSE;
+}

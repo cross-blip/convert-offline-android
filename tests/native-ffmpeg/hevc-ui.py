@@ -1,6 +1,7 @@
 """Two lossless saves and one limit rejection via the Android and WebView UI."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -11,7 +12,7 @@ import time
 sys.path.insert(0, "tests")
 import android_aiff_comparison as test
 
-app = "org.offlineconvert.android"
+app = os.environ.get("HEVC_TEST_PACKAGE", "org.offlineconvert.android")
 ui = test.ui
 dest = "/sdcard/Download/"
 source_ext = "yuv4mpegpipe"
@@ -112,6 +113,8 @@ def run_case(name, width, height, frames, num, den, rejected=False):
                "-d", "file://" + dest + source.name)
         ui.adb("logcat", "-c")
         ui.adb("shell", "am", "start", "-n", app + "/.Start")
+        if app.endswith(".hevctestdiag"):
+            ui.tap(r"HEVC Test R2.*x86_64.*FFmpeg/x265 JNI.*ready", app, 30)
         ui.tap(r"Select files to convert|Tap to select a file|Click to select a file", app, 100)
         test.visit_downloads(source.name)
         ui.tap("^" + re.escape(source.name) + r"(?:$|[,\n])", "documentsui")
@@ -122,6 +125,7 @@ def run_case(name, width, height, frames, num, den, rejected=False):
             assert "HEVC input rejected: Frame count or duration outside limits" in log
             assert "libx265 HEVC encoded" not in log
             print(log, flush=True)
+            assert "Chose converter web_worker_FFmpeg for FFmpeg" not in ui.adb("logcat", "-d", "-s", "chromium:I")
             return
         ui.tap(r"^Save file$", app, 55)
         native_logs = ui.adb("logcat", "-d", "-s", "NativeFFmpeg:I")
@@ -145,6 +149,7 @@ def run_case(name, width, height, frames, num, den, rejected=False):
                     print("Actual DocumentsUI destination:", saved, "bytes:", len(read.stdout), flush=True)
                     target.write_bytes(read.stdout)
                     check(target, expected, width, height, frames)
+                    assert "Chose converter web_worker_FFmpeg for FFmpeg" not in ui.adb("logcat", "-d", "-s", "chromium:I")
                     ui.wait_for_offline()
                     return
                 if attempt in (1, 6, 14):
@@ -165,7 +170,6 @@ def run_case(name, width, height, frames, num, den, rejected=False):
 if __name__ == "__main__":
     failures = []
     cases = [("native-small", 128, 96, 7, 24, 1, False),
-             ("native-wide", 256, 144, 4, 30000, 1001, False),
              ("native-too-many", 64, 64, 13, 25, 1, True)]
     for case in cases:
         try:

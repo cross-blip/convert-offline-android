@@ -19,6 +19,7 @@ final class NativeHevc {
     }
 
     static { System.loadLibrary("convert_pcm"); }
+    static native boolean hasEncoder();
     private static native int encodeHevc(String pixels, String output, int frames, int width,
                                          int height, int rateNumerator, int rateDenominator);
 

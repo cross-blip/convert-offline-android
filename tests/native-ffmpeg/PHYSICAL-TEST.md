@@ -1,7 +1,7 @@
-# Convert Offline HEVC Test
+# Convert Offline HEVC Test R2
 
-1. Verify `sha256sum -c SHA256SUMS`. Install `Convert-Offline-HEVC-Test-arm64.apk` on an arm64 Android device. The launcher entry is **Convert Offline HEVC Test**, package `org.offlineconvert.android.hevctest`. It installs alongside Convert Offline.
-2. Copy the three Y4M files to Downloads. Enable airplane mode and disable Wi-Fi. Open each of the two valid videos in the test app, select raw HEVC and save through Android's file picker.
+1. Verify `sha256sum -c SHA256SUMS`. Install `Convert-Offline-HEVC-Test-R2-arm64.apk` on an arm64 Android device. The launcher entry is **Convert Offline HEVC Test R2**, package `org.offlineconvert.android.hevctestdiag`. It installs alongside Convert Offline and the previous HEVC test. Launch R2 and confirm the in-app marker says `HEVC Test R2 · arm64-v8a · FFmpeg/x265 JNI · ready`.
+2. Copy the three Y4M files to Downloads. Enable airplane mode and disable Wi-Fi. Open each of the two valid videos in the test app, keep default conversion settings, select `.hevc Raw HEVC video` and save through Android's file picker.
 3. Decode the two HEVC files with `ffmpeg -v error -i FILE.hevc -f rawvideo -pix_fmt yuv420p - | sha256sum`. Open the third fixture and confirm the app rejects it before producing any HEVC output.
 
 | Fixture | Expected result |

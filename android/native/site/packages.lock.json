@@ -97,8 +97,8 @@
       "sha256": "7b4643fe9d0ab42c0c3c8a1018640816bdb43d422f2268a5e4ea80675624f539"
     },
     "liblzma": {
-      "path": "pool/main/libl/liblzma/liblzma_5.8.4_aarch64.deb",
-      "sha256": "44e95e6e60dddb3705e60a344a4f009a1085a210797342b721eaff41b44033c0"
+      "path": "pool/main/libl/liblzma/liblzma_5.8.5_aarch64.deb",
+      "sha256": "941f2d822b81dd649ff921d14c024f7823ae55d9ddb085292634a9eb430b0de7"
     },
     "libmp3lame": {
       "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_aarch64.deb",
@@ -339,8 +339,8 @@
       "sha256": "9a71bef5c3ba9da2a90ec6dfa0fd99e1802cb03cc3ec37059340c6c7b7f441fd"
     },
     "liblzma": {
-      "path": "pool/main/libl/liblzma/liblzma_5.8.4_x86_64.deb",
-      "sha256": "100ea7503a0b9ecffa45e1f168d035651f2eb7aedbebe71dd21fc0da4a84ef16"
+      "path": "pool/main/libl/liblzma/liblzma_5.8.5_x86_64.deb",
+      "sha256": "20dc2c751cea414312fb1e06c9835e0c31f7ad7a57643745d78fe133878c49f7"
     },
     "libmp3lame": {
       "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_x86_64.deb",
@@ -581,8 +581,8 @@
       "sha256": "9de613abbcb09ec605510a927dda1d55508f5fcbc7e5ef7768700dea03be81d5"
     },
     "liblzma": {
-      "path": "pool/main/libl/liblzma/liblzma_5.8.4_arm.deb",
-      "sha256": "428f2a7b3b6e1ccaa69a87ef60e2748985516b48ee4b7e37c4183b84ae454871"
+      "path": "pool/main/libl/liblzma/liblzma_5.8.5_arm.deb",
+      "sha256": "7b9c58e6ce49408857323d0be7a58a5b44a5ccee47b710a4e4d1b6acf1799332"
     },
     "libmp3lame": {
       "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_arm.deb",

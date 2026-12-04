@@ -3,7 +3,13 @@ set -euo pipefail
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-35;google_apis;x86_64'
 "$sdk/sdkmanager" emulator platform-tools "$image"
+export ANDROID_USER_HOME="$RUNNER_TEMP/native-android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd -n native-release -k "$image"
+test -s "$ANDROID_AVD_HOME/native-release.ini"
+"$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx native-release
 sudo chmod a+rw /dev/kvm
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 adb="$ANDROID_HOME/platform-tools/adb"

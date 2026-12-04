@@ -1,4 +1,4 @@
-# Convert Offline Native 0.11
+# Convert Offline Native
 
 [Türkçe](README.tr.md) · [Installation and basic use](../../README.md)
 
@@ -24,7 +24,7 @@ export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 export GO120=/opt/go1.20.14/bin/go
 rustup target add armv7-linux-androideabi aarch64-linux-android x86_64-linux-android
 bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/native/engine armeabi-v7a arm64-v8a x86_64
-INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/native/apk build/native/Convert-Offline-Native-0.11.apk build/native/engine
+INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/native/apk build/native/Convert-Offline-Native.apk build/native/engine
 ```
 
 The build scripts and lock files pin the native dependencies. App sources and third-party notices are included in the release. Set `INCLUDE_ENGINE_SOURCES=1` to include the additional engine source archives.

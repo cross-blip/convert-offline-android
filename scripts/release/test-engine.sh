@@ -5,12 +5,23 @@ image='system-images;android-35;google_apis;x86_64'
 "$sdk/sdkmanager" emulator platform-tools "$image"
 echo no | "$sdk/avdmanager" create avd -n native-release -k "$image"
 sudo chmod a+rw /dev/kvm
-"$ANDROID_HOME/emulator/emulator" -avd native-release -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+adb="$ANDROID_HOME/platform-tools/adb"
+"$adb" start-server
+log="$RUNNER_TEMP/emulator.log"
+"$ANDROID_HOME/emulator/emulator" -avd native-release -no-window -no-audio -no-boot-anim -no-snapshot \
+    -gpu swiftshader -accel on > "$log" 2>&1 &
 emulator_pid=$!
 trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
-adb="$ANDROID_HOME/platform-tools/adb"
-timeout 180 "$adb" wait-for-device
-timeout 300 bash -c 'until [[ $("$1" shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 2; done' _ "$adb"
+if ! timeout 420 bash -c '
+    until [[ $("$1" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r") == 1 ]]; do
+        kill -0 "$2" 2>/dev/null || exit 1
+        sleep 2
+    done' _ "$adb" "$emulator_pid"; then
+    "$adb" devices -l
+    tail -120 "$log"
+    exit 1
+fi
 runtime="$RUNNER_TEMP/bionic"
 mkdir "$runtime"
 "$adb" pull /apex/com.android.runtime/bin/linker64 "$runtime/linker64"

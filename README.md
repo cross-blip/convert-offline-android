@@ -14,3 +14,5 @@ Choose one or more files, pick the output format, then tap **Convert** and choos
 The native app adapts the format handlers from **Convert to it!**, developed by **p2r3 (PortalRunner)** and contributors. Some visual details in HTML, slides and 3D scenes differ from the website. [Native engines, build and tests](android/native/README.md) · [Upstream project](https://github.com/p2r3/convert) · [License](LICENSE) · [Notices](NOTICE.md)
 
 Native changes on `main` and new deployed upstream engines trigger a tested, developer-signed release. The engine is checked daily at 01:23 UTC. The developer F-Droid repository checks GitHub every two hours and imports the same APK. [Release workflow](.github/workflows/native-release.yml)
+
+Native 0.12 and later use a new signing certificate. Once the new release is available, remove Native 0.11 or earlier and install again. Android removes app settings when the old app is uninstalled.

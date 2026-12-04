@@ -14,3 +14,5 @@ Dosyalarını seç, hedef biçimi belirle ve **Dönüştür** düğmesine dokun.
 Uygulama, **p2r3 (PortalRunner)** ve katkıcılarının geliştirdiği **Convert to it!** projesinin dosya dönüştürücülerini Android’e uyarlar. HTML, sunum ve üç boyutlu sahnelerin bazı görsel ayrıntıları siteden farklı olabilir. [Motorlar, derleme ve testler](android/native/README.tr.md) · [Orijinal proje](https://github.com/p2r3/convert) · [Lisans](LICENSE) · [Bileşen bildirimleri](NOTICE.md)
 
 Ana dala gelen yerel uygulama değişiklikleri ve Convert to it! motorunun yeni dağıtımları otomatik sürüm akışını başlatır. Motor Türkiye saatiyle her gün 04.23’te kontrol edilir. Özel F-Droid deposu iki saatte bir GitHub sürümlerini kontrol eder ve aynı imzalı APK’yı alır. [Yayın akışı](.github/workflows/native-release.yml)
+
+Native 0.12 ve sonraki sürümler yeni imza sertifikasını kullanır. Yeni sürüm yayımlandığında Native 0.11 veya daha eski sürümü kaldırıp yeniden kur. Android, kaldırma sırasında uygulama ayarlarını siler.

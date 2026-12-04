@@ -13,7 +13,7 @@ printf '%s' "$APK_KEYSTORE_PASSWORD" > "$work/password"
 unset APK_KEYSTORE_B64 APK_KEYSTORE_PASSWORD
 "$bt/apksigner" sign --ks "$work/key.p12" --ks-pass "file:$work/password" --v4-signing-enabled false --out "$apk" unsigned.apk
 signer=$("$bt/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-test "$signer" = 1c1a47fbafec54a0f4dfc1e5bf6f86abd9f14b88442d69809c764185d6ae3015
+test "$signer" = 0283ec2e8fa68d852e4590e4310cd6f412c7d61ddcaf015f968408c42e42c49f
 "$bt/aapt" dump badging "$apk" > "$work/badging"
 grep -Fq "package: name='org.offlineconvert.android.nativeapp' versionCode='$VERSION_CODE' versionName='0.$VERSION_CODE'" "$work/badging"
 for abi in armeabi-v7a arm64-v8a x86_64; do grep '^native-code:' "$work/badging" | grep -Fq "'$abi'"; done
@@ -30,7 +30,7 @@ fi
 # A concurrent source push must cause a retry on the newer main.
 git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
 if ! gh release view "$tag" >/dev/null 2>&1; then
-    gh release create "$tag" --verify-tag --draft --title "Convert Offline Native 0.$VERSION_CODE (Preview / Ön sürüm)" --notes "Android 9+ · ARMv7, ARM64, x86_64. Convert to it! revision: $(jq -r .revision android/native/engine.lock.json)."
+    gh release create "$tag" --verify-tag --draft --title "Convert Offline Native 0.$VERSION_CODE (Preview / Ön sürüm)" --notes "Native 0.11 and earlier must be uninstalled before installing this release or a later one because the APK signing certificate changed. Native 0.11 ve önceki sürümler, APK imzası değiştiği için bu veya daha yeni bir sürüm kurulmadan önce kaldırılmalıdır. Android 9+ · ARMv7, ARM64, x86_64. Convert to it! revision: $(jq -r .revision android/native/engine.lock.json)."
 fi
 test "$(gh release view "$tag" --json isDraft -q .isDraft)" = true
 gh release upload "$tag" "$apk" "$apk.sha256" --clobber

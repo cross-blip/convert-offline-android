@@ -33,7 +33,7 @@ def tap(*labels, timeout=50):
     while time.monotonic() < end:
         for n in nodes():
             a = n.attrib
-            if not any(a.get(k, "").strip().casefold() in labels for k in ("text", "content-desc")):
+            if not any(a.get(k, "").strip().casefold() in labels for k in ("text", "content-desc", "resource-id")):
                 continue
             if a.get("enabled") != "true":
                 continue
@@ -52,7 +52,9 @@ def wait_for(fn, meaning, seconds=180):
             print(meaning, flush=True)
             return
         time.sleep(2)
-    print(server_log.read_text()[-4000:])
+    print(server_log.read_text()[-4000:], flush=True)
+    print([n.attrib for n in nodes() if n.get("text") or n.get("content-desc")], flush=True)
+    print(call("logcat", "-d", "-t", "450")[-6000:], flush=True)
     raise RuntimeError(meaning)
 
 
@@ -63,8 +65,23 @@ def start(url):
 call("shell", "cmd", "appops", "set", CLIENT, "REQUEST_INSTALL_PACKAGES", "allow")
 start(f"fdroidrepos://10.0.2.2:8443/repo?fingerprint={fingerprint}")
 tap("add", "add repository", "save", "add repo")
-wait_for(lambda: "GET /repo/index-v2.json " in server_log.read_text()
-         or "GET /repo/index-v1.jar " in server_log.read_text(), "Droid-ify fetched the signed repo")
+def fetched():
+    log = server_log.read_text()
+    return any(f"GET /repo/{name} HTTP" in log for name in ("index-v2.json", "index-v1.jar"))
+
+
+wait_for(lambda: "HEAD /repo/index-v1.jar HTTP" in server_log.read_text(),
+         "Droid-ify accepted the repository address", 45)
+for _ in range(20):
+    if fetched():
+        break
+    time.sleep(1)
+else:
+    # Adding a repo while the initial sync is active may not schedule a second sync.
+    call("shell", "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p " + CLIENT)
+    tap("sync repositories", f"{CLIENT}:id/toolbar_sync", timeout=45)
+wait_for(fetched, "Droid-ify fetched the signed repo")
+time.sleep(3)
 start(f"market://details?id={PKG}")
 tap("install")
 expected = f"GET /repo/{PKG}_1303.apk "

@@ -4,6 +4,8 @@
 
 Convert files on Android 9 or later. The native app ships its converters in the APK, runs without a browser or WebView, and needs no Internet permission. The same download supports 32-bit ARM (ARMv7), 64-bit ARM (ARM64) and x86_64. Native is currently in preview.
 
+GitHub offers **ARM64** (`arm64-v8a`), **ARMv7** (`armeabi-v7a`), **x86_64**, and **Universal** (the APK without an architecture suffix). All have the same offline features. The developer F-Droid repository distributes the Universal APK.
+
 Choose one or more files, pick the output format, then tap **Convert** and choose where to save the result. You can also share files into the app from your file manager. For English or Turkish, open **More options → App language**. **System default** follows Android.
 
 | Edition | Installation and updates |

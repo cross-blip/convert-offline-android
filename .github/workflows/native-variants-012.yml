@@ -1,0 +1,62 @@
+name: Add architecture APKs to Native 0.12
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-variants-012.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-variants-012
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Fetch and verify the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download native-v0.12 --pattern Convert-Offline-Native-0.12.apk
+          echo 'b99aea98e570c1c33217bdd2c7670884da452e2937333087a4cb7390f5c9ecf4  Convert-Offline-Native-0.12.apk' | sha256sum -c -
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+      - name: Build, sign and compare all three APKs
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          test -n "$APK_KEYSTORE_B64" && test -n "$APK_KEYSTORE_PASSWORD"
+          printf '%s' "$APK_KEYSTORE_B64" | base64 --decode > "$work/key.p12"
+          printf '%s' "$APK_KEYSTORE_PASSWORD" > "$work/password"
+          unset APK_KEYSTORE_B64 APK_KEYSTORE_PASSWORD
+          bash scripts/release/make-variants.sh Convert-Offline-Native-0.12.apk variants "$work/key.p12" "$work/password"
+      - name: Add verified assets without replacing anything
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/native-v0.12")
+          test "$(jq -r .draft <<< "$assets")" = false
+          pending=()
+          for file in variants/*; do
+            name=$(basename "$file")
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            existing=$(jq -r --arg name "$name" '.assets[] | select(.name==$name) | .digest' <<< "$assets")
+            if [[ -n "$existing" ]]; then
+              test "$expected" = "$existing"
+            else
+              pending+=("$file")
+            fi
+          done
+          if (( ${#pending[@]} )); then gh release upload native-v0.12 "${pending[@]}"; fi

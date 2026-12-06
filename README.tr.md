@@ -4,6 +4,8 @@
 
 Android 9 ve üzerindeki cihazlarda dosyalarını çevrimdışı dönüştür. Yerel uygulama tüm motorları APK içinde taşır. Tarayıcı, WebView veya internet izni gerektirmez. Tek APK, 32 bit ARM (ARMv7), 64 bit ARM (ARM64) ve x86_64 cihazlara kurulabilir. Native bir ön sürümdür.
 
+GitHub’da **ARM64** (`arm64-v8a`), **ARMv7** (`armeabi-v7a`), **x86_64** ve **Universal** (adında mimari eki olmayan APK) seçenekleri var. Çevrimdışı özellikleri aynıdır. Özel F-Droid deposu Universal APK’yı sunar.
+
 Dosyalarını seç, hedef biçimi belirle ve **Dönüştür** düğmesine dokun. Kayıt konumunu Android dosya seçicisinden belirleyebilirsin. Dosya yöneticisinin **Paylaş** menüsünden de dosya gönderebilirsin. **Diğer seçenekler → Uygulama dili** menüsünde **Türkçe**, **English** veya **Sistem dili** seçenekleri bulunur.
 
 | Sürüm | Kurulum ve güncelleme |

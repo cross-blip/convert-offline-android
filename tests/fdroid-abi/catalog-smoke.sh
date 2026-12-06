@@ -6,6 +6,8 @@ export ADB="$ANDROID_HOME/platform-tools/adb"
 bt="$ANDROID_HOME/build-tools/35.0.0"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-32;google_apis;x86_64'
+# Provision Android SDK licenses before installing the emulator image.
+(yes || true) | "$sdk/sdkmanager" --licenses >/dev/null
 "$sdk/sdkmanager" emulator platform-tools "$image" 'build-tools;35.0.0'
 export ANDROID_USER_HOME="$root/android-home" ANDROID_EMULATOR_HOME="$root/android-home" ANDROID_AVD_HOME="$root/android-home/avd"
 mkdir -p "$ANDROID_AVD_HOME"

@@ -20,7 +20,7 @@ def call(*args, check=True):
 
 
 def nodes():
-    call("shell", "uiautomator dump /sdcard/abi-smoke.xml >/dev/null", check=False)
+    call("shell", "rm -f /sdcard/abi-smoke.xml; uiautomator dump /sdcard/abi-smoke.xml >/dev/null", check=False)
     out = call("shell", "cat /sdcard/abi-smoke.xml", check=False)
     try:
         return list(ET.fromstring(out).iter("node"))
@@ -86,11 +86,42 @@ start(f"market://details?id={PKG}")
 tap("install")
 expected = f"GET /repo/{PKG}_1303.apk "
 wait_for(lambda: expected in server_log.read_text(), "Droid-ify chose x86_64 on a clean device", 240)
-tap("install", "open", "done", timeout=120)
-wait_for(lambda: "versionCode=1303 " in call("shell", "dumpsys", "package", PKG), "x86_64 installed through Droid-ify")
+def package_state():
+    return call("shell", "dumpsys", "package", PKG)
+
+
+def finish_install(meaning):
+    # Never tap Droid-ify's action while its download is active. It then
+    # cancels the transfer. Confirm only in Android's own installer.
+    def installed_or_confirm():
+        if "versionCode=1303 " in package_state():
+            return True
+        for n in nodes():
+            if n.get("package") not in (
+                "com.google.android.packageinstaller", "com.android.packageinstaller"
+            ):
+                continue
+            if n.get("enabled") != "true" or n.get("text", "").casefold() not in ("install", "update"):
+                continue
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
+            call("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+            break
+        return False
+
+    wait_for(installed_or_confirm, meaning, 330)
+
+
+finish_install("x86_64 installed through Droid-ify")
 call("uninstall", PKG)
 call("install", str(root / "old-universal.apk"))
+old_state = package_state()
+assert "versionCode=12 " in old_state, old_state
+first_install = re.search(r"firstInstallTime=(.+)", old_state).group(1)
+marker = f"/data/data/{PKG}/abi-migration-marker"
+call("shell", f"echo migration-fixture > {marker}")
 start(f"market://details?id={PKG}")
 tap("update", "install")
-tap("update", "install", "open", "done", timeout=120)
-wait_for(lambda: "versionCode=1303 " in call("shell", "dumpsys", "package", PKG), "Universal code 12 upgraded in place")
+finish_install("Universal code 12 upgraded in place")
+assert f"firstInstallTime={first_install}" in package_state()
+assert call("shell", f"cat {marker}").strip() == "migration-fixture"
+print("Verified the original installation timestamp and retained app data.", flush=True)

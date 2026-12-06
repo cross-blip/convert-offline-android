@@ -54,9 +54,12 @@ def wait_for(fn, meaning, seconds=180):
         time.sleep(2)
     print(server_log.read_text()[-4000:], flush=True)
     print([n.attrib for n in nodes() if n.get("text") or n.get("content-desc")], flush=True)
-    log = call("logcat", "-d", "-t", "15000")
+    for line in call("shell", "dumpsys", "package", "installer").splitlines():
+        if re.search(r"session|offlineconvert|sealed|committed|permission", line, re.I):
+            print(line, flush=True)
+    log = call("logcat", "-d", "-t", "18000")
     for line in log.splitlines():
-        if any(key.casefold() in line.casefold() for key in ("PackageInstallerSession", "INSTALL_FAILED", "Droidify", "FileNotFoundException")) and "AccessibilityNodeInfoDumper" not in line:
+        if any(key.casefold() in line.casefold() for key in ("PackageInstallerSession", "INSTALL_FAILED", "Droidify", "FileNotFoundException", "Background activity", "START u0", "SessionInstallerReceiver")) and "AccessibilityNodeInfoDumper" not in line:
             print(line, flush=True)
     raise RuntimeError(meaning)
 
@@ -120,7 +123,10 @@ def finish_install(meaning):
 
 finish_install("x86_64 installed through Droid-ify")
 call("uninstall", PKG)
-call("install", str(root / "old-universal.apk"))
+# Both APKs use the same disposable key. Attribute the baseline to
+# Droid-ify, as on a device that originally installed from this repo.
+call("install", "-i", CLIENT, str(root / "old-universal.apk"))
+assert f"installerPackageName={CLIENT}" in package_state()
 old_state = package_state()
 assert "versionCode=12 " in old_state, old_state
 first_install = re.search(r"firstInstallTime=(.+)", old_state).group(1)

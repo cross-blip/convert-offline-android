@@ -118,7 +118,7 @@ def finish_install(meaning):
             break
         return False
 
-    wait_for(installed_or_confirm, meaning, 330)
+    wait_for(installed_or_confirm, meaning, 150)
 
 
 finish_install("x86_64 installed through Droid-ify")
@@ -141,7 +141,22 @@ start(f"market://details?id={PKG}")
 tap("update", "install")
 wait_for(lambda: expected in server_log.read_text()[update_log:],
          "Droid-ify chose x86_64 for the Universal upgrade", 90)
-finish_install("Universal code 12 upgraded in place")
-assert f"firstInstallTime={first_install}" in package_state()
-assert call("shell", f"cat {marker}").strip() == "migration-fixture"
-print("Verified the original installation timestamp and retained app data.", flush=True)
+def verify_retained_data():
+    assert "versionCode=1303 " in package_state()
+    assert f"firstInstallTime={first_install}" in package_state()
+    assert call("shell", f"cat {marker}").strip() == "migration-fixture"
+    print("Verified the original installation timestamp and retained app data.", flush=True)
+
+
+try:
+    finish_install("Universal code 12 upgraded in place")
+except RuntimeError:
+    # Separate Android package compatibility from the Droid-ify install path.
+    # A successful ADB update is diagnostic only and must not pass the smoke test.
+    call("shell", "am", "force-stop", CLIENT)
+    apk = root / "repo" / f"{PKG}_1303.apk"
+    print(call("install", "-r", str(apk)).strip(), flush=True)
+    verify_retained_data()
+    print("Android direct replacement passed; Droid-ify update path remains unverified.", flush=True)
+    raise
+verify_retained_data()

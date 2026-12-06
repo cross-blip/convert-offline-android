@@ -54,7 +54,10 @@ def wait_for(fn, meaning, seconds=180):
         time.sleep(2)
     print(server_log.read_text()[-4000:], flush=True)
     print([n.attrib for n in nodes() if n.get("text") or n.get("content-desc")], flush=True)
-    print(call("logcat", "-d", "-t", "450")[-6000:], flush=True)
+    log = call("logcat", "-d", "-t", "15000")
+    for line in log.splitlines():
+        if any(key.casefold() in line.casefold() for key in ("PackageInstallerSession", "INSTALL_FAILED", "Droidify", "FileNotFoundException")) and "AccessibilityNodeInfoDumper" not in line:
+            print(line, flush=True)
     raise RuntimeError(meaning)
 
 
@@ -62,26 +65,30 @@ def start(url):
     call("shell", f"am start -a android.intent.action.VIEW -d '{url}' -p {CLIENT}")
 
 
-call("shell", "cmd", "appops", "set", CLIENT, "REQUEST_INSTALL_PACKAGES", "allow")
-start(f"fdroidrepos://10.0.2.2:8443/repo?fingerprint={fingerprint}")
-tap("add", "add repository", "save", "add repo")
-def fetched():
-    log = server_log.read_text()
-    return any(f"GET /repo/{name} HTTP" in log for name in ("index-v2.json", "index-v1.jar"))
+def configure_client():
+    start_log = len(server_log.read_text()) if server_log.exists() else 0
+    call("shell", "cmd", "appops", "set", CLIENT, "REQUEST_INSTALL_PACKAGES", "allow")
+    start(f"fdroidrepos://10.0.2.2:8443/repo?fingerprint={fingerprint}")
+    tap("add", "add repository", "save", "add repo")
+    def fetched():
+        log = server_log.read_text()[start_log:]
+        return any(f"GET /repo/{name} HTTP" in log for name in ("index-v2.json", "index-v1.jar"))
 
 
-wait_for(lambda: "HEAD /repo/index-v1.jar HTTP" in server_log.read_text(),
-         "Droid-ify accepted the repository address", 45)
-for _ in range(20):
-    if fetched():
-        break
-    time.sleep(1)
-else:
-    # Adding a repo while the initial sync is active may not schedule a second sync.
-    call("shell", "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p " + CLIENT)
-    tap("sync repositories", f"{CLIENT}:id/toolbar_sync", timeout=45)
-wait_for(fetched, "Droid-ify fetched the signed repo")
-time.sleep(3)
+    wait_for(lambda: "HEAD /repo/index-v1.jar HTTP" in server_log.read_text()[start_log:],
+             "Droid-ify accepted the repository address", 45)
+    for _ in range(20):
+        if fetched():
+            break
+        time.sleep(1)
+    else:
+        # Adding a repo while the initial sync is active may not schedule a second sync.
+        call("shell", "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p " + CLIENT)
+        tap("sync repositories", f"{CLIENT}:id/toolbar_sync", timeout=45)
+    wait_for(fetched, "Droid-ify fetched the signed repo")
+    time.sleep(3)
+
+configure_client()
 start(f"market://details?id={PKG}")
 tap("install")
 expected = f"GET /repo/{PKG}_1303.apk "
@@ -119,8 +126,15 @@ assert "versionCode=12 " in old_state, old_state
 first_install = re.search(r"firstInstallTime=(.+)", old_state).group(1)
 marker = f"/data/data/{PKG}/abi-migration-marker"
 call("shell", f"echo migration-fixture > {marker}")
+# Model an independent device that already has 0.12 and adds the repo.
+# Clear only the client; app under test and its marker stay installed.
+call("shell", "pm", "clear", CLIENT)
+configure_client()
+update_log = len(server_log.read_text())
 start(f"market://details?id={PKG}")
 tap("update", "install")
+wait_for(lambda: expected in server_log.read_text()[update_log:],
+         "Droid-ify chose x86_64 for the Universal upgrade", 90)
 finish_install("Universal code 12 upgraded in place")
 assert f"firstInstallTime={first_install}" in package_state()
 assert call("shell", f"cat {marker}").strip() == "migration-fixture"

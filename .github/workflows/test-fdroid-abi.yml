@@ -1,0 +1,35 @@
+name: Verify private F-Droid ABI upgrades
+on:
+  push:
+    branches: [test/fdroid-abi]
+    paths: ['.github/workflows/test-fdroid-abi.yml', 'tests/fdroid-abi/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-fdroid-abi
+  cancel-in-progress: true
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/test/fdroid-abi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Download verified Native 0.12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download native-v0.12 --pattern Convert-Offline-Native-0.12.apk
+          echo 'b99aea98e570c1c33217bdd2c7670884da452e2937333087a4cb7390f5c9ecf4  Convert-Offline-Native-0.12.apk' | sha256sum -c -
+      - name: Test signed repo selection and migration
+        run: bash tests/fdroid-abi/catalog-smoke.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: fdroid-abi-test-logs
+          path: |
+            ${{ runner.temp }}/fdroid-abi/*.log
+            ${{ runner.temp }}/fdroid-abi/repo/index-v2.json
+          retention-days: 2

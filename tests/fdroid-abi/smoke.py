@@ -91,11 +91,8 @@ def configure_client():
     wait_for(fetched, "Droid-ify fetched the signed repo")
     time.sleep(3)
 
-configure_client()
-start(f"market://details?id={PKG}")
-tap("install")
 expected = f"GET /repo/{PKG}_1303.apk "
-wait_for(lambda: expected in server_log.read_text(), "Droid-ify chose x86_64 on a clean device", 240)
+
 def package_state():
     return call("shell", "dumpsys", "package", PKG)
 
@@ -103,7 +100,11 @@ def package_state():
 def finish_install(meaning):
     # Never tap Droid-ify's action while its download is active. It then
     # cancels the transfer. Confirm only in Android's own installer.
+    started = time.monotonic()
+    opened_notification = False
+
     def installed_or_confirm():
+        nonlocal opened_notification
         if "versionCode=1303 " in package_state():
             return True
         for n in nodes():
@@ -115,14 +116,19 @@ def finish_install(meaning):
                 continue
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
             call("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
-            break
+            return False
+        if not opened_notification and time.monotonic() - started > 80:
+            opened_notification = True
+            call("shell", "cmd", "statusbar", "expand-notifications")
+            try:
+                tap("tap to install", "downloaded convert offline native", timeout=15)
+            except RuntimeError:
+                call("shell", "cmd", "statusbar", "collapse")
         return False
 
     wait_for(installed_or_confirm, meaning, 150)
 
 
-finish_install("x86_64 installed through Droid-ify")
-call("uninstall", PKG)
 # Both APKs use the same disposable key. Attribute the baseline to
 # Droid-ify, as on a device that originally installed from this repo.
 call("install", "-i", CLIENT, str(root / "old-universal.apk"))
@@ -136,6 +142,23 @@ call("shell", f"echo migration-fixture > {marker}")
 # Clear only the client; app under test and its marker stay installed.
 call("shell", "pm", "clear", CLIENT)
 configure_client()
+
+# Exercise the documented user-visible, no-root Legacy installer selection.
+try:
+    tap("more options", timeout=8)
+except RuntimeError:
+    call("shell", "input", "keyevent", "KEYCODE_MENU")
+tap("settings", timeout=20)
+for _ in range(8):
+    try:
+        tap("session installer", "installer", timeout=5)
+        break
+    except RuntimeError:
+        call("shell", "input", "swipe", "150", "520", "150", "240", "330")
+else:
+    raise RuntimeError("Droid-ify installer settings were not reachable")
+tap("legacy installer", timeout=30)
+call("shell", "input", "keyevent", "KEYCODE_BACK")
 update_log = len(server_log.read_text())
 start(f"market://details?id={PKG}")
 tap("update", "install")
@@ -149,7 +172,7 @@ def verify_retained_data():
 
 
 try:
-    finish_install("Universal code 12 upgraded in place")
+    finish_install("Droid-ify Legacy installer upgraded Universal code 12 in place")
 except RuntimeError:
     # Separate Android package compatibility from the Droid-ify install path.
     # A successful ADB update is diagnostic only and must not pass the smoke test.

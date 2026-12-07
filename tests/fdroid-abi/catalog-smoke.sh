@@ -12,9 +12,14 @@ image='system-images;android-32;google_apis;x86_64'
 export ANDROID_USER_HOME="$root/android-home" ANDROID_EMULATOR_HOME="$root/android-home" ANDROID_AVD_HOME="$root/android-home/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$sdk/avdmanager" create avd -n abi-smoke -k "$image"
+# This migration must hold the old 1-GiB app, the new download and the
+# package installer's staging copy at once. Do not use the AVD default.
+config="$ANDROID_AVD_HOME/abi-smoke.avd/config.ini"
+sed -i '/^disk.dataPartition.size[[:space:]]*=/d' "$config"
+printf '\ndisk.dataPartition.size=12288M\n' >> "$config"
 sudo chmod a+rw /dev/kvm
 "$ADB" start-server
-"$ANDROID_HOME/emulator/emulator" -avd abi-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -accel on > "$root/emulator.log" 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd abi-smoke -wipe-data -partition-size 12288 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -accel on > "$root/emulator.log" 2>&1 &
 trap 'kill $(jobs -pr) 2>/dev/null || true' EXIT
 
 curl -fsSL --retry 2 -o "$root/droidify.apk" https://github.com/Droid-ify/client/releases/download/v0.7.8/app-release.apk
@@ -34,6 +39,8 @@ openssl x509 -req -in "$root/tls.csr" -days 2 -CA "$root/ca.pem" -CAkey "$root/c
 timeout 420 bash -c 'until [ "$("$ADB" shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
 "$ADB" root
 "$ADB" wait-for-device
+"$ADB" shell df -k /data | tee "$root/data-space.log"
+awk 'END { if ($4 < 6291456) exit 1 }' "$root/data-space.log"
 cert="$(openssl x509 -subject_hash_old -noout -in "$root/ca.pem").0"
 cp "$root/ca.pem" "$root/$cert"
 "$ADB" push "$root/$cert" /data/local/tmp/"$cert"

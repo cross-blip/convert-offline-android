@@ -9,8 +9,8 @@
       "sha256": "c3d4c315d201225ac1bdd7e7a558c067f2b0f195b6eda73b493c1b49cd203e12"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_aarch64.deb",
-      "sha256": "24e32ef321a2c8969cece066422d94928b1062f8fb4ed44b2e3d55bd85903863"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_aarch64.deb",
+      "sha256": "b02d4d1ce52c70c621f2c550d4b79b465b5ab4b89a0f29719657ccef946de73b"
     },
     "libgmp": {
       "path": "pool/main/libg/libgmp/libgmp_6.3.0-2_aarch64.deb",
@@ -47,8 +47,8 @@
       "sha256": "836e27c6bc5f1e39b62f364c93a61a639211817f4c7e6f871b28a563790009d1"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_x86_64.deb",
-      "sha256": "f1163fccc2c7d51d0036c451b7e180215287aef4e768321b133f17f9de1b15bb"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_x86_64.deb",
+      "sha256": "b75e943f172715eaea431536a82993fcb5faecbcd35594155191ba99f371e473"
     },
     "libgmp": {
       "path": "pool/main/libg/libgmp/libgmp_6.3.0-2_x86_64.deb",
@@ -85,8 +85,8 @@
       "sha256": "d4ce8c46bd30a4d564a98f941561e221c6bac22f9105d2f079761297bc71ad0c"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_arm.deb",
-      "sha256": "e5f6df2ed336186b661d21584c75f37f6f5beaae6d7196906da428760a5dbc66"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_arm.deb",
+      "sha256": "c1a1bf4fc6e4bc1423f04cccc0d88d2b21d8f96b8b2669288caa3ac0a9a0e2db"
     },
     "libgmp": {
       "path": "pool/main/libg/libgmp/libgmp_6.3.0-2_arm.deb",

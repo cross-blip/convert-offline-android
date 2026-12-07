@@ -49,8 +49,8 @@
       "sha256": "22237d7b0df4e65a81c0bb68767ebec4fbf5769dbb2849217ecfd8bf25ed11f4"
     },
     "graphviz": {
-      "path": "pool/main/g/graphviz/graphviz_16.1.2_aarch64.deb",
-      "sha256": "77f3a4fda3e6c11797640fa70240655fb68086b355e53be4d61a7636c5975e33"
+      "path": "pool/main/g/graphviz/graphviz_16.1.3_aarch64.deb",
+      "sha256": "fd901d1fd00a2536f3436a8353be936828206e523822f28ed8a6257ac8859db7"
     },
     "harfbuzz": {
       "path": "pool/main/h/harfbuzz/harfbuzz_15.2.0_aarch64.deb",
@@ -61,8 +61,8 @@
       "sha256": "71b8e0c231ab6b66827374543d55997a5cb02d8882f5d53e059ba78cd2511da1"
     },
     "imagemagick": {
-      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.36_aarch64.deb",
-      "sha256": "682a8810ef0cbe39706377909041d30d0cf789f7b333a99b1c61af2923f2a160"
+      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.37_aarch64.deb",
+      "sha256": "f5f724297409fce74583780706c2ae7a87e946983d67fe4bf85489dda4cee6bf"
     },
     "imath": {
       "path": "pool/main/i/imath/imath_3.2.3_aarch64.deb",
@@ -133,8 +133,8 @@
       "sha256": "ac744cb7cd047997da4410ca11d356ca9c952aa474b14a0032414d5677e0fbf1"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_aarch64.deb",
-      "sha256": "24e32ef321a2c8969cece066422d94928b1062f8fb4ed44b2e3d55bd85903863"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_aarch64.deb",
+      "sha256": "b02d4d1ce52c70c621f2c550d4b79b465b5ab4b89a0f29719657ccef946de73b"
     },
     "libgd": {
       "path": "pool/main/libg/libgd/libgd_1:2.3.3-7_aarch64.deb",
@@ -293,8 +293,8 @@
       "sha256": "a2fb7856875e63ef6b90442752e05974813372c3ca86d2513a78ea43c67a0f8b"
     },
     "pango": {
-      "path": "pool/main/p/pango/pango_1.58.2_aarch64.deb",
-      "sha256": "3089e2de505f3aed90b60235af7723bdc6e90bd0dd954bcd8083848a5d9c19e9"
+      "path": "pool/main/p/pango/pango_1.59.0_aarch64.deb",
+      "sha256": "4659761783bda632cea9097ce60eb963d4caf19e6299e8d78b9563b630c39130"
     },
     "pcre2": {
       "path": "pool/main/p/pcre2/pcre2_10.49_aarch64.deb",
@@ -387,8 +387,8 @@
       "sha256": "9e9b3523dcec6d532f6c9bb012a9fe1ddd5cf93cd4db5d50a5fa814c4cd281aa"
     },
     "graphviz": {
-      "path": "pool/main/g/graphviz/graphviz_16.1.2_x86_64.deb",
-      "sha256": "1540a5a03e47762026bd32412f84514d395d5c2fa93c699d2e6246371c91f211"
+      "path": "pool/main/g/graphviz/graphviz_16.1.3_x86_64.deb",
+      "sha256": "76a44a662822359f95dc1ac78e5175560cf3937b7179979eee75d4d1bc49757c"
     },
     "harfbuzz": {
       "path": "pool/main/h/harfbuzz/harfbuzz_15.2.0_x86_64.deb",
@@ -399,8 +399,8 @@
       "sha256": "00c3ed53c3d9697e4ec3bca3758fa2ea39b38ee753cf284e08cc839d51fd04e9"
     },
     "imagemagick": {
-      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.36_x86_64.deb",
-      "sha256": "a2291febe74647b05db4ce370e40d4a0fec68268f8a5095deba37fb849ed5594"
+      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.37_x86_64.deb",
+      "sha256": "338c07cb2a5eb539db2203ed98da16990697a01ea6affdc65bf1b5b52b329b0f"
     },
     "imath": {
       "path": "pool/main/i/imath/imath_3.2.3_x86_64.deb",
@@ -471,8 +471,8 @@
       "sha256": "0e703576d59ac8bd4d3592786ac7932338fea8bdce032d052bf0edbc6dce8675"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_x86_64.deb",
-      "sha256": "f1163fccc2c7d51d0036c451b7e180215287aef4e768321b133f17f9de1b15bb"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_x86_64.deb",
+      "sha256": "b75e943f172715eaea431536a82993fcb5faecbcd35594155191ba99f371e473"
     },
     "libgd": {
       "path": "pool/main/libg/libgd/libgd_1:2.3.3-7_x86_64.deb",
@@ -631,8 +631,8 @@
       "sha256": "540f144592d23d35672976e175ede1b5d8cf464f153f646df5d4e6dcd8491a15"
     },
     "pango": {
-      "path": "pool/main/p/pango/pango_1.58.2_x86_64.deb",
-      "sha256": "ca265b3938a02f0309e2dcbe9cad0a8015a273f2952d86d8d8f696a779b90387"
+      "path": "pool/main/p/pango/pango_1.59.0_x86_64.deb",
+      "sha256": "41b55328adfb6f431cdb6e7e1df903efabbb3d01a7819b7a855995e1d035c493"
     },
     "pcre2": {
       "path": "pool/main/p/pcre2/pcre2_10.49_x86_64.deb",
@@ -725,8 +725,8 @@
       "sha256": "5e161491b95072a9ce9d3cc744c31d8cdb5b4a4838077c1b74f9b588a48fc211"
     },
     "graphviz": {
-      "path": "pool/main/g/graphviz/graphviz_16.1.2_arm.deb",
-      "sha256": "dace203721c79813fcba784b2ba0d7a224043eff5c0477a2c23061e6541555cb"
+      "path": "pool/main/g/graphviz/graphviz_16.1.3_arm.deb",
+      "sha256": "1e147479ab6d8e56c95bda65ecc65d8cfb6246f88b82d5936572f35fcf6c986a"
     },
     "harfbuzz": {
       "path": "pool/main/h/harfbuzz/harfbuzz_15.2.0_arm.deb",
@@ -737,8 +737,8 @@
       "sha256": "65cc3c24513644a6b9c8d28861068a88f6d251e3e31aac7d19e81df3b4258864"
     },
     "imagemagick": {
-      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.36_arm.deb",
-      "sha256": "8eb44b71e5b79279edcff01635d15868fb728c38adcc987bdf1a7ed918fa2e3c"
+      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.37_arm.deb",
+      "sha256": "24a4fd194936790c758236591d1ab6d2de90c85862f1588e5ac841b89d94d7cc"
     },
     "imath": {
       "path": "pool/main/i/imath/imath_3.2.3_arm.deb",
@@ -809,8 +809,8 @@
       "sha256": "807be744c5081330d1ca82ae47e386ae0a6e55a3f583467a61263f978e933adf"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_arm.deb",
-      "sha256": "e5f6df2ed336186b661d21584c75f37f6f5beaae6d7196906da428760a5dbc66"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_arm.deb",
+      "sha256": "c1a1bf4fc6e4bc1423f04cccc0d88d2b21d8f96b8b2669288caa3ac0a9a0e2db"
     },
     "libgd": {
       "path": "pool/main/libg/libgd/libgd_1:2.3.3-7_arm.deb",
@@ -969,8 +969,8 @@
       "sha256": "4271df34c1cad73da0143b6d9013df4b80a4f6fc4d8a107f4069ef864606e0a9"
     },
     "pango": {
-      "path": "pool/main/p/pango/pango_1.58.2_arm.deb",
-      "sha256": "064ff94d4d6af8c56738d1aca01afb5d872507c551ad810fa10a109396f94a5f"
+      "path": "pool/main/p/pango/pango_1.59.0_arm.deb",
+      "sha256": "81e6793984eda9caf750a98237edc48e1c09b0767373488c90e97167e1e8c7c2"
     },
     "pcre2": {
       "path": "pool/main/p/pcre2/pcre2_10.49_arm.deb",

@@ -77,8 +77,8 @@
       "sha256": "ac744cb7cd047997da4410ca11d356ca9c952aa474b14a0032414d5677e0fbf1"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_aarch64.deb",
-      "sha256": "24e32ef321a2c8969cece066422d94928b1062f8fb4ed44b2e3d55bd85903863"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_aarch64.deb",
+      "sha256": "b02d4d1ce52c70c621f2c550d4b79b465b5ab4b89a0f29719657ccef946de73b"
     },
     "libflac": {
       "path": "pool/main/libf/libflac/libflac_1.5.0-1_aarch64.deb",
@@ -217,8 +217,8 @@
       "sha256": "33d0333539c3c36f5727df1d798705dc0bd44f97a6d0ae6d410129b154c7e98e"
     },
     "wasmtime": {
-      "path": "pool/main/w/wasmtime/wasmtime_51.0.0_aarch64.deb",
-      "sha256": "ae65017a5b35f6a653257e25e0f066e3e68a5b804a8bf1c02a1d665b2219af13"
+      "path": "pool/main/w/wasmtime/wasmtime_51.0.1_aarch64.deb",
+      "sha256": "dbd2642dc6d917e6869ba15f18e58aa19cb5b43569916d6871bf880c34914d7d"
     },
     "woff2": {
       "path": "pool/main/w/woff2/woff2_1.0.3_aarch64.deb",
@@ -319,8 +319,8 @@
       "sha256": "0e703576d59ac8bd4d3592786ac7932338fea8bdce032d052bf0edbc6dce8675"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_x86_64.deb",
-      "sha256": "f1163fccc2c7d51d0036c451b7e180215287aef4e768321b133f17f9de1b15bb"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_x86_64.deb",
+      "sha256": "b75e943f172715eaea431536a82993fcb5faecbcd35594155191ba99f371e473"
     },
     "libflac": {
       "path": "pool/main/libf/libflac/libflac_1.5.0-1_x86_64.deb",
@@ -459,8 +459,8 @@
       "sha256": "e9a285b9d48ac8796af3cdfb0d027aa813ebba7c313f7fb51db9bf563ccbf8ba"
     },
     "wasmtime": {
-      "path": "pool/main/w/wasmtime/wasmtime_51.0.0_x86_64.deb",
-      "sha256": "747bc4b591233cbfb12567af58508b1347483a6f1f713a462a9dacc385e7d149"
+      "path": "pool/main/w/wasmtime/wasmtime_51.0.1_x86_64.deb",
+      "sha256": "9e6e10801601abd3bb27bd531f9e9c94cfbb52111ba3693de798d224b97d9882"
     },
     "woff2": {
       "path": "pool/main/w/woff2/woff2_1.0.3_x86_64.deb",
@@ -561,8 +561,8 @@
       "sha256": "807be744c5081330d1ca82ae47e386ae0a6e55a3f583467a61263f978e933adf"
     },
     "libffi": {
-      "path": "pool/main/libf/libffi/libffi_3.8.2_arm.deb",
-      "sha256": "e5f6df2ed336186b661d21584c75f37f6f5beaae6d7196906da428760a5dbc66"
+      "path": "pool/main/libf/libffi/libffi_3.8.3_arm.deb",
+      "sha256": "c1a1bf4fc6e4bc1423f04cccc0d88d2b21d8f96b8b2669288caa3ac0a9a0e2db"
     },
     "libflac": {
       "path": "pool/main/libf/libflac/libflac_1.5.0-1_arm.deb",
@@ -701,8 +701,8 @@
       "sha256": "9b94cec92327373665534448355487bdaaeaaf62db0778b23463fc09f3593a31"
     },
     "wasmtime": {
-      "path": "pool/main/w/wasmtime/wasmtime_51.0.0_arm.deb",
-      "sha256": "682c30698737b4e6edbb28d8e03ce30094f2f956d391ba12b38cf58fbe63eab2"
+      "path": "pool/main/w/wasmtime/wasmtime_51.0.1_arm.deb",
+      "sha256": "79689538e606d9aa0c41e90ff79433ddb8b5dabeca62ab4245b5e5b80e2e1bc9"
     },
     "woff2": {
       "path": "pool/main/w/woff2/woff2_1.0.3_arm.deb",

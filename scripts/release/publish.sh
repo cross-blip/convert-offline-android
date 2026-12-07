@@ -15,10 +15,10 @@ unset APK_KEYSTORE_B64 APK_KEYSTORE_PASSWORD
 signer=$("$bt/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
 test "$signer" = 0283ec2e8fa68d852e4590e4310cd6f412c7d61ddcaf015f968408c42e42c49f
 "$bt/aapt" dump badging "$apk" > "$work/badging"
-grep -Fq "package: name='org.offlineconvert.android.nativeapp' versionCode='$VERSION_CODE' versionName='0.$VERSION_CODE'" "$work/badging"
+grep -Fq "package: name='org.offlineconvert.android.nativeapp' versionCode='$((VERSION_CODE * 100))' versionName='0.$VERSION_CODE'" "$work/badging"
 for abi in armeabi-v7a arm64-v8a x86_64; do grep '^native-code:' "$work/badging" | grep -Fq "'$abi'"; done
 sha256sum "$apk" > "$apk.sha256"
-bash scripts/release/make-variants.sh "$apk" "$work/variants" "$work/key.p12" "$work/password"
+bash scripts/release/make-variants.sh "$apk" "$work/variants" "$work/key.p12" "$work/password" "$VERSION_CODE"
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add android/native/AndroidManifest.xml android/native/engine.lock.json android/native/java/{NativeFormat,NativeSiteIndex}.java

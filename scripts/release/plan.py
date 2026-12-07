@@ -20,7 +20,10 @@ paths = ["android/native", "android/res", "android/java/OciLayer.java", "android
 diff = subprocess.run(["git", "diff", "--quiet", tag, "HEAD", "--", *paths])
 if diff.returncode not in (0, 1):
     raise SystemExit(diff.returncode)
-current = int(ElementTree.parse(manifest).getroot().attrib[ns + "versionCode"])
+current_name = ElementTree.parse(manifest).getroot().attrib[ns + "versionName"]
+if not re.fullmatch(r"0\.[1-9][0-9]*", current_name):
+    raise ValueError(f"Unexpected current Native version: {current_name}")
+current = int(current_name[2:])
 number = max(latest + 1, current)
 # Never reuse a tag if a previous attempt already committed different inputs.
 tags = subprocess.check_output(["git", "tag", "--list", "native-v0.*"], text=True).splitlines()
@@ -30,7 +33,7 @@ if reserved and max(reserved) >= number:
     at_head = subprocess.check_output(["git", "tag", "--points-at", "HEAD"], text=True).splitlines()
     number = top if f"native-v0.{top}" in at_head and old == lock else top + 1
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-    print("changed=" + str(bool(diff.returncode or old != lock)).lower(), file=out)
+    print("changed=" + str(bool(diff.returncode or old != lock or latest < 13)).lower(), file=out)
     print("code=" + str(number), file=out)
     print("lock=" + json.dumps(lock, separators=(",", ":")), file=out)
     print(f"Current release {tag}, candidate 0.{number}, upstream {lock['revision']}")

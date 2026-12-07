@@ -25,7 +25,10 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release/plan.py
+        # Validate APK metadata migration before selecting a release.
+        run: |
+          python3 scripts/release/test_apk_variants.py
+          python3 scripts/release/plan.py
   build:
     needs: plan
     if: needs.plan.outputs.changed == 'true'

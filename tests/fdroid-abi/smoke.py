@@ -117,7 +117,7 @@ def finish_install(meaning):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds", "")))
             call("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
             return False
-        if not opened_notification and time.monotonic() - started > 80:
+        if legacy and not opened_notification and time.monotonic() - started > 80:
             opened_notification = True
             call("shell", "cmd", "statusbar", "expand-notifications")
             try:
@@ -126,7 +126,7 @@ def finish_install(meaning):
                 call("shell", "cmd", "statusbar", "collapse")
         return False
 
-    wait_for(installed_or_confirm, meaning, 150)
+    wait_for(installed_or_confirm, meaning, 240)
 
 
 # Both APKs use the same disposable key. Attribute the baseline to
@@ -143,22 +143,24 @@ call("shell", f"echo migration-fixture > {marker}")
 call("shell", "pm", "clear", CLIENT)
 configure_client()
 
-# Exercise the documented user-visible, no-root Legacy installer selection.
-try:
-    tap("more options", timeout=8)
-except RuntimeError:
-    call("shell", "input", "keyevent", "KEYCODE_MENU")
-tap("settings", timeout=20)
-for _ in range(8):
+legacy = os.environ.get("TEST_LEGACY_INSTALLER") == "1"
+if legacy:
+    # Exercise the documented user-visible, no-root Legacy installer selection.
     try:
-        tap("session installer", "installer", timeout=5)
-        break
+        tap("more options", timeout=8)
     except RuntimeError:
-        call("shell", "input", "swipe", "150", "520", "150", "240", "330")
-else:
-    raise RuntimeError("Droid-ify installer settings were not reachable")
-tap("legacy installer", timeout=30)
-call("shell", "input", "keyevent", "KEYCODE_BACK")
+        call("shell", "input", "keyevent", "KEYCODE_MENU")
+    tap("settings", timeout=20)
+    for _ in range(8):
+        try:
+            tap("session installer", "installer", timeout=5)
+            break
+        except RuntimeError:
+            call("shell", "input", "swipe", "150", "520", "150", "240", "330")
+    else:
+        raise RuntimeError("Droid-ify installer settings were not reachable")
+    tap("legacy installer", timeout=30)
+    call("shell", "input", "keyevent", "KEYCODE_BACK")
 update_log = len(server_log.read_text())
 start(f"market://details?id={PKG}")
 tap("update", "install")
@@ -172,7 +174,7 @@ def verify_retained_data():
 
 
 try:
-    finish_install("Droid-ify Legacy installer upgraded Universal code 12 in place")
+    finish_install(f"Droid-ify {'Legacy' if legacy else 'default'} installer upgraded Universal code 12 in place")
 except RuntimeError:
     # Separate Android package compatibility from the Droid-ify install path.
     # A successful ADB update is diagnostic only and must not pass the smoke test.

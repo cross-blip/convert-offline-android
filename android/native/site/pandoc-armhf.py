@@ -16,12 +16,19 @@ notices = engine / "notices"
 for path in (dest, assets, notices):
     path.mkdir(parents=True, exist_ok=True)
 packages = json.loads(Path(__file__).with_name("pandoc-armhf.lock.json").read_text())
+# The rolling Debian pool no longer keeps this pinned ARMhf package.
+# Debian Snapshot serves the same bytes, verified by the lock's SHA-256 below.
+snapshot_sources = {
+    "pool/main/g/gcc-16/libgcc-s1_16.2.0-6_armhf.deb":
+        "https://snapshot.debian.org/file/5aaf956e44b7a8c419715dc72ac3dba036568040",
+}
 with tempfile.TemporaryDirectory() as temp:
     work = Path(temp)
     root = work / "root"
     for name, item in packages.items():
         archive = work / (name + ".deb")
-        subprocess.run(["curl", "-fsSL", "--retry", "2", "https://deb.debian.org/debian/" + item["path"], "-o", archive], check=True)
+        url = snapshot_sources.get(item["path"], "https://deb.debian.org/debian/" + item["path"])
+        subprocess.run(["curl", "-fsSL", "--retry", "2", url, "-o", archive], check=True)
         if hashlib.sha256(archive.read_bytes()).hexdigest() != item["sha256"]:
             raise ValueError(f"Wrong checksum for {name}")
         subprocess.run(["dpkg-deb", "-x", archive, root], check=True)

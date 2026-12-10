@@ -21,8 +21,8 @@
       "sha256": "9fb565013b96ce10abd8f8f217aaebb48f72873f53acbf8886329bcea841a21c"
     },
     "dbus": {
-      "path": "pool/main/d/dbus/dbus_1.16.4_aarch64.deb",
-      "sha256": "fff79b58f1a4d5819140ccd5b5d72bc157351285ababf0361229293a4fd69b82"
+      "path": "pool/main/d/dbus/dbus_1.16.6_aarch64.deb",
+      "sha256": "7fdc2d7891b80504808e762e010aff221555f7e7b66ad89b3a19e56add490e1b"
     },
     "espeak": {
       "path": "pool/main/e/espeak/espeak_1.52.0-1_aarch64.deb",
@@ -101,8 +101,8 @@
       "sha256": "941f2d822b81dd649ff921d14c024f7823ae55d9ddb085292634a9eb430b0de7"
     },
     "libmp3lame": {
-      "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_aarch64.deb",
-      "sha256": "59f70ad8885578063bcbea3b11e74fb69e2416ca036b47aa255c1fa4f074565e"
+      "path": "pool/main/libm/libmp3lame/libmp3lame_4.1_aarch64.deb",
+      "sha256": "a7d6c13c198f719d519e06e324436bea2f9d8dd4b3433e5acba1d8dfe744255d"
     },
     "libmpg123": {
       "path": "pool/main/libm/libmpg123/libmpg123_1.33.7_aarch64.deb",
@@ -133,8 +133,8 @@
       "sha256": "a1c5f66aae3b9900e9a492b43901b2b98586870c7905feb9f3c835cc9af464be"
     },
     "libsqlite": {
-      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_aarch64.deb",
-      "sha256": "3f6368dbaa1faf4d6edf2844f6312d5eea25ebf1aea5912bd5cf622f7cb0083c"
+      "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb",
+      "sha256": "0c8374c392f60b43eb61437dae1b30d1a45807960a6b80f356a398b6b722ea3a"
     },
     "libvorbis": {
       "path": "pool/main/libv/libvorbis/libvorbis_1.3.7-4_aarch64.deb",
@@ -263,8 +263,8 @@
       "sha256": "923616704b12bce7679b6b41b7c4a6655823fc67cc99c020ddf9ea5721ac4ee0"
     },
     "dbus": {
-      "path": "pool/main/d/dbus/dbus_1.16.4_x86_64.deb",
-      "sha256": "f03a238d841c6bd146f324a6429333db29036a4063f2c3d54daa86ea040eb872"
+      "path": "pool/main/d/dbus/dbus_1.16.6_x86_64.deb",
+      "sha256": "724d61bd11af50d7090de72ed2b3e6657578aeeb8da871bea045270150c6fc14"
     },
     "espeak": {
       "path": "pool/main/e/espeak/espeak_1.52.0-1_x86_64.deb",
@@ -343,8 +343,8 @@
       "sha256": "20dc2c751cea414312fb1e06c9835e0c31f7ad7a57643745d78fe133878c49f7"
     },
     "libmp3lame": {
-      "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_x86_64.deb",
-      "sha256": "1599ab4003ae944c648d5bd7a9b00001bf4ef34a2dde6cf8c23b7ea58a2174a5"
+      "path": "pool/main/libm/libmp3lame/libmp3lame_4.1_x86_64.deb",
+      "sha256": "8521bb0995fb1d564a827759ce877a99fbf503e085ba6cab141d8318a5583672"
     },
     "libmpg123": {
       "path": "pool/main/libm/libmpg123/libmpg123_1.33.7_x86_64.deb",
@@ -375,8 +375,8 @@
       "sha256": "3cd66761119a4f4cb621a701279c2b2edc9a6c4e9f1872dbfc8058fb76c6a66f"
     },
     "libsqlite": {
-      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_x86_64.deb",
-      "sha256": "a1fe361739b43c0c58ab559650c37b106f7bb7a7c8e1256e8b77bf0249145e5c"
+      "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_x86_64.deb",
+      "sha256": "442ae4df82e7777b04f04678de190a63dad8bed5ba8fde07bfa1cfdd55c419a9"
     },
     "libvorbis": {
       "path": "pool/main/libv/libvorbis/libvorbis_1.3.7-4_x86_64.deb",
@@ -505,8 +505,8 @@
       "sha256": "7f3659870dcaed013f084cb718cf569e12fb328199096e0557fc2244283b5310"
     },
     "dbus": {
-      "path": "pool/main/d/dbus/dbus_1.16.4_arm.deb",
-      "sha256": "f74bff8cf1ea4c3c3accda35a971eaeb1e0ad742d36233ea833a8da51d23ce53"
+      "path": "pool/main/d/dbus/dbus_1.16.6_arm.deb",
+      "sha256": "fc9500e45fe01872f5637588408f32d986e6da8820ad5c44227835b591a73e57"
     },
     "espeak": {
       "path": "pool/main/e/espeak/espeak_1.52.0-1_arm.deb",
@@ -585,8 +585,8 @@
       "sha256": "7b9c58e6ce49408857323d0be7a58a5b44a5ccee47b710a4e4d1b6acf1799332"
     },
     "libmp3lame": {
-      "path": "pool/main/libm/libmp3lame/libmp3lame_4.0-1_arm.deb",
-      "sha256": "79b1d1fb70bc8fa896a5048ecbfb624bdd03499a7d686bff4222de7bb0dd0668"
+      "path": "pool/main/libm/libmp3lame/libmp3lame_4.1_arm.deb",
+      "sha256": "cf9939783faa6868dbfaee6968e7545779a5f0f7fe5e3a71b32b84bcc8ce97b0"
     },
     "libmpg123": {
       "path": "pool/main/libm/libmpg123/libmpg123_1.33.7_arm.deb",
@@ -617,8 +617,8 @@
       "sha256": "7673fe2865f99bb00b41e98d6cc2d57629f438fc55b04ed7c9c26c6ca7340e2f"
     },
     "libsqlite": {
-      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_arm.deb",
-      "sha256": "cd0169da8570cf231c544b2c0bb42aff12ae5077aee767e72bc645f0a907e4d9"
+      "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_arm.deb",
+      "sha256": "0c4eb6a1530ecc1b6d7db602dd2b8ce09e1460487add26d035b53dcd961a0c5b"
     },
     "libvorbis": {
       "path": "pool/main/libv/libvorbis/libvorbis_1.3.7-4_arm.deb",

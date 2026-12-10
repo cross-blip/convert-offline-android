@@ -432,6 +432,8 @@ enum NativeFormat {
     SITE_TEXTENCODING_UTF32BE("site", "textEncoding/utf32be", "txt", "text/plain; charset=UTF-32BE", "Plain Text (UTF-32 BE) \u00b7 textEncoding", false),
     SITE_TEXTENCODING_UTF1("site", "textEncoding/utf1", "txt", "text/plain; charset=UTF-1", "Plain Text (UTF-1) \u00b7 textEncoding", false),
     SITE_TEXTENCODING_UTF7("site", "textEncoding/utf7", "txt", "text/plain; charset=UTF-7", "Plain Text (UTF-7) \u00b7 textEncoding", false),
+    SITE_TEXTENCODING_UTF8MOD("site", "textEncoding/utf8Mod", "txt", "text/plain; charset=UTF-8-Mod", "Plain Text (UTF-8-Mod) \u00b7 textEncoding", false),
+    SITE_TEXTENCODING_UTFEBCDIC("site", "textEncoding/utfebcdic", "txt", "text/plain; charset=UTF-EBCDIC", "Plain Text (UTF-EBCDIC) \u00b7 textEncoding", false),
     SITE_LIBOPENMPT_WAV("site", "libopenmpt/wav", "wav", "audio/wav", "Waveform Audio File Format \u00b7 libopenmpt", false),
     SITE_MIDICODEC_MID("site", "midiCodec/mid", "mid", "audio/midi", "MIDI \u00b7 midiCodec", false),
     SITE_MIDICODEC_RTTTL("site", "midiCodec/rtttl", "rtttl", "audio/rtttl", "RTTTL \u00b7 midiCodec", false),

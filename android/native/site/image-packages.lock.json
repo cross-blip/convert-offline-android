@@ -37,8 +37,8 @@
       "sha256": "426498361b2ec2eb16abf6a1f5672cbf36717728209ed5a21823fa9e4b957fb6"
     },
     "ghostscript": {
-      "path": "pool/main/g/ghostscript/ghostscript_10.08.0_aarch64.deb",
-      "sha256": "0cc5808173c9283e21255ee67dc979844a08eac65cdf9320d5f7b8eb3a12f91e"
+      "path": "pool/main/g/ghostscript/ghostscript_10.08.1_aarch64.deb",
+      "sha256": "a8c54d23660b0e5ad945c732484dd737519a5f8c24d6dedc410ad07c3a9ddeea"
     },
     "giflib": {
       "path": "pool/main/g/giflib/giflib_6.1.3_aarch64.deb",
@@ -213,8 +213,8 @@
       "sha256": "df7080d64568ab35f374dabd2769b57b9948d3c5df86d9ad90a3b96a286bc12e"
     },
     "libsqlite": {
-      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_aarch64.deb",
-      "sha256": "3f6368dbaa1faf4d6edf2844f6312d5eea25ebf1aea5912bd5cf622f7cb0083c"
+      "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb",
+      "sha256": "0c8374c392f60b43eb61437dae1b30d1a45807960a6b80f356a398b6b722ea3a"
     },
     "libtiff": {
       "path": "pool/main/libt/libtiff/libtiff_4.7.2_aarch64.deb",
@@ -375,8 +375,8 @@
       "sha256": "89ccd1475ddbb5573fd7ab18623159237a65f5e51049208a9d7c69ca813d7ea8"
     },
     "ghostscript": {
-      "path": "pool/main/g/ghostscript/ghostscript_10.08.0_x86_64.deb",
-      "sha256": "3a1e47d41e6a2852c51642eea149fd31947393cd1028b4b516e6150f5e77e74f"
+      "path": "pool/main/g/ghostscript/ghostscript_10.08.1_x86_64.deb",
+      "sha256": "8f3535c0348189c1e5ffc5a07db41b2e6699be47ca73876548ea6b21c8122b3b"
     },
     "giflib": {
       "path": "pool/main/g/giflib/giflib_6.1.3_x86_64.deb",
@@ -551,8 +551,8 @@
       "sha256": "4187c3b90600804e9c2c8a3c50d11d80de87b5baf55fe293b287c3ac6e51f2aa"
     },
     "libsqlite": {
-      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_x86_64.deb",
-      "sha256": "a1fe361739b43c0c58ab559650c37b106f7bb7a7c8e1256e8b77bf0249145e5c"
+      "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_x86_64.deb",
+      "sha256": "442ae4df82e7777b04f04678de190a63dad8bed5ba8fde07bfa1cfdd55c419a9"
     },
     "libtiff": {
       "path": "pool/main/libt/libtiff/libtiff_4.7.2_x86_64.deb",
@@ -713,8 +713,8 @@
       "sha256": "d12f97276b9abbd2c0b519cd386e7db9631794591d375bc74416f5b7361af234"
     },
     "ghostscript": {
-      "path": "pool/main/g/ghostscript/ghostscript_10.08.0_arm.deb",
-      "sha256": "4b56946367de3ea7a3b2845a17c2da051a9c71aa8ba6966b66aa9fd895e3a358"
+      "path": "pool/main/g/ghostscript/ghostscript_10.08.1_arm.deb",
+      "sha256": "b4129e153a0c0c88abcdc72168184ac18281859cc1ad78bdf38e8297606d18a8"
     },
     "giflib": {
       "path": "pool/main/g/giflib/giflib_6.1.3_arm.deb",
@@ -889,8 +889,8 @@
       "sha256": "0ddceab28e95bccbe2913825a42454847a6395c97e5f57c9c6fb0af269a69219"
     },
     "libsqlite": {
-      "path": "pool/main/libs/libsqlite/libsqlite_3.54.1-2_arm.deb",
-      "sha256": "cd0169da8570cf231c544b2c0bb42aff12ae5077aee767e72bc645f0a907e4d9"
+      "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_arm.deb",
+      "sha256": "0c4eb6a1530ecc1b6d7db602dd2b8ce09e1460487add26d035b53dcd961a0c5b"
     },
     "libtiff": {
       "path": "pool/main/libt/libtiff/libtiff_4.7.2_arm.deb",

@@ -115,9 +115,13 @@ def exercise(tmp):
     expect("No matching format")
     click("^Clear search")
     adb("shell", "input", "text", "flac")
-    click("^FLAC(?:$| )")
+    click("^(?-i:FLAC)(?:$| )")
     expect("^Convert$")
     capture("04-ready")
+    if any(n.get("text") == "Output settings" for n in screen().iter("node")):
+        click("^Output settings$")
+        expect("Sample rate")
+        click("^Cancel$")
     save()
     expect("1 file saved", 65)
     capture("05-saved")
@@ -140,6 +144,9 @@ def exercise(tmp):
                or "Share" in n.get("text", "") and n.get("package") != PACKAGE for n in screen().iter("node"))
     print("Android share sheet opened")
     adb("shell", "input", "keyevent", "BACK")
+
+
+def error_case(tmp):
     start()
     broken = tmp / "Broken.wav"
     broken.write_bytes(b"This is not a WAV stream.")
@@ -155,15 +162,29 @@ def exercise(tmp):
     click("^Conversion log$")
     expect("Broken.wav")
     click("^Close$")
+
+
+def cancel_case(tmp):
     start()
-    source(wav("Concert.wav", 1200))
+    path = tmp / "Concert.wav"
+    with wave.open(str(path), "wb") as target:
+        target.setparams((1, 2, 44100, 44100*1200, "NONE", ""))
+        block = bytes(range(252)) * 350
+        for _ in range(1200):
+            target.writeframesraw(block)
+    source(path)
     click("^Choose output format")
     search("mp3")
-    click("^MP3(?:$| )")
-    save()
+    click("^(?-i:MP3)(?:$| )")
+    click("^Convert$")
+    downloads()
+    tap("^Save$", "documentsui")
     click("^Cancel conversion$")
     expect("Conversion cancelled", 40)
     capture("08-cancel")
+
+
+def language_case(tmp):
     start()
     click("^More options$")
     click("^App language$")
@@ -187,9 +208,14 @@ if __name__ == "__main__":
     if "--contact-sheet" in sys.argv:
         contact_sheet()
     else:
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                exercise(Path(tmp))
-        except Exception:
-            capture("99-failure")
-            raise
+        import traceback
+        failures = []
+        for case in (exercise, error_case, cancel_case, language_case):
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    case(Path(tmp))
+            except Exception:
+                traceback.print_exc()
+                capture("99-" + case.__name__)
+                failures.append(case.__name__)
+        assert not failures, failures

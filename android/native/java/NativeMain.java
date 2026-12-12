@@ -112,7 +112,7 @@ public final class NativeMain extends Activity {
     private LinearLayout content, empty, footer, resultCard, fileHeader;
     private ScrollView scroll;
     private Button liveLog;
-    private TextView fileHeading, progressLabel;
+    private TextView fileHeading, progressLabel, destinationHint, errorHint;
     private Button pick, addMore, more, convertButton, alternate, sharedFormat, cancel, open, share, details;
     private String errorDetails;
     private String lastNotice = "";
@@ -243,7 +243,10 @@ public final class NativeMain extends Activity {
         status = ui.label("", 18, ui.text, true);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         resultCard.addView(status);
-        open = ui.action(t("Open file", "Dosyayı aç"), true, () -> useSaved(false));
+        errorHint = ui.label(t("Check the file and save location. The log has more details.",
+            "Dosyayı ve kayıt konumunu kontrol et. Ayrıntıları günlükte bulabilirsin."), 15, ui.muted, false);
+        ui.add(resultCard, errorHint, 8);
+        open = ui.action(t("Open file", "Dosyayı aç"), ui.accentSurface, ui.accent, 0, () -> useSaved(false));
         share = ui.action(t("Share", "Paylaş"), false, () -> useSaved(true));
         ui.add(resultCard, open, 16);
         ui.add(resultCard, share, 10);
@@ -261,6 +264,11 @@ public final class NativeMain extends Activity {
         progressLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         footer.addView(progressLabel);
         ui.add(footer, progress, 4);
+        destinationHint = ui.label(t("Next, choose where to save the result.",
+            "Sonraki adımda kayıt konumunu seç."), 14, ui.muted, false);
+        destinationHint.setGravity(Gravity.CENTER);
+        destinationHint.setPadding(0, 0, 0, dp(10));
+        footer.addView(destinationHint);
         convertButton = ui.action(t("Convert", "Dönüştür"), true, this::startConversion);
         ui.trailing(convertButton, NativeGlyph.Mark.ARROW, ui.onAccent);
         ui.add(footer, convertButton, 0);
@@ -637,6 +645,15 @@ public final class NativeMain extends Activity {
         List<NativeFormat> choices = visibleFormats(selection);
         String input = NativeFormat.extensionOf(selection.effectiveName());
         sortOutputs(choices, input);
+        // Stable ordering keeps the familiar formats first within each group.
+        String mime = selection.effectiveMime() == null ? "" : selection.effectiveMime();
+        String media = mime.startsWith("audio/") ? "audio/" : mime.startsWith("video/") ? "video/"
+            : mime.startsWith("image/") ? "image/" : "";
+        choices.sort(java.util.Comparator.comparingInt(format -> {
+            if (format.extension.equalsIgnoreCase(input)) return 4;
+            int category = media.isEmpty() || (format.mime != null && format.mime.startsWith(media)) ? 0 : 2;
+            return category + (selection.paths.get(format).size() == 1 ? 0 : 1);
+        }));
         searchDialog(t("Output format", "Çıktı biçimi"), choices, this::outputRow, format -> {
             selection.format = format;
             render();
@@ -874,6 +891,7 @@ public final class NativeMain extends Activity {
         show(sharedFormat, selected.size() > 1);
         sharedFormat.setEnabled(!busy);
         show(footer, ready || selected.size() > 1 || active != null);
+        show(destinationHint, ready && !busy && status.length() == 0);
         show(convertButton, ready && active == null);
         convertButton.setEnabled(ready && !busy);
         show(alternate, selected.size() > 1 && !busy);
@@ -892,6 +910,7 @@ public final class NativeMain extends Activity {
         int color = success ? ui.success : errorDetails == null ? ui.text : ui.error;
         status.setTextColor(color);
         ui.leading(status, success ? NativeGlyph.Mark.TICK : NativeGlyph.Mark.ALERT, color);
+        show(errorHint, errorDetails != null);
         show(details, hasDetails());
         show(open, !busy && saved.size() == 1);
         show(share, !busy && !saved.isEmpty());

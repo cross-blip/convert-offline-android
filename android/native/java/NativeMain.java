@@ -109,7 +109,7 @@ public final class NativeMain extends Activity {
     private LinearLayout list;
     private TextView status;
     private NativeUi ui;
-    private LinearLayout content, empty, footer, resultCard, fileHeader;
+    private LinearLayout content, empty, footer, resultCard, fileHeader, outputActions;
     private ScrollView scroll;
     private Button liveLog;
     private TextView fileHeading, progressLabel, destinationHint, errorHint;
@@ -248,8 +248,8 @@ public final class NativeMain extends Activity {
         ui.add(resultCard, errorHint, 8);
         open = ui.action(t("Open file", "Dosyayı aç"), ui.accentSurface, ui.accent, 0, () -> useSaved(false));
         share = ui.action(t("Share", "Paylaş"), false, () -> useSaved(true));
-        ui.add(resultCard, open, 16);
-        ui.add(resultCard, share, 10);
+        outputActions = ui.pair(open, share);
+        ui.add(resultCard, outputActions, 16);
         details = ui.action(t("Conversion log", "Dönüşüm günlüğü"), ui.surface, ui.accent, 0, this::showDetails);
         ui.add(resultCard, details, 6);
 
@@ -908,10 +908,12 @@ public final class NativeMain extends Activity {
         lastNotice = status.getText().toString();
         boolean success = !saved.isEmpty() && errorDetails == null && status.getText().toString().equals(savedCount(saved.size()));
         int color = success ? ui.success : errorDetails == null ? ui.text : ui.error;
+        convertButton.setText(success ? t("Convert again", "Tekrar dönüştür") : t("Convert", "Dönüştür"));
         status.setTextColor(color);
         ui.leading(status, success ? NativeGlyph.Mark.TICK : NativeGlyph.Mark.ALERT, color);
         show(errorHint, errorDetails != null);
         show(details, hasDetails());
+        show(outputActions, !busy && !saved.isEmpty());
         show(open, !busy && saved.size() == 1);
         show(share, !busy && !saved.isEmpty());
     }

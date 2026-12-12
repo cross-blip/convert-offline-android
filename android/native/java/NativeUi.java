@@ -81,6 +81,28 @@ final class NativeUi {
         return view;
     }
 
+    LinearLayout pair(Button first, Button second) {
+        LinearLayout group = new LinearLayout(context) {
+            @Override protected void onMeasure(int width, int height) {
+                int available = MeasureSpec.getSize(width);
+                boolean both = first.getVisibility() != GONE;
+                boolean stack = both && available < dp(Math.round(278 * getResources().getConfiguration().fontScale));
+                setOrientation(stack ? VERTICAL : HORIZONTAL);
+                for (Button button : new Button[]{first, second}) {
+                    LayoutParams params = (LayoutParams) button.getLayoutParams();
+                    params.width = stack ? -1 : 0;
+                    params.weight = stack ? 0 : 1;
+                    params.setMarginStart(both && !stack && button == second ? dp(8) : 0);
+                    params.topMargin = stack && button == second ? dp(8) : 0;
+                }
+                super.onMeasure(width, height);
+            }
+        };
+        group.addView(first, new LinearLayout.LayoutParams(-1, -2));
+        group.addView(second, new LinearLayout.LayoutParams(-1, -2));
+        return group;
+    }
+
     LinearLayout card(LinearLayout parent, int topMargin) {
         LinearLayout card = column();
         card.setBackground(shape(surface, 20, border));

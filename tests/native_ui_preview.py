@@ -68,12 +68,26 @@ def start():
     adb("shell", "am", "start", "-W", "-n", PACKAGE + "/org.offlineconvert.android.NativeMain")
 
 
+def open_downloads():
+    # Android remembers the last folder per caller. Opening the drawer there
+    # exposes two "Downloads" labels (current title and drawer destination).
+    for _ in range(3):
+        time.sleep(.6)
+        nodes = [n for n in screen().iter("node") if "documentsui" in n.get("package", "")]
+        if any(n.get("text") == "Downloads" for n in nodes):
+            print("DocumentsUI is in Downloads")
+            return
+        if nodes:
+            downloads()
+    raise AssertionError("Could not open Downloads")
+
+
 def source(path):
     remote = "/sdcard/Download/" + path.name
     adb("push", str(path), remote)
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
     click("^Choose files$")
-    downloads()
+    open_downloads()
     tap("^" + re.escape(path.name) + r"(?:$|[,\n])", "documentsui", timeout=30)
     expect("^Choose output format")
 
@@ -85,7 +99,7 @@ def search(term):
 
 def save():
     click("^Convert$")
-    downloads()
+    open_downloads()
     android_native.confirm_save()
 
 
@@ -154,7 +168,7 @@ def error_case(tmp):
     click("^File options")
     click("^Choose conversion steps")
     search("flac")
-    click(r"^.*\s+·\s+\.flac$")
+    click(r"^FLAC\s+·\s+\.flac$")
     click("^Use these steps$")
     save()
     expect("Conversion or save failed", 60)
@@ -169,7 +183,7 @@ def cancel_case(tmp):
     path = tmp / "Concert.wav"
     with wave.open(str(path), "wb") as target:
         target.setparams((1, 2, 44100, 44100*1200, "NONE", ""))
-        block = bytes(range(252)) * 350
+        block = os.urandom(88200)
         for _ in range(1200):
             target.writeframesraw(block)
     source(path)
@@ -177,11 +191,13 @@ def cancel_case(tmp):
     search("mp3")
     click("^(?-i:MP3)(?:$| )")
     click("^Convert$")
-    downloads()
+    open_downloads()
     tap("^Save$", "documentsui")
+    expect("^Cancel conversion$")
+    capture("08a-progress")
     click("^Cancel conversion$")
     expect("Conversion cancelled", 40)
-    capture("08-cancel")
+    capture("08b-cancel")
 
 
 def language_case(tmp):

@@ -1,0 +1,82 @@
+name: Native SQLite and CSV regression
+on:
+  push:
+    branches: [fix/native-sqlite-csv-roundtrip]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Check out exact SHA
+        run: |
+          git clone --quiet --no-checkout --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet --depth 2 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Build native Java UI and SQLite converters with test instrumentation
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          work="$RUNNER_TEMP/sqlite"
+          mkdir -p "$work/generated" "$work/classes"
+          "$bt/aapt2" compile --dir android/res -o "$work/common.zip"
+          "$bt/aapt2" compile --dir android/native/res -o "$work/native.zip"
+          sed '/<\/manifest>/i\    <instrumentation android:name="org.offlineconvert.android.DatabaseCheck" android:targetPackage="org.offlineconvert.android.nativeapp" />' android/native/AndroidManifest.xml > "$work/AndroidManifest.xml"
+          "$bt/aapt2" link -I "$jar" --manifest "$work/AndroidManifest.xml" --java "$work/generated" -o "$work/base.apk" "$work/common.zip" "$work/native.zip"
+          javac --release 8 -classpath "$jar" -d "$work/classes" "$work/generated/org/offlineconvert/android/nativeapp/R.java" android/native/java/*.java android/java/{OutputFile,OciLayer}.java tests/DatabaseCheck.java
+          mapfile -t classes < <(find "$work/classes" -name '*.class')
+          "$bt/d8" --min-api 28 --lib "$jar" --output "$work" "${classes[@]}"
+          cd "$work"
+          zip -q base.apk classes.dex
+          "$bt/zipalign" -f 4 base.apk aligned.apk
+          keytool -genkeypair -keystore test.p12 -storepass ephemeral -keypass ephemeral -alias test -dname "CN=Test" -validity 1 -keyalg RSA
+          "$bt/apksigner" sign --ks test.p12 --ks-pass pass:ephemeral --out test.apk aligned.apk
+      - name: Exercise Android SQLite and system picker offline
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 900x1600
+          adb shell wm density 200
+          adb install --no-incremental "$RUNNER_TEMP/sqlite/test.apk"
+          adb shell am instrument -w -r org.offlineconvert.android.nativeapp/org.offlineconvert.android.DatabaseCheck | tee "$RUNNER_TEMP/check"
+          grep -F 'database=passed' "$RUNNER_TEMP/check"
+          python3 tests/android_database.py

@@ -10,7 +10,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.ArrayAdapter;
+import java.util.List;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -18,24 +21,39 @@ import android.widget.TextView;
 
 final class NativeUi {
     private final Context context;
-    static final int PINE = 0xff19352c;
-    static final int LIME = 0xffe5f994;
+    static final int BLUE = 0xff2656df;
     final int background, surface, text, muted, border, accent, accentSurface, onAccent, disabled;
+    final int success, error;
     final boolean night;
 
     NativeUi(Context context) {
         this.context = context;
         night = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
             == Configuration.UI_MODE_NIGHT_YES;
-        background = night ? 0xff121c17 : 0xfff3f2e9;
-        surface = night ? 0xff202e26 : 0xfffffdf5;
-        text = night ? 0xfff5f4e7 : 0xff1c3028;
-        muted = night ? 0xffb5c6b9 : 0xff4d6257;
-        border = night ? 0xff3d5145 : 0xffd5ddd0;
-        accent = night ? LIME : PINE;
-        accentSurface = night ? 0xff31473a : 0xffe4eee3;
-        onAccent = night ? PINE : 0xfff6f7ec;
-        disabled = night ? 0xff314039 : 0xffdadfd3;
+        background = night ? 0xff101521 : 0xfff5f7fc;
+        surface = night ? 0xff1c2435 : Color.WHITE;
+        text = night ? 0xfff3f6ff : 0xff14203a;
+        muted = night ? 0xffb8c4dc : 0xff515f79;
+        border = night ? 0xff344158 : 0xffdce2ee;
+        accent = night ? 0xffa6c1ff : BLUE;
+        accentSurface = night ? 0xff243a61 : 0xffeaf0ff;
+        onAccent = night ? 0xff0d265c : Color.WHITE;
+        disabled = night ? 0xff2b3447 : 0xffe8ecf4;
+        success = night ? 0xff79e1bb : 0xff087056;
+        error = night ? 0xffffaa9e : 0xffb23528;
+    }
+
+    // Keep the reading column comfortable on tablets, including after a rotation.
+    LinearLayout workspace() {
+        LinearLayout view = new LinearLayout(context) {
+            @Override protected void onMeasure(int width, int height) {
+                int gutter = Math.max(0, (MeasureSpec.getSize(width) - dp(640)) / 2);
+                if (getPaddingLeft() != gutter) setPadding(gutter, 0, gutter, 0);
+                super.onMeasure(width, height);
+            }
+        };
+        view.setOrientation(LinearLayout.VERTICAL);
+        return view;
     }
 
     int dp(int value) {
@@ -90,29 +108,31 @@ final class NativeUi {
     Button action(String title, int fill, int ink, int outline, Runnable callback) {
         Button button = new Button(context);
         button.setText(title);
-        button.setTextSize(15);
+        button.setTextSize(16);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setAllCaps(false);
         button.setLetterSpacing(0);
-        button.setMinHeight(dp(50));
-        button.setMinimumHeight(dp(50));
+        button.setMinHeight(dp(54));
+        button.setMinimumHeight(dp(54));
         button.setMinWidth(dp(48));
         button.setMinimumWidth(dp(48));
-        button.setPadding(dp(16), dp(8), dp(16), dp(8));
+        button.setPadding(dp(16), dp(12), dp(16), dp(12));
         button.setStateListAnimator(null);
         android.graphics.drawable.StateListDrawable frames = new android.graphics.drawable.StateListDrawable();
         frames.addState(new int[]{-android.R.attr.state_enabled}, shape(disabled, 14, outline));
         frames.addState(new int[]{}, shape(fill, 14, outline));
         int[][] states = {{-android.R.attr.state_enabled}, {}};
         button.setTextColor(new ColorStateList(states, new int[]{muted, ink}));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33858e81), frames,
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x335b88ec), frames,
             shape(Color.WHITE, 14, 0)));
         button.setOnClickListener(view -> callback.run());
         return button;
     }
 
     Button icon(NativeGlyph.Mark mark, String description, Runnable callback) {
-        Button button = action("", background, text, 0, callback);
+        Button button = action("", Color.TRANSPARENT, text, 0, callback);
+        button.setMinimumHeight(dp(48));
+        button.setMinHeight(dp(48));
         button.setContentDescription(description);
         button.setPadding(dp(13), 0, dp(13), 0);
         button.setCompoundDrawablesWithIntrinsicBounds(new NativeGlyph(mark, text, dp(22)), null, null, null);
@@ -125,12 +145,47 @@ final class NativeUi {
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new NativeGlyph(mark, ink, dp(20)), null);
     }
 
+    void leading(TextView label, NativeGlyph.Mark mark, int ink) {
+        label.setCompoundDrawablePadding(dp(10));
+        label.setCompoundDrawablesRelativeWithIntrinsicBounds(new NativeGlyph(mark, ink, dp(22)), null, null, null);
+    }
+
+    TextView heading(String value, int size) {
+        TextView heading = label(value, size, text, true);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setLetterSpacing(-0.025f);
+        heading.setAccessibilityHeading(true);
+        return heading;
+    }
+
+    ArrayAdapter<String> rows(List<String> labels, boolean formats) {
+        return new ArrayAdapter<String>(context, android.R.layout.simple_list_item_1, labels) {
+            @Override public View getView(int position, View recycled, ViewGroup parent) {
+                TextView row = recycled instanceof TextView ? (TextView) recycled : label("", 16, text, false);
+                row.setPadding(dp(8), dp(13), dp(8), dp(13));
+                row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                row.setMinHeight(dp(56));
+                String value = getItem(position);
+                int split = value.indexOf(" · ");
+                if (formats && split > 0) {
+                    android.text.SpannableString line = new android.text.SpannableString(value);
+                    line.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, split, 0);
+                    line.setSpan(new android.text.style.ForegroundColorSpan(muted), split, value.length(), 0);
+                    row.setText(line);
+                } else row.setText(value);
+                if (formats) row.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+                    new NativeGlyph(NativeGlyph.Mark.ARROW, accent, dp(18)), null);
+                return row;
+            }
+        };
+    }
+
     TextView fileBadge(String extension) {
-        TextView badge = label(extension, 12, text, true);
+        TextView badge = label(extension, 13, accent, true);
         badge.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         badge.setGravity(Gravity.CENTER);
         badge.setMinWidth(dp(48));
-        badge.setMinHeight(dp(40));
+        badge.setMinHeight(dp(48));
         badge.setPadding(dp(5), 0, dp(5), 0);
         badge.setBackground(shape(accentSurface, 12, 0));
         badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -144,11 +199,11 @@ final class NativeUi {
         panel.setBackground(shape(surface, 24, 0));
         panel.setPadding(dp(18), dp(14), dp(18), dp(18));
         LinearLayout header = row();
-        TextView heading = label(title, 21, text, true);
-        heading.setAccessibilityHeading(true);
+        TextView heading = heading(title, 21);
+        heading.setMaxLines(2);
+        heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        Button dismiss = action("×", background, text, 0, dialog::dismiss);
-        dismiss.setContentDescription(close);
+        Button dismiss = icon(NativeGlyph.Mark.CLOSE, close, dialog::dismiss);
         header.addView(dismiss);
         panel.addView(header);
         add(panel, body, 12);
@@ -159,7 +214,8 @@ final class NativeUi {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.show();
-        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(Math.min(dp(640), context.getResources().getDisplayMetrics().widthPixels),
+            WindowManager.LayoutParams.WRAP_CONTENT);
         return dialog;
     }
 

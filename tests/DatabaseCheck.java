@@ -22,7 +22,9 @@ public final class DatabaseCheck extends Instrumentation {
             Context context = getTargetContext();
             File dir = Files.createTempDirectory(context.getCacheDir().toPath(), "db-test").toFile();
             File source = new File(dir, "source.db");
-            try (SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(source, null)) {
+            // Match the converter's SQLite flags so Android does not add android_metadata.
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(source.getPath(), null,
+                    SQLiteDatabase.CREATE_IF_NECESSARY | SQLiteDatabase.NO_LOCALIZED_COLLATORS)) {
                 db.execSQL("CREATE TABLE SQLiteX (a TEXT, b TEXT)");
                 db.execSQL("INSERT INTO SQLiteX VALUES ('',NULL),('one,two','ü')");
                 db.execSQL("CREATE TABLE ordinary (id INTEGER PRIMARY KEY AUTOINCREMENT)");

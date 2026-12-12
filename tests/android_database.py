@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from android_native import ACTIVITY, PACKAGE, confirm_save
-from android_webview import adb, downloads, tap, wait_for_offline
+from android_webview import adb, downloads, screen, tap, wait_for_offline
 
 
 def main():
@@ -30,16 +30,25 @@ def main():
         downloads()
         confirm_save()
         path = Path(temp) / "saved.db"
-        for _ in range(30):
-            pull = subprocess.run(["adb", "pull", "/sdcard/Download/records.db", str(path)], capture_output=True)
+        for _ in range(20):
+            # Providers can append their MIME-specific suffix to the suggested name.
+            files = adb("shell", "find /storage/emulated/0 -type f -name 'records*' 2>/dev/null || true").splitlines()
+            outputs = [name for name in files if not name.endswith(".csv")]
+            if not outputs:
+                time.sleep(1)
+                continue
+            assert len(outputs) == 1, outputs
+            pull = subprocess.run(["adb", "pull", outputs[0], str(path)], capture_output=True)
             if not pull.returncode and path.stat().st_size > 0:
+                print("Saved document:", outputs[0], flush=True)
                 with sqlite3.connect(path) as db:
                     rows = db.execute("SELECT value FROM records ORDER BY rowid").fetchall()
                 assert rows == [("alpha",), ("",), ('comma,quote"',), ("",)], rows
                 print("DocumentsUI CSV → SQLite: four rows including both quoted empty strings verified")
                 return
             time.sleep(1)
-        raise AssertionError("No saved SQLite database")
+        labels = [n.get("text") for n in screen().iter("node") if n.get("text")]
+        raise AssertionError(f"No saved SQLite database: {files}, {labels}")
 
 
 if __name__ == "__main__":

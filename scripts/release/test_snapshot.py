@@ -9,7 +9,7 @@ class SnapshotTest(unittest.TestCase):
         self.latest = Mock(return_value={"latest": True})
         self.lock = Path("android/native/engine.lock.json")
 
-    def choose(self, event="push", tag="native-v0.15"):
+    def choose(self, event="push", tag="native-v0.16"):
         return snapshot.select(event, "refs/heads/main", tag, self.lock, self.latest)
 
     def test_defaults(self):
@@ -32,7 +32,7 @@ class SnapshotTest(unittest.TestCase):
             with patch("snapshot.git", side_effect=args), self.assertRaises(ValueError):
                 self.choose()
         with patch("snapshot.git", return_value=snapshot.REQUEST), self.assertRaises(ValueError):
-            self.choose(tag="native-v0.16")
+            self.choose(tag="native-v0.17")
         self.latest.assert_not_called()
 
 

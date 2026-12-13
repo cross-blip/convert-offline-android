@@ -32,10 +32,10 @@ fi
 git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
 if ! gh release view "$tag" >/dev/null 2>&1; then
     changes=""
-    if [[ "$VERSION_CODE" == 16 && "$(jq -r .revision android/native/engine.lock.json)" == a88d379a82cca0d967f556c3b58d1dd2cf7e37bc ]]; then
-        changes="Redesigned Native UI. SQLite/CSV preserves user tables, quoted empty strings and NULL. Uses the verified 0.15 engine snapshot (92 modules).
+    if [[ "$VERSION_CODE" == 17 ]]; then
+        changes="Preserves NULL rows in single-column SQLite/CSV round trips and distinguishes them from quoted empty strings.
 
-Yenilenen Native arayüzü. SQLite/CSV dönüşümünde kullanıcı tabloları, boş metin ve NULL korunur. Doğrulanmış 0.15 motorunu kullanır (92 modül).
+Tek sütunlu SQLite/CSV dönüşümünde NULL satırları korunur ve tırnaklı boş metinden ayrı tutulur.
 
 "
     fi

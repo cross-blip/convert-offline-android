@@ -33,8 +33,8 @@ if reserved and max(reserved) >= number:
     top = max(reserved)
     at_head = subprocess.check_output(["git", "tag", "--points-at", "HEAD"], text=True).splitlines()
     number = top if f"native-v0.{top}" in at_head and old == lock else top + 1
-if pinned and (number != 16 or current != 15 or 16 in reserved or diff.returncode != 1):
-    raise ValueError("Snapshot request is restricted to the untagged Native 0.16 candidate")
+if pinned and (number != 17 or current != 16 or 17 in reserved or diff.returncode != 1):
+    raise ValueError("Snapshot request is restricted to the untagged Native 0.17 candidate")
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     print("changed=" + str(bool(diff.returncode or old != lock or latest < 13)).lower(), file=out)
     print("code=" + str(number), file=out)

@@ -216,7 +216,9 @@ final class NativeData {
                 db.execSQL("CREATE TABLE "+table+" ("+String.join(",",columns)+")");
                 try (SQLiteStatement insert=db.compileStatement("INSERT INTO "+table+" VALUES ("+String.join(",",placeholders)+")")) {
                     for (List<String> row=first;row!=null;row=readRow(reader)) {
-                        if (row.size()==1 && row.get(0)==null) continue;
+                        // A blank record represents NULL in a single-column CSV.
+                        // Keep skipping blank lines in multi-column CSV files.
+                        if (columns.size()>1 && row.size()==1 && row.get(0)==null) continue;
                         if (row.size()>columns.size()) throw new IOException("CSV row exceeds column count");
                         insert.clearBindings();
                         for (int i=0;i<row.size();i++) if (row.get(i)!=null) insert.bindString(i+1,row.get(i));

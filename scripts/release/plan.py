@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from xml.etree import ElementTree
 from upstream import LOCK, resolve
+from snapshot import select
 
 manifest = Path("android/native/AndroidManifest.xml")
 ns = "{http://schemas.android.com/apk/res/android}"
@@ -14,7 +15,7 @@ if not re.fullmatch(r"native-v0\.\d+", tag):
     raise ValueError(f"Unexpected latest release: {tag}")
 latest = int(tag.split(".")[-1])
 old = json.loads(LOCK.read_text())
-lock = resolve()
+lock, pinned = select(os.getenv("GITHUB_EVENT_NAME"), os.getenv("GITHUB_REF"), tag, LOCK, resolve)
 paths = ["android/native", "android/res", "android/java/OciLayer.java", "android/java/OutputFile.java",
          "scripts/prepare-engine.sh", ":(exclude,glob)**/README*.md"]
 diff = subprocess.run(["git", "diff", "--quiet", tag, "HEAD", "--", *paths])
@@ -32,6 +33,8 @@ if reserved and max(reserved) >= number:
     top = max(reserved)
     at_head = subprocess.check_output(["git", "tag", "--points-at", "HEAD"], text=True).splitlines()
     number = top if f"native-v0.{top}" in at_head and old == lock else top + 1
+if pinned and (number != 16 or current != 15 or 16 in reserved or diff.returncode != 1):
+    raise ValueError("Snapshot request is restricted to the untagged Native 0.16 candidate")
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     print("changed=" + str(bool(diff.returncode or old != lock or latest < 13)).lower(), file=out)
     print("code=" + str(number), file=out)

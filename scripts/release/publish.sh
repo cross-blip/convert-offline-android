@@ -31,7 +31,15 @@ fi
 # A concurrent source push must cause a retry on the newer main.
 git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
 if ! gh release view "$tag" >/dev/null 2>&1; then
-    gh release create "$tag" --verify-tag --draft --title "Convert Offline Native 0.$VERSION_CODE (Preview / Ön sürüm)" --notes "Native 0.11 and earlier must be uninstalled before installing this release or a later one because the APK signing certificate changed. Native 0.11 ve önceki sürümler, APK imzası değiştiği için bu veya daha yeni bir sürüm kurulmadan önce kaldırılmalıdır. Android 9+ · The APK without a suffix is universal. Architecture APKs: arm64-v8a (ARM64), armeabi-v7a (ARMv7), and x86_64. Convert to it! revision: $(jq -r .revision android/native/engine.lock.json)."
+    changes=""
+    if [[ "$VERSION_CODE" == 16 && "$(jq -r .revision android/native/engine.lock.json)" == a88d379a82cca0d967f556c3b58d1dd2cf7e37bc ]]; then
+        changes="Redesigned Native UI. SQLite/CSV preserves user tables, quoted empty strings and NULL. Uses the verified 0.15 engine snapshot (92 modules).
+
+Yenilenen Native arayüzü. SQLite/CSV dönüşümünde kullanıcı tabloları, boş metin ve NULL korunur. Doğrulanmış 0.15 motorunu kullanır (92 modül).
+
+"
+    fi
+    gh release create "$tag" --verify-tag --draft --title "Convert Offline Native 0.$VERSION_CODE (Preview / Ön sürüm)" --notes "${changes}Native 0.11 and earlier must be uninstalled before installing this release or a later one because the APK signing certificate changed. Native 0.11 ve önceki sürümler, APK imzası değiştiği için bu veya daha yeni bir sürüm kurulmadan önce kaldırılmalıdır. Android 9+ · The APK without a suffix is universal. Architecture APKs: arm64-v8a (ARM64), armeabi-v7a (ARMv7), and x86_64. Convert to it! revision: $(jq -r .revision android/native/engine.lock.json)."
 fi
 test "$(gh release view "$tag" --json isDraft -q .isDraft)" = true
 gh release upload "$tag" "$apk" "$apk.sha256" "$work"/variants/* --clobber

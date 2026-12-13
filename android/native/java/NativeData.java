@@ -120,7 +120,7 @@ final class NativeData {
     List<NativePipeline.Result> exportTables(File source, File dir) throws IOException {
         List<NativePipeline.Result> results=new ArrayList<>();
         try (SQLiteDatabase db=SQLiteDatabase.openDatabase(source.getPath(),null,SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
-             Cursor tables=db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",null)) {
+             Cursor tables=db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND lower(name) NOT GLOB 'sqlite_*' ORDER BY name",null)) {
             while (tables.moveToNext()) {
                 converter.check();
                 String table=tables.getString(0);
@@ -132,7 +132,7 @@ final class NativeData {
                         converter.check();
                         List<String> fields=new ArrayList<>();
                         for (int i=0;i<rows.getColumnCount();i++) {
-                            if (rows.isNull(i)) fields.add("");
+                            if (rows.isNull(i)) fields.add(null);
                             else if (rows.getType(i)==Cursor.FIELD_TYPE_BLOB) fields.add(OciLayer.hex(rows.getBlob(i)));
                             else fields.add(rows.getString(i));
                         }
@@ -150,17 +150,23 @@ final class NativeData {
         for (int i=0;i<fields.size();i++) {
             if (i!=0) w.write(',');
             String value=fields.get(i);
-            if (value.indexOf(',')>=0 || value.indexOf('"')>=0 || value.indexOf('\n')>=0 || value.indexOf('\r')>=0)
+            if (value == null) continue;
+            if (value.isEmpty() || value.indexOf(',')>=0 || value.indexOf('"')>=0 || value.indexOf('\n')>=0 || value.indexOf('\r')>=0)
                 w.write("\""+value.replace("\"","\"\"")+"\"");
             else w.write(value);
         }
         w.write('\n');
     }
 
+    // Quoted empty text is a value. An omitted field keeps the SQLite NULL binding.
+    private static String csvValue(StringBuilder value, boolean fieldQuoted) {
+        return !fieldQuoted && value.length()==0 ? null : value.toString();
+    }
+
     private List<String> readRow(PushbackReader reader) throws IOException {
         List<String> fields=new ArrayList<>();
         StringBuilder value=new StringBuilder();
-        boolean quoted=false, touched=false;
+        boolean quoted=false, fieldQuoted=false, touched=false;
         for (int c; (c=reader.read())!=-1;) {
             converter.check();
             touched=true;
@@ -171,16 +177,23 @@ final class NativeData {
                     if (next=='"') value.append('"');
                     else { quoted=false; if (next!=-1) reader.unread(next); }
                 }
-            } else if (c=='"' && value.length()==0) quoted=true;
-            else if (c==',') { fields.add(value.toString()); value.setLength(0); }
+            } else if (c=='"' && value.length()==0) {
+                quoted=true;
+                fieldQuoted=true;
+            }
+            else if (c==',') {
+                fields.add(csvValue(value, fieldQuoted));
+                fieldQuoted=false;
+                value.setLength(0);
+            }
             else if (c=='\r' || c=='\n') {
                 if (c=='\r') { int next=reader.read(); if (next!='\n' && next!=-1) reader.unread(next); }
-                fields.add(value.toString()); return fields;
+                fields.add(csvValue(value, fieldQuoted)); return fields;
             } else value.append((char)c);
         }
         if (quoted) throw new IOException("Unclosed quoted CSV field");
         if (!touched) return null;
-        fields.add(value.toString()); return fields;
+        fields.add(csvValue(value, fieldQuoted)); return fields;
     }
 
     void importCsv(File source, File out, String name) throws IOException {
@@ -192,21 +205,21 @@ final class NativeData {
             List<String> first=readRow(reader);
             List<String> columns=new ArrayList<>(), placeholders=new ArrayList<>();
             for (int i=0;i<header.size();i++) {
-                String value=first!=null && i<first.size() ? first.get(i) : "";
+                String value=first!=null && i<first.size() && first.get(i)!=null ? first.get(i) : "";
                 String type="TEXT";
                 try { Long.parseLong(value); type="INTEGER"; }
                 catch (NumberFormatException notInteger) { try { Double.parseDouble(value); type="REAL"; } catch (NumberFormatException ignored) {} }
-                columns.add(ident(header.get(i))+" "+type); placeholders.add("?");
+                columns.add(ident(Objects.toString(header.get(i), ""))+" "+type); placeholders.add("?");
             }
             db.beginTransaction();
             try {
                 db.execSQL("CREATE TABLE "+table+" ("+String.join(",",columns)+")");
                 try (SQLiteStatement insert=db.compileStatement("INSERT INTO "+table+" VALUES ("+String.join(",",placeholders)+")")) {
                     for (List<String> row=first;row!=null;row=readRow(reader)) {
-                        if (row.size()==1 && row.get(0).isEmpty()) continue;
+                        if (row.size()==1 && row.get(0)==null) continue;
                         if (row.size()>columns.size()) throw new IOException("CSV row exceeds column count");
                         insert.clearBindings();
-                        for (int i=0;i<row.size();i++) if (!row.get(i).isEmpty()) insert.bindString(i+1,row.get(i));
+                        for (int i=0;i<row.size();i++) if (row.get(i)!=null) insert.bindString(i+1,row.get(i));
                         insert.executeInsert();
                     }
                 }

@@ -11,6 +11,7 @@ final class SiteOptions {
     private SiteOptions(){}
     static void edit(Activity a,boolean tr,NativeFormat format,JSONObject current,Consumer<JSONObject> finish){
         JSONObject schema=NativeSite.schema(format);
+        NativeUi ui = new NativeUi(a);
         LinearLayout form=new LinearLayout(a);
         form.setOrientation(LinearLayout.VERTICAL);
         int padding=Math.round(20*a.getResources().getDisplayMetrics().density);
@@ -21,8 +22,9 @@ final class SiteOptions {
             String key=it.next();JSONObject spec=schema.optJSONObject(key);
             if(spec==null)spec=new JSONObject();
             specs.put(key,spec);
-            TextView label=new TextView(a);label.setText(spec.optString("label",key)+
-                (spec.has("unit")?" ("+spec.optString("unit")+")":""));form.addView(label);
+            TextView label = ui.label(spec.optString("label",key)+
+                (spec.has("unit")?" ("+spec.optString("unit")+")":""), 15, ui.text, true);
+            ui.add(form, label, 10);
             JSONArray choices=spec.optJSONArray("values");
             if(choices!=null){
                 List<String> labels=new ArrayList<>();labels.add(tr?"Otomatik":"Auto");
@@ -37,6 +39,10 @@ final class SiteOptions {
                 if(isNumeric(key,spec))edit.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
                 edit.setText(current.optString(key,""));fields.put(key,edit);form.addView(edit);
             }
+            android.view.View field = fields.get(key);
+            field.setId(android.view.View.generateViewId());
+            label.setLabelFor(field.getId());
+            field.setMinimumHeight(ui.dp(52));
         }
         ScrollView scroll=new ScrollView(a);scroll.addView(form);
         AlertDialog d=new AlertDialog.Builder(a).setTitle(format.label).setView(scroll).setNegativeButton(android.R.string.cancel,null)

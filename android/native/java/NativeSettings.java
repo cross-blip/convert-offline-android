@@ -77,6 +77,7 @@ final class NativeSettings {
             });
             return;
         }
+        NativeUi ui = new NativeUi(activity);
         LinearLayout fields=new LinearLayout(activity);
         fields.setOrientation(LinearLayout.VERTICAL);
         int margin=(int)(20*activity.getResources().getDisplayMetrics().density);
@@ -91,8 +92,12 @@ final class NativeSettings {
         int[] values=current.values();
         for (int i=0;i<labels.length;i++) {
             if (!show[i]) continue;
-            TextView label=new TextView(activity); label.setText(labels[i]); fields.addView(label);
+            TextView label = ui.label(labels[i], 15, ui.text, true);
+            ui.add(fields, label, 10);
             EditText input=new EditText(activity);
+            input.setId(android.view.View.generateViewId());
+            label.setLabelFor(input.getId());
+            input.setMinHeight(ui.dp(52));
             input.setInputType(InputType.TYPE_CLASS_NUMBER);
             input.setSingleLine(); input.setHint(tr?"Otomatik":"Auto"); input.setSelectAllOnFocus(true);
             if (values[i]!=0) input.setText(String.valueOf(values[i]));

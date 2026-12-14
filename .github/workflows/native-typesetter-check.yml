@@ -1,0 +1,89 @@
+name: Native typesetter smoke
+on:
+  push:
+    branches: [maintenance/termux-openssl3]
+permissions:
+  contents: read
+jobs:
+  typesetters:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Check out exact revision
+        run: |
+          git clone --quiet --no-checkout --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Stage real Termux packages and inspect ELF dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq patchelf
+          python3 android/native/prepare-typesetters.py engine arm64-v8a x86_64 armeabi-v7a
+          for abi in arm64-v8a x86_64 armeabi-v7a; do
+            lib="engine/lib/$abi"
+            machine='AArch64'
+            case "$abi" in x86_64) machine='X86-64';; armeabi-v7a) machine='ARM';; esac
+            for stem in libssl libcrypto; do
+              readelf -h "$lib/$stem.so" | grep -E "Machine:.*$machine"
+              test "$(patchelf --print-soname "$lib/$stem.so")" = "$stem.so"
+              readelf -d "$lib/$stem.so"
+            done
+            patchelf --print-needed "$lib/libssl.so" | grep -Fx libcrypto.so
+            readelf -d "$lib/libconvert_typst.so"
+            readelf -d "$lib/libconvert_pandoc.so"
+            if readelf -d "$lib/libconvert_typst.so" "$lib/libconvert_pandoc.so" |
+               grep -E 'lib(ssl|crypto)\.so\.[34]'; then exit 1; fi
+          done
+      - name: Convert Markdown and Typst in offline Android 15
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools "system-images;android-35;google_apis;x86_64"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          remote=/data/local/tmp/typesetters
+          adb shell mkdir -p "$remote"
+          adb push engine/lib/x86_64/. "$remote/"
+          printf '# Typesetter smoke\n' > "$RUNNER_TEMP/test.md"
+          printf '= Typesetter smoke\n' > "$RUNNER_TEMP/test.typ"
+          adb push "$RUNNER_TEMP/test.md" "$RUNNER_TEMP/test.typ" "$remote/"
+          adb shell "cd $remote && chmod 755 libconvert_*.so && export LD_LIBRARY_PATH=\$PWD && ./libconvert_pandoc.so -f markdown -t html test.md -o out.html && ./libconvert_typst.so compile --root . test.typ out.pdf"
+          adb shell "grep -F 'Typesetter smoke' $remote/out.html"
+          adb shell "head -c 5 $remote/out.pdf" | grep -Fx '%PDF-'

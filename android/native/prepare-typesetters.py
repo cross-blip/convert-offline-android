@@ -38,6 +38,10 @@ for abi in abis:
                 shutil.copyfile(prefix / "bin" / package, dest.with_suffix(".tmp"))
                 dest.with_suffix(".tmp").chmod(0o755)
                 dest.with_suffix(".tmp").replace(dest)
+            if package == "openssl3":
+                # The compatibility package ships only the versioned libraries.
+                for stem in ("libssl", "libcrypto"):
+                    shutil.copyfile(prefix / "lib" / f"{stem}.so.3", target / f"{stem}.so")
             for library in (prefix / "lib").glob("lib*.so"):
                 if library.name in ("libgmpxx.so", "libssl3.so", "libapps.so", "liblua++5.4.so", "libcharset.so"): continue
                 shutil.copyfile(library, target / library.name)

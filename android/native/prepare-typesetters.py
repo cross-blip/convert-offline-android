@@ -22,8 +22,17 @@ for abi in abis:
         archive = downloads / Path(item["path"]).name
         if not archive.exists():
             temp = archive.with_suffix(".part")
-            subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "180",
-                            "https://packages.termux.dev/apt/termux-main/" + item["path"], "-o", temp], check=True)
+            origin = "https://packages.termux.dev/apt/termux-main/"
+            download = ["curl", "-fsSL", "--retry", "3", "--max-time", "180"]
+            try:
+                subprocess.run([*download, origin + item["path"], "-o", temp], check=True)
+            except subprocess.CalledProcessError:
+                if package != "typst" or "typst_0.15.1_" not in item["path"]:
+                    raise
+                # The rolling pool removed this OpenSSL 3 build. The mirror copy
+                # must still pass the original lock checksum below.
+                mirror = "https://mirrors.ustc.edu.cn/termux/apt/termux-main/"
+                subprocess.run([*download, mirror + item["path"], "-o", temp], check=True)
             if hashlib.sha256(temp.read_bytes()).hexdigest() != item["sha256"]:
                 raise ValueError(f"Checksum mismatch for {package}")
             temp.replace(archive)

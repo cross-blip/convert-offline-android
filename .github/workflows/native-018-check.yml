@@ -1,4 +1,4 @@
-name: Native 0.18 archive and BRUH checks
+name: Native 0.18 archive and image checks
 on:
   push:
     branches: [rc/native-018]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - name: Check out exact SHA
         run: |
@@ -44,6 +44,33 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq patchelf zstd
             python3 tests/stage_candidate_zstd.py "$work"
+            ndk_version=28.2.13676358
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk_version"
+            bash android/native/build-jxr-engine.sh "$ANDROID_HOME/ndk/$ndk_version" "$work/jxr" arm64-v8a armeabi-v7a x86_64
+            for machine in arm64-v8a armeabi-v7a x86_64; do
+              readelf -h "$work/jxr/lib/$machine/libconvert_jxr.so" | grep Machine
+            done
+            mkdir "$work/jxr-host"
+            tar -xf "$work/jxr/sources/jxrlib-1.4.9.tar.xz" --strip-components=1 -C "$work/jxr-host"
+            make -C "$work/jxr-host" -j 4 > "$RUNNER_TEMP/jxr-host.log" 2>&1 || { tail -80 "$RUNNER_TEMP/jxr-host.log"; exit 1; }
+            python3 - "$work" <<'PYBMP'
+          from pathlib import Path
+          import struct, sys
+          # 2 x 2, 24-bit, RGB red, with two padding bytes per BMP row.
+          bmp = struct.pack("<2sIHHI", b"BM", 70, 0, 0, 54)
+          bmp += struct.pack("<IiiHHIIiiII", 40, 2, 2, 1, 24, 0, 16, 2835, 2835, 0, 0)
+          bmp += (bytes([0,0,255,0,0,255,0,0])) * 2
+          (Path(sys.argv[1]) / "fixture.bmp").write_bytes(bmp)
+          PYBMP
+            "$work/jxr-host/build/JxrEncApp" -i "$work/fixture.bmp" -o "$work/fixture.jxr" -q 1 -c 0
+            python3 - "$work" <<'PYJXR'
+          import sys, zipfile
+          from pathlib import Path
+          work = Path(sys.argv[1])
+          with zipfile.ZipFile(work / "x86_64.apk", "a", compression=zipfile.ZIP_DEFLATED) as apk:
+              apk.write(work / "jxr/lib/x86_64/libconvert_jxr.so", "lib/x86_64/libconvert_jxr.so")
+              apk.write(work / "fixture.jxr", "assets/fixture.jxr")
+          PYJXR
             "$bt/zipalign" -P 16 -f 4 "$work/$abi.apk" "$work/aligned.apk"
             apk="$work/Convert-Offline-Preview-$abi.apk"
             "$bt/apksigner" sign --ks "$work/test.p12" --ks-pass pass:ephemeral --out "$apk" "$work/aligned.apk"
@@ -105,3 +132,34 @@ jobs:
           zstd -dc "$RUNNER_TEMP/candidate.tar.zst" | cmp - "$RUNNER_TEMP/expected.tar"
           echo "TAR.ZST decoded bytes match original TAR"
           python3 -u tests/native_018_ui.py
+  build:
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [armeabi-v7a, arm64-v8a, x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: {go-version: '1.20.14', cache: false}
+      - name: Prepare toolchains
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y patchelf nasm yasm libtool-bin libicu-dev ninja-build python3-fonttools python3-brotli
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install fonttools brotli Pillow
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'
+          echo "GO120=$(command -v go)" >> "$GITHUB_ENV"
+          case "$ABI" in armeabi-v7a) target=armv7-linux-androideabi;; arm64-v8a) target=aarch64-linux-android;; x86_64) target=x86_64-linux-android;; esac
+          rustup target add "$target"
+      - name: Compile and audit the native engine
+        run: |
+          ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py
+          bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/engine "$ABI"
+          python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/coverage.csv"

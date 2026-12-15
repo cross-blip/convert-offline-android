@@ -25,7 +25,7 @@ with (
             raise SystemExit(f"Unexpected ABI: {abi}")
         expected = {"libhermesvmlean.so", "libsass_snapshot.so"}
         for tool in ("ffmpeg", "mupdf", "magick", "imagefull", "archive", "pandoc", "typst", "model", "site", "sound", "flo",
-                     "clang", "link", "gojs", "wasi", "wasm2wat", "wat2wasm", "sevenzip", "speech", "woffenc", "woffdec", "dartsass"):
+                     "clang", "link", "gojs", "wasi", "wasm2wat", "wat2wasm", "sevenzip", "speech", "woffenc", "woffdec", "dartsass", "jxr", "zstd"):
             expected.add(f"libconvert_{tool}.so")
         files = sorted(ffmpeg.parent.glob("lib*.so"))
         missing = expected - {f.name for f in files}
@@ -47,6 +47,8 @@ with (
     for notice in sorted((engine / "notices").glob("*")):
         apk.write(notice, f"assets/licenses/{notice.name}")
     if os.environ.get("INCLUDE_ENGINE_SOURCES", "1") == "1":
+        source = engine / "sources/jxrlib-1.4.9.tar.xz"
+        apk.write(source, f"assets/source/engines/{source.name}", compress_type=zipfile.ZIP_STORED)
         source = engine / "sources/libarchive-3.8.7.tar.xz"
         apk.write(source, f"assets/source/engines/{source.name}", compress_type=zipfile.ZIP_STORED)
         for name in archives:

@@ -567,6 +567,7 @@ enum NativeFormat {
     SITE_ZSTD_ZST("site", "zstd/zst", "zst", "application/zstd", "zstd compressed tar archive \u00b7 zstd", false),
     SITE_SVGZ_SVG("site", "svgz/svg", "svg", "image/svg+xml", "Scalable Vector Graphics \u00b7 svgz", false),
     SITE_SVGZ_SVGZ("site", "svgz/svgz", "svgz", "image/svg+xml", "Compressed Scalable Vector Graphics \u00b7 svgz", false),
+    SITE_JXR_PNG("site", "jxr/png", "png", "image/png", "Portable Network Graphics \u00b7 jxr", false),
     SITE_BRUH_PNG("site", "bruh/png", "png", "image/png", "Portable Network Graphics \u00b7 bruh", false),
     SITE_BRUH_BRUH("site", "bruh/bruh", "bruh", "image/x-bruh", "BRUH Image \u00b7 bruh", false),
     DATA_DB("data","db","db","application/vnd.sqlite3","SQLite",false),

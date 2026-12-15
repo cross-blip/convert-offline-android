@@ -87,6 +87,18 @@ public final class ArchiveRoutesCheck extends Instrumentation {
                     bitmap.getPixel(0,0)!=0xffff0000 || bitmap.getPixel(1,0)!=0xff0000ff)
                     throw new AssertionError("BRUH RGB mismatch");
             } finally { bitmap.recycle(); }
+            Path jpegXr = root.resolve("fixture.jxr");
+            try (InputStream fixture = context.getAssets().open("fixture.jxr")) {
+                Files.copy(fixture, jpegXr);
+            }
+            File jpegXrPng = run(context, root, NativeFormat.SITE_JXR_PNG, null,
+                new String[]{"fixture.jxr"}, jpegXr.toFile()).get(0).file;
+            bitmap = BitmapFactory.decodeFile(jpegXrPng.getPath());
+            try {
+                if (bitmap.getWidth()!=2 || bitmap.getHeight()!=2 ||
+                    (bitmap.getPixel(0,0) & 0x00ffffff)!=0x00ff0000)
+                    throw new AssertionError("JPEG XR pixel mismatch");
+            } finally { bitmap.recycle(); }
             status.putString("archives", "passed");
             finish(Activity.RESULT_OK, status);
         } catch (Throwable failure) {

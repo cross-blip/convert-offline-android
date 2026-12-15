@@ -662,6 +662,8 @@ final class NativeSiteIndex {
         module("svgz", "tools", "svg\tsvg\tsvg\timage/svg+xml\nsvgz\tsvgz\tsvgz\timage/svg+xml");
         target(NativeFormat.SITE_SVGZ_SVG, "svg", "{}");
         target(NativeFormat.SITE_SVGZ_SVGZ, "svgz", "{}");
+        module("jxr", "tools", "jxr\tjxr\tjxr\timage/jxr");
+        target(NativeFormat.SITE_JXR_PNG, "png", "{}");
         module("bruh", "tools", "png\tpng\tpng\timage/png\nbruh\tbruh\tbruh\timage/x-bruh");
         target(NativeFormat.SITE_BRUH_PNG, "png", "{}");
         target(NativeFormat.SITE_BRUH_BRUH, "bruh", "{\"width\":true,\"height\":true}");

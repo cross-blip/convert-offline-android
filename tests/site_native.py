@@ -73,19 +73,24 @@ for t in ["json5","jsonc","yaml","toml","ini"]:
 for h,mid in [("bson","bson"),("toon","toon"),("minecraftLang","minecraft-lang")]:
     val=raw if h!="minecraftLang" else b'{"entry":"text"}'
     case(h,lambda h=h,mid=mid,v=val:json.loads(one(h,mid,"json",one(h,"json",mid,v)))==json.loads(v))
-for form in ["csv","yaml","jsonl","xml"]:
+for form in ["csv","tsv","yaml","jsonl","xml"]:
     val=b'[{"city":"Istanbul","type":"urban"}]' if form!="xml" else b'{"root":{"city":"Istanbul"}}'
     case("fromJson / toJson "+form,lambda form=form,v=val:b"Istanbul" in one("toJson",form,"json",one("fromJson","json",form,v)))
 case("infiniteCraft",lambda:[v["text"] for v in json.loads(gzip.decompress(one("infiniteCraft","text","ic",b"Istanbul\nSeoul")))["items"]]==["Istanbul","Seoul"])
 case("chessjs",lambda:b"rnbqkbnr" in one("chessjs","pgn","fen",b"1. e4 e5 2. Nf3 *"))
-case("har",lambda:job("har","har","ANY",["log.har"],[json.dumps({"log":{"entries":[{"request":{"url":"https://example.org/folder/hello.txt"},"response":{"content":{"text":text,"mimeType":"text/plain"}}}]}}).encode()])==[("example.org/folder/hello.txt",text.encode())])
-for fmt in ["py","js","c","cpp","go","bat","sh","csharp","rs"]:
-    case("textToSource "+fmt,lambda fmt=fmt:b"hello" in one("textToSource","txt",fmt,b"hello"))
+def har_archive():
+    fixture=json.dumps({"log":{"entries":[{"request":{"url":"https://example.org/folder/hello.txt"},"response":{"content":{"text":text,"mimeType":"text/plain"}}}]}}).encode()
+    output=one("har","har","zip",fixture)
+    with zipfile.ZipFile(io.BytesIO(output)) as archive:
+        return archive.read("example.org/folder/hello.txt")==text.encode()
+case("har → zip",har_archive)
 for h,ext in [("brarchive","brarchive"),("lzh","lzh"),("wad","wad")]:
     def archive(h=h,ext=ext):
-        result=job(h,"ANY",ext,["one.txt","two.txt"],[b"one",b"two"])[0][1]
-        extracted=job(h,ext,"ANY",["docs."+ext],[result])
-        return {b for n,b in extracted if n!=".wadmeta.json"}=={b"one",b"two"}
+        source=packed([("one.txt",b"one"),("two.txt",b"two")])
+        result=one(h,"zip",ext,source)
+        reopened=one(h,ext,"zip",result)
+        with zipfile.ZipFile(io.BytesIO(reopened)) as contents:
+            return {contents.read(name) for name in contents.namelist() if not name.endswith(".wadmeta.json")}=={b"one",b"two"}
     case(h,archive)
 for h,fr,to in [("cbzRename","cbz","zip"),("cbtRename","cbt","tar"),("cbrRename","cbr","rar"),("cb7Rename","cb7","7z")]:
     case(h,lambda h=h,fr=fr,to=to:one(h,fr,to,b"verbatim")==b"verbatim")

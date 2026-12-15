@@ -163,3 +163,9 @@ jobs:
           ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py
           bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/engine "$ABI"
           python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/coverage.csv"
+      - name: Check compiled workers and native catalog on x86_64
+        if: matrix.abi == 'x86_64'
+        run: |
+          sudo apt-get install -y ffmpeg
+          ln -s build/engine engine
+          bash scripts/release/test-engine.sh

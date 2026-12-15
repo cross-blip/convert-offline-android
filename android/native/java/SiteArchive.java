@@ -93,7 +93,7 @@ final class SiteArchive {
         return NativeSite.relative(path, "");
     }
 
-    private static void zip(NativeConverter cv, File dir, List<String> names, File output, int level)
+    static void zip(NativeConverter cv, File dir, List<String> names, File output, int level)
             throws IOException {
         if (names.size() > ArchiveStreams.MAX_ENTRIES) throw new IOException("Too many ZIP entries");
         Set<String> seen = new HashSet<>();

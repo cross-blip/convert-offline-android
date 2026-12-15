@@ -84,12 +84,13 @@ final class NativeSite {
     static boolean combined(NativeFormat t){
         String h=handler(t);
         return h.equals("imageToIcs")||h.equals("comicsPacker")||h.equals("ImageMagick") && Arrays.asList("GIF","MNG","TIFF","TIF","MIFF","PDF","PS","PS2","PS3","ICO","PSD","APNG","WEBP").contains(codec(t))||h.equals("FFmpeg")&&!codec(t).equals("sap")||
-                (h.equals("brarchive")||h.equals("lzh")||h.equals("wad")||h.equals("sevenZip")||h.equals("jszip")) && !id(t).equals("ANY");
+                (h.equals("sevenZip")||h.equals("jszip")) && !id(t).equals("ANY");
     }
     static boolean packable(NativeFormat format,List<String> names){
         if(!isSite(format)||id(format).equals("ANY"))return false;
         String h=handler(format);
-        if(h.equals("lzh")||h.equals("wad")||h.equals("brarchive")||h.equals("sevenZip")||h.equals("jszip"))return true;
+        if (zipInputArchive(h)) return !codec(format).equals("zip");
+        if(h.equals("sevenZip")||h.equals("jszip"))return true;
         if(!h.equals("comicsPacker"))return false;
         String first=null;
         for(String name:names){
@@ -98,6 +99,9 @@ final class NativeSite {
             first=kind;
         }
         return !("gif".equals(first)&&names.size()==1);
+    }
+    private static boolean zipInputArchive(String module) {
+        return module.equals("brarchive") || module.equals("lzh") || module.equals("wad");
     }
     private static String choose(Rule rule,String name,String mime,String id){
         if(id!=null)return rule.byId.containsKey(id)?rule.byId.get(id):rule.byId.get("ANY");
@@ -170,6 +174,13 @@ final class NativeSite {
                 files.put(new JSONObject().put("name",names.get(i)));
             }
             JSONObject options=converter.settings.siteOptions(target);
+            if ("pack:originals".equals(reader) && zipInputArchive(module)) {
+                File archive = new File(dir,"archive.zip");
+                SiteArchive.zip(converter,dir,names,archive,-1);
+                return run(context,converter,Files.createTempDirectory(dir.toPath(),"pack-").toFile(),
+                    Collections.singletonList(Uri.fromFile(archive)),Collections.singletonList("archive.zip"),
+                    "site:zip",target);
+            }
             if(module.equals("xcf")){
                 try{return SiteMedia.layers(context,converter,dir,names);}
                 catch(IOException e){converter.check();}

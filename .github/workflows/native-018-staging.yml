@@ -1,0 +1,142 @@
+name: Native 0.18 signed upgrade staging
+on:
+  push:
+    branches: [staging/native-018]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [armeabi-v7a, arm64-v8a, x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: {go-version: '1.20.14', cache: false}
+      - name: Prepare toolchains
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y patchelf nasm yasm libtool-bin libicu-dev ninja-build python3-fonttools python3-brotli
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install fonttools brotli Pillow
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'
+          echo "GO120=$(command -v go)" >> "$GITHUB_ENV"
+          case "$ABI" in armeabi-v7a) target=armv7-linux-androideabi;; arm64-v8a) target=aarch64-linux-android;; x86_64) target=x86_64-linux-android;; esac
+          rustup target add "$target"
+      - name: Download and verify every locked Termux package before compilation
+        run: |
+          case "$ABI" in armeabi-v7a) arch=arm;; arm64-v8a) arch=aarch64;; x86_64) arch=x86_64;; esac
+          python3 android/native/site/termux_fetch.py build/engine build/site-native "$arch"
+          python3 android/native/prepare-typesetters.py build/engine "$ABI"
+          mkdir -p "build/termux-check/lib/$ABI" build/termux-check/notices build/termux-check/prefix/lib
+          cp -a "build/engine/lib/$ABI/." "build/termux-check/lib/$ABI/"
+          ln -s "$PWD/build/engine/media-packages" build/termux-check/media-packages
+          python3 android/native/site/media_deps.py build/termux-check build/termux-check/prefix "$arch" "$ABI"
+          python3 android/native/site/extra_tools.py build/site-native/extra build/termux-check "$arch"
+          ANDROID_NDK="$ANDROID_HOME/ndk/28.2.13676358" bash android/native/site/build-sound.sh build/site-native/extra build/termux-check "$ABI"
+
+      - name: Compile and audit the native engine
+        run: |
+          echo '213e1c288375c5f0d25a85751f6aa0ffbedb279fc1d9b74bfcdd33ea49f7fa57  android/native/engine.lock.json' | sha256sum -c -
+          ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py
+          bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/engine "$ABI"
+          python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/coverage.csv"
+          mkdir delivery
+          parts=("lib/$ABI" notices)
+          if [[ $ABI == armeabi-v7a ]]; then parts+=(site-assets); fi
+          tar -C build/engine -cf "delivery/$ABI.tar" "${parts[@]}"
+          git diff --exit-code -- android/native/java/NativeSiteIndex.java android/native/java/NativeFormat.java
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: stage-engine-${{ matrix.abi }}
+          path: delivery/
+          retention-days: 1
+          compression-level: 1
+  signed-upgrade:
+    needs: build
+    if: github.repository == 'cross-blip/convert-offline-android' && github.ref == 'refs/heads/staging/native-018'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {pattern: 'stage-engine-*', path: delivery, merge-multiple: true}
+      - name: Assemble the pinned candidate and fetch the published baseline
+        run: |
+          echo '213e1c288375c5f0d25a85751f6aa0ffbedb279fc1d9b74bfcdd33ea49f7fa57  android/native/engine.lock.json' | sha256sum -c -
+          ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py
+          mkdir engine
+          for abi in armeabi-v7a arm64-v8a x86_64; do tar -xf "delivery/$abi.tar" -C engine; done
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator "system-images;android-35;google_apis;x86_64"
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          UNSIGNED_APK=1 INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/apk "$RUNNER_TEMP/unsigned.apk" engine
+          curl -fsSL --retry 2 "https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.17/Convert-Offline-Native-0.17-x86_64.apk" -o "$RUNNER_TEMP/baseline.apk"
+          echo "250a49eef8ffc39fdb4e0353cad1904833ff281a7577611909c230480a81ac1a  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/evidence"
+          cp android/native/engine.lock.json "$RUNNER_TEMP/evidence/"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/commit.txt"
+      - name: Sign four staging APKs using existing credentials
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/stage-sign.sh
+      - name: Upgrade the installed 0.17 and convert offline
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          python3 -u tests/native_018_upgrade.py "$RUNNER_TEMP/baseline.apk" \
+            "$RUNNER_TEMP/signed/Convert-Offline-Native-0.18-x86_64.apk" | tee "$RUNNER_TEMP/evidence/upgrade.log"
+      - name: Save checksums and upgrade evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-018-staging-evidence
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7

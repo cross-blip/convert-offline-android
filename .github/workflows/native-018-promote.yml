@@ -1,0 +1,126 @@
+name: Promote verified Native 0.18
+on:
+  push:
+    branches: [promote/native-018]
+permissions:
+  contents: read
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+jobs:
+  signed-upgrade:
+    if: github.repository == 'cross-blip/convert-offline-android' && github.ref == 'refs/heads/promote/native-018'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Check release state and verify the exact staging inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approved=bb8b295786d8830f057d261b8b7ca757a133ac9cd3d529b758451a46877d5793
+          test "$(git rev-parse HEAD^)" = "$approved"
+          git diff --exit-code "$approved" -- android README.md README.tr.md tests scripts/release/stage-sign.sh
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = 69f6fc16abadeb66f26a9e1038790fc71d8d479da59c1ca14eb9d13a61dacef0
+          test -z "$(git ls-remote origin refs/tags/native-v0.18)"
+          test "$(gh release view --json tagName --jq .tagName)" = native-v0.17
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49605995543" |
+            jq -e --arg source "$approved" '.head_sha == $source and .conclusion == "success" and .head_branch == "staging/native-018"'
+          mkdir -p delivery "$RUNNER_TEMP/evidence"
+          fetch() {
+            local id="$1" digest="$2" name="$3" member="$4"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" |
+              jq -e --arg h "$approved" --arg d "sha256:$digest" --arg n "$name"                 '.workflow_run.id == 49605995543 and .workflow_run.head_sha == $h and .digest == $d and .name == $n and .expired == false'
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$id.zip"
+            echo "$digest  $RUNNER_TEMP/$id.zip" | sha256sum -c -
+            unzip -p "$RUNNER_TEMP/$id.zip" "$member" > "delivery/$member"
+            rm "$RUNNER_TEMP/$id.zip"
+          }
+          fetch 16911229786 cf392797238b288f054b0bcb8db2a2ecd5ce4177835d2c18739ef04f31a72160 stage-engine-armeabi-v7a armeabi-v7a.tar
+          fetch 16913836398 04615a3596bb930ecab86c3868777b174313b41b17b4469aff084428424cbbb3 stage-engine-arm64-v8a arm64-v8a.tar
+          fetch 16912093998 3e3043453fcc253a30386f5bbf4d1a18e2384f743c8e7aa1fcfb406b3d579731 stage-engine-x86_64 x86_64.tar
+          fetch 16913453572 a470238775d29ecc9f50602b1b40484010de12a6cf1ee4822430737ff1bedb0e native-018-staging-evidence SHA256SUMS
+          mv delivery/SHA256SUMS "$RUNNER_TEMP/evidence/staging-SHA256SUMS"
+      - name: Assemble the pinned candidate and fetch the published baseline
+        run: |
+          echo '213e1c288375c5f0d25a85751f6aa0ffbedb279fc1d9b74bfcdd33ea49f7fa57  android/native/engine.lock.json' | sha256sum -c -
+          ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py
+          mkdir engine
+          for abi in armeabi-v7a arm64-v8a x86_64; do tar -xf "delivery/$abi.tar" -C engine; done
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator "system-images;android-35;google_apis;x86_64"
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          UNSIGNED_APK=1 INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh build/apk "$RUNNER_TEMP/unsigned.apk" engine
+          curl -fsSL --retry 2 "https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.17/Convert-Offline-Native-0.17-x86_64.apk" -o "$RUNNER_TEMP/baseline.apk"
+          echo "250a49eef8ffc39fdb4e0353cad1904833ff281a7577611909c230480a81ac1a  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/evidence"
+          cp android/native/engine.lock.json "$RUNNER_TEMP/evidence/"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/commit.txt"
+      - name: Sign four staging APKs using existing credentials
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/stage-sign.sh
+      - name: Compare all four signed APKs with staging
+        run: |
+          diff -u "$RUNNER_TEMP/evidence/staging-SHA256SUMS" "$RUNNER_TEMP/evidence/SHA256SUMS" > "$RUNNER_TEMP/evidence/staging-comparison.diff" || test "$?" -eq 1
+          cat "$RUNNER_TEMP/evidence/staging-comparison.diff"
+      - name: Upgrade the installed 0.17 and convert offline
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          python3 -u tests/native_018_upgrade.py "$RUNNER_TEMP/baseline.apk" \
+            "$RUNNER_TEMP/signed/Convert-Offline-Native-0.18-x86_64.apk" | tee "$RUNNER_TEMP/evidence/upgrade.log"
+      - name: Promote only the tested release and verify uploaded APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/promote-018.sh
+      - name: Save checksums and upgrade evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-018-release-evidence
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7

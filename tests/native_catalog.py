@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import tempfile
+import wave
 import zipfile
 from pathlib import Path
 
@@ -57,6 +58,19 @@ def verify(key, action):
 with tempfile.TemporaryDirectory() as temp:
     work = Path(temp)
     env.update(TMPDIR=temp, HOME=temp, XDG_CACHE_HOME=temp)
+    def midi():
+        from struct import pack
+        track = bytes.fromhex("00903c608360803c0000ff2f00")
+        source = work / "tone.mid"
+        source.write_bytes(b"MThd" + pack(">IHHH", 6, 0, 1, 480) +
+                           b"MTrk" + pack(">I", len(track)) + track)
+        dest = work / "tone.wav"
+        soundfont = lib.parent.parent / "site-assets/TimGM6mb.sf2"
+        run("sound", "midi", source, dest, "22050", soundfont)
+        with wave.open(str(dest), "rb") as audio:
+            assert (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) == (22050, 2, 2)
+            assert audio.getnframes() > 1000 and any(audio.readframes(audio.getnframes()))
+    verify("sound/fluidsynth", midi)
     ppm = work / "image.ppm"
     ppm.write_bytes(b"P6\n32 32\n255\n" + bytes((0, 128, 255)) * 1024)
     archive = work / "original.zip"

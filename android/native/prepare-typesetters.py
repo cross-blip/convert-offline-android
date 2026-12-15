@@ -1,11 +1,13 @@
 """Install pinned Android-native Pandoc, Typst and their shared libraries from Termux."""
-import hashlib
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).with_name("site")))
+from termux_fetch import download
 
 work = Path(sys.argv[1]).resolve()
 abis = sys.argv[2:] or ["arm64-v8a", "x86_64"]
@@ -19,16 +21,7 @@ for abi in abis:
     target = work / "lib" / abi
     target.mkdir(parents=True, exist_ok=True)
     for package, item in lock[arch].items():
-        archive = downloads / Path(item["path"]).name
-        if not archive.exists():
-            temp = archive.with_suffix(".part")
-            subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "180",
-                            "https://packages.termux.dev/apt/termux-main/" + item["path"], "-o", temp], check=True)
-            if hashlib.sha256(temp.read_bytes()).hexdigest() != item["sha256"]:
-                raise ValueError(f"Checksum mismatch for {package}")
-            temp.replace(archive)
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != item["sha256"]:
-            raise ValueError(f"Checksum mismatch for {package}")
+        archive = download(item, downloads)
         with tempfile.TemporaryDirectory(dir=downloads) as temp:
             subprocess.run(["dpkg-deb", "-x", archive, temp], check=True)
             prefix = Path(temp) / "data/data/com.termux/files/usr"
@@ -38,6 +31,10 @@ for abi in abis:
                 shutil.copyfile(prefix / "bin" / package, dest.with_suffix(".tmp"))
                 dest.with_suffix(".tmp").chmod(0o755)
                 dest.with_suffix(".tmp").replace(dest)
+            if package == "openssl3":
+                # The compatibility package ships only the versioned libraries.
+                for stem in ("libssl", "libcrypto"):
+                    shutil.copyfile(prefix / "lib" / f"{stem}.so.3", target / f"{stem}.so")
             for library in (prefix / "lib").glob("lib*.so"):
                 if library.name in ("libgmpxx.so", "libssl3.so", "libapps.so", "liblua++5.4.so", "libcharset.so"): continue
                 shutil.copyfile(library, target / library.name)

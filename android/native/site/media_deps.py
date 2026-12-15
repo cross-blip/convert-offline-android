@@ -1,6 +1,5 @@
 """Install pinned Android headers and shared codec libraries for the FFmpeg configure step."""
 import concurrent.futures
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -8,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+from termux_fetch import download
 
 work,prefix=map(lambda v:Path(v).resolve(),sys.argv[1:3])
 arch,abi=sys.argv[3:5]
@@ -21,12 +21,7 @@ lock=json.loads(Path(__file__).with_name("media-packages.lock.json").read_text()
 
 def install(item):
     name,record=item
-    file=cache/Path(record["path"]).name
-    if not file.exists():
-        tmp=file.with_suffix(".part")
-        subprocess.run(["curl","-fsSL","--retry","3","--max-time","120","https://packages.termux.dev/apt/termux-main/"+record["path"],"-o",tmp],check=True)
-        tmp.replace(file)
-    if hashlib.sha256(file.read_bytes()).hexdigest()!=record["sha256"]:raise ValueError(name)
+    file=download(record,cache)
     with subprocess.Popen(["dpkg-deb","--fsys-tarfile",file],stdout=subprocess.PIPE) as proc:
         with tarfile.open(fileobj=proc.stdout,mode="r|") as t:
             for entry in t:

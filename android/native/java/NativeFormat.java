@@ -390,6 +390,12 @@ enum NativeFormat {
     SITE_MCMAP_RGB("site", "mcMap/rgb", "rgb", "image/x-rgb", "Raw red, green, and blue samples \u00b7 mcMap", false),
     SITE_MCMAP_MCMAP("site", "mcMap/mcmap", "dat", "application/x-minecraft-map", "Minecraft Map File \u00b7 mcMap", false),
     SITE_MCMAP_MCMAP_GRID("site", "mcMap/mcmap_grid", "zip", "application/x-minecraft-map", "Minecraft Map File (Grid) \u00b7 mcMap", false),
+    SITE_JSZIP_ZIP("site", "jszip/zip", "zip", "application/zip", "ZIP Archive \u00b7 jszip", false),
+    SITE_JSZIP_ANY("site", "jszip/ANY", "ANY", "application/octet-stream", "Extract files \u00b7 jszip", true),
+    SITE_TAR_TAR("site", "tar/tar", "tar", "application/x-tar", "Tape Archive \u00b7 tar", false),
+    SITE_TAR_ZIP("site", "tar/zip", "zip", "application/zip", "ZIP Archive \u00b7 tar", false),
+    SITE_GZIP_TAR("site", "gzip/tar", "tar", "application/x-tar", "Tape Archive \u00b7 gzip", false),
+    SITE_GZIP_GZ("site", "gzip/gz", "gz", "application/gzip", "gzip compressed tar archive \u00b7 gzip", false),
     SITE_SEVENZIP_TAR("site", "sevenZip/tar", "tar", "application/x-tar", "tar archive \u00b7 sevenZip", false),
     SITE_SEVENZIP_ZIP("site", "sevenZip/zip", "zip", "application/zip", "zip archive \u00b7 sevenZip", false),
     SITE_SEVENZIP_7Z("site", "sevenZip/7z", "7z", "application/x-7z-compressed", "7z archive \u00b7 sevenZip", false),
@@ -397,7 +403,6 @@ enum NativeFormat {
     SITE_SEVENZIP_GZIP("site", "sevenZip/gzip", "gz", "application/gzip", "gzip compressed tar archive \u00b7 sevenZip", false),
     SITE_SEVENZIP_WIM("site", "sevenZip/wim", "wim", "application/wim", "wim archive \u00b7 sevenZip", false),
     SITE_SEVENZIP_XZ("site", "sevenZip/xz", "xz", "application/x-xz", "xz compressed tar archive \u00b7 sevenZip", false),
-    SITE_SEVENZIP_ANY("site", "sevenZip/ANY", "ANY", "application/octet-stream", "Extract files \u00b7 sevenZip", true),
     SITE_CONFIG_JSON("site", "config/json", "json", "application/json", "JavaScript Object Notation \u00b7 config", false),
     SITE_CONFIG_JSON5("site", "config/json5", "json5", "application/json5", "JSON5 \u00b7 config", false),
     SITE_CONFIG_JSONC("site", "config/jsonc", "jsonc", "application/jsonc", "JSON Comments \u00b7 config", false),
@@ -411,6 +416,7 @@ enum NativeFormat {
     SITE_FROMJSON_XML("site", "fromJson/xml", "xml", "application/xml", "Extensible Markup Language \u00b7 fromJson", false),
     SITE_FROMJSON_YAML("site", "fromJson/yaml", "yml", "application/yaml", "YAML Ain't Markup Language \u00b7 fromJson", false),
     SITE_FROMJSON_JSONL("site", "fromJson/jsonl", "jsonl", "application/jsonl", "JSON Lines \u00b7 fromJson", false),
+    SITE_FROMJSON_TSV("site", "fromJson/tsv", "tsv", "text/tab-separated-values", "Tab Separated Values \u00b7 fromJson", false),
     SITE_TOJSON_JSON("site", "toJson/json", "json", "application/json", "JavaScript Object Notation \u00b7 toJson", false),
     SITE_NBT_NBT("site", "nbt/nbt", "nbt", "application/x-minecraft-nbt", "Named Binary Tag \u00b7 nbt", false),
     SITE_NBT_JSON("site", "nbt/json", "json", "application/json", "JavaScript Object Notation \u00b7 nbt", false),
@@ -441,9 +447,9 @@ enum NativeFormat {
     SITE_MIDICODEC_PNG("site", "midiCodec/png", "png", "image/png", "Portable Network Graphics \u00b7 midiCodec", false),
     SITE_MIDISYNTH_WAV("site", "midiSynth/wav", "wav", "audio/wav", "Waveform Audio File Format \u00b7 midiSynth", false),
     SITE_LZH_LZH("site", "lzh/lzh", "lzh", "application/x-lzh-compressed", "LZH/LHA Archive \u00b7 lzh", false),
-    SITE_LZH_ANY("site", "lzh/ANY", "ANY", "application/octet-stream", "Extract files \u00b7 lzh", true),
+    SITE_LZH_ZIP("site", "lzh/zip", "zip", "application/zip", "ZIP Archive \u00b7 lzh", false),
     SITE_WAD_WAD("site", "wad/wad", "wad", "application/x-doom-wad", "Doom WAD Archive \u00b7 wad", false),
-    SITE_WAD_ANY("site", "wad/ANY", "ANY", "application/octet-stream", "Extract files \u00b7 wad", true),
+    SITE_WAD_ZIP("site", "wad/zip", "zip", "application/zip", "ZIP Archive \u00b7 wad", false),
     SITE_INFINITECRAFT_IC("site", "infiniteCraft/ic", "ic", "application/x-infinite-craft-ic", "Infinite Craft Save File \u00b7 infiniteCraft", false),
     SITE_ESPEAKNG_WAV("site", "espeakng/wav", "wav", "audio/wav", "Waveform Audio File Format \u00b7 espeakng", false),
     SITE_EXETOBAT_BAT("site", "exeToBat/bat", "bat", "text/windows-batch", "Windows Batch file \u00b7 exeToBat", false),
@@ -462,7 +468,7 @@ enum NativeFormat {
     SITE_ASEPRITE_PNG("site", "aseprite/png", "png", "image/png", "Portable Network Graphics \u00b7 aseprite", false),
     SITE_ASEPRITE_JPEG("site", "aseprite/jpeg", "jpg", "image/jpeg", "Joint Photographic Experts Group JFIF \u00b7 aseprite", false),
     SITE_ASEPRITE_WEBP("site", "aseprite/webp", "webp", "image/webp", "WebP \u00b7 aseprite", false),
-    SITE_HAR_ANY("site", "har/ANY", "ANY", "application/octet-stream", "Extract files \u00b7 har", true),
+    SITE_HAR_ZIP("site", "har/zip", "zip", "application/zip", "ZIP Archive \u00b7 har", false),
     SITE_VEXFLOW_HTML("site", "vexFlow/html", "html", "text/html", "Hypertext Markup Language \u00b7 vexFlow", false),
     SITE_VEXFLOW_MID("site", "vexFlow/mid", "mid", "audio/midi", "MIDI \u00b7 vexFlow", false),
     SITE_TOON_JSON("site", "toon/json", "json", "application/json", "JavaScript Object Notation \u00b7 toon", false),
@@ -529,7 +535,7 @@ enum NativeFormat {
     SITE_KRA_PNG("site", "kra/png", "png", "image/png", "Portable Network Graphics \u00b7 kra", false),
     SITE_KRZ_PNG("site", "krz/png", "png", "image/png", "Portable Network Graphics \u00b7 krz", false),
     SITE_BRARCHIVE_BRARCHIVE("site", "brarchive/brarchive", "brarchive", "image/x-brarchive", "Minecraft Bedrock Archive \u00b7 brarchive", false),
-    SITE_BRARCHIVE_ANY("site", "brarchive/ANY", "ANY", "application/octet-stream", "Extract files \u00b7 brarchive", true),
+    SITE_BRARCHIVE_ZIP("site", "brarchive/zip", "zip", "application/zip", "ZIP Archive \u00b7 brarchive", false),
     SITE_WASIRUNNER_TXT("site", "wasiRunner/txt", "txt", "text/plain", "Plain Text \u00b7 wasiRunner", false),
     SITE_CLANG_WASM_ASM("site", "clang/wasm:asm", "s", "text/x-asm", "WebAssembly Assembly Source File \u00b7 clang", false),
     SITE_CLANG_WASM_EXE("site", "clang/wasm:exe", "wasm", "application/wasm", "WebAssembly Binary (Wasm) \u00b7 clang", false),
@@ -558,6 +564,12 @@ enum NativeFormat {
     SITE_GDLVL_GDLVL("site", "gdlvl/gdlvl", "gdlvl", "application/x-gdlvl", "Geometry Dash Level \u00b7 gdlvl", false),
     SITE_IMAGETOICS_ICS("site", "imageToIcs/ics", "ics", "text/calendar", "iCalendar \u00b7 imageToIcs", false),
     SITE_GOPHERJS_JS("site", "gopherJs/js", "js", "text/javascript", "Javascript Source File \u00b7 gopherJs", false),
+    SITE_ZSTD_ZST("site", "zstd/zst", "zst", "application/zstd", "zstd compressed tar archive \u00b7 zstd", false),
+    SITE_SVGZ_SVG("site", "svgz/svg", "svg", "image/svg+xml", "Scalable Vector Graphics \u00b7 svgz", false),
+    SITE_SVGZ_SVGZ("site", "svgz/svgz", "svgz", "image/svg+xml", "Compressed Scalable Vector Graphics \u00b7 svgz", false),
+    SITE_JXR_PNG("site", "jxr/png", "png", "image/png", "Portable Network Graphics \u00b7 jxr", false),
+    SITE_BRUH_PNG("site", "bruh/png", "png", "image/png", "Portable Network Graphics \u00b7 bruh", false),
+    SITE_BRUH_BRUH("site", "bruh/bruh", "bruh", "image/x-bruh", "BRUH Image \u00b7 bruh", false),
     DATA_DB("data","db","db","application/vnd.sqlite3","SQLite",false),
     DATA_CSV("data","csv","csv","text/csv","CSV",true),
     DATA_LANG("data","lang","lang","text/plain","Minecraft LANG",false),
@@ -927,6 +939,10 @@ enum NativeFormat {
     }
 
     String outputName(String input) {
+        if ("gzip/gz".equals(muxer) || "zstd/zst".equals(muxer))
+            return OutputFile.clean(input) + ("gzip/gz".equals(muxer) ? ".gz" : ".zst");
+        if ("gzip/tar".equals(muxer))
+            return OutputFile.clean(input.replaceFirst("(?i)(\\.tar)?\\.t?gz$", "")) + ".tar";
         int dot = input.lastIndexOf('.');
         return OutputFile.clean(dot > 0 ? input.substring(0, dot) : input) + "." + extension;
     }

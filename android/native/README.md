@@ -10,7 +10,9 @@ Use the menu on a selected file to change its input reader, conversion steps or 
 
 ## Engines and compatibility
 
-The pinned Convert to it! catalog has 92 modules. Independent site handlers are compiled to machine code with Static Hermes and the Android NDK. Native tools cover documents and slides (Pandoc, Typst and MuPDF), images (ImageMagick), sound and video (FFmpeg and sound synthesis), archives, fonts, 3D models, data and code. Fonts and compiler resources ship with the app. For a recorded SDP or SAP session, select the associated RTP capture as well.
+The pinned Convert to it! catalog has 99 modules. Independent site handlers are compiled to machine code with Static Hermes and the Android NDK. Native tools cover documents and slides (Pandoc, Typst and MuPDF), images (ImageMagick), sound and video (FFmpeg and sound synthesis), archives, fonts, 3D models, data and code. Fonts and compiler resources ship with the app. For a recorded SDP or SAP session, select the associated RTP capture as well.
+
+The Native 0.18 candidate uses the pinned 99-module catalog. ZIP conversion and extraction preserve zero-byte files. ZIP extraction rejects duplicate paths and caps the total output at 512 MiB and 10,000 entries. BRUH and JPEG XR decoding produce 8-bit RGB output. BRUH stores no alpha, and the JPEG XR path uses the decoder’s 24-bit BMP output before encoding PNG.
 
 Catalog coverage does not establish fidelity for every conversion. Basic nested CSS Grid and Flex layouts and native ECharts slide charts are supported. Typography, some PowerPoint effects and 3D shading can differ from browser output. ARMv7 uses Debian's ARM hard-float Pandoc 3.11 with its packaged runtime and reference data. The 64-bit builds use the pinned Termux version.
 

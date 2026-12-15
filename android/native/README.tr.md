@@ -18,7 +18,9 @@ PowerPoint grafiklerinde yığılmış seriler ve değer etiketleri yerel SVG ç
 
 ## Motorlar
 
-Sabitlenmiş Convert to it! kataloğunda 92 modül ve 764 biçim kimliği bulunur. Bağımsız çalışabilen TypeScript/JavaScript işleyicilerinin dağıtılan kodu Static Hermes ile C'ye çevrilir ve Android NDK ile makine koduna derlenir. Görsel, ses, video, derleme ve belge araçları cihazda çalışır. İlk çalıştırmada derleyici başlıkları gibi gereken veri dosyaları APK'dan açılır. Çalıştırılabilir kod indirilmez.
+Sabitlenmiş Convert to it! kataloğunda 99 modül ve 764 biçim kimliği bulunur. Bağımsız çalışabilen TypeScript/JavaScript işleyicilerinin dağıtılan kodu Static Hermes ile C'ye çevrilir ve Android NDK ile makine koduna derlenir. Görsel, ses, video, derleme ve belge araçları cihazda çalışır. İlk çalıştırmada derleyici başlıkları gibi gereken veri dosyaları APK'dan açılır. Çalıştırılabilir kod indirilmez.
+
+Native 0.18 adayı sabitlenmiş 99 modüllü kataloğu kullanır. ZIP dönüşümü ve çıkarma işlemi sıfır baytlık dosyaları korur. ZIP çıkarma yinelenen yolları reddeder, toplam çıktıyı 512 MiB ve 10.000 girdiyle sınırlar. BRUH ve JPEG XR çözme 8 bit RGB çıktı üretir. BRUH alfa saklamaz ve JPEG XR, PNG oluşturulmadan önce çözücünün 24 bit BMP çıktısını kullanır.
 
 | Alan | Örnekler |
 | --- | --- |

@@ -5,6 +5,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
+import java.util.zip.*;
 import org.json.JSONObject;
 
 final class SiteArchive {
@@ -52,6 +53,97 @@ final class SiteArchive {
         cv.execute(cmd,work,out,false,work);
         if(!out.isFile())throw new IOException("Archive creation produced no output");
     }
+    static List<NativePipeline.Result> convert(Context context, NativeConverter cv, File dir,
+            String handler, String from, NativeFormat target, List<String> names, JSONObject options)
+            throws IOException, InterruptedException {
+        File input = new File(dir, "source-0");
+        File output = new File(dir, "result." + target.extension);
+        String to = NativeSite.codec(target);
+        int level = options.optInt("compression", -1);
+        if (level < -1 || level > 9) throw new IOException("Compression must be between 0 and 9");
+        switch (handler) {
+            case "gzip":
+            case "svgz":
+                ArchiveStreams.gzip(input, output, to.equals("gz") || to.equals("svgz"),
+                    handler.equals("svgz"), level, cv::check);
+                break;
+            case "zstd":
+                SiteTools.command(context, cv, dir, "zstd", output, "-q", "-" + (level < 0 ? 3 : 1 + level * 2),
+                    "-f", "-o", output.getPath(), "--", input.getPath());
+                break;
+            case "tar":
+                SiteTools.command(context, cv, dir, "archive", output, to, output.getPath(),
+                    "repack", input.getPath());
+                break;
+            case "jszip":
+                if (to.equals("ANY")) return unzip(cv, dir, names);
+                if (!from.equals("ANY")) throw new IOException("Select files to pack as ZIP");
+                zip(cv, dir, names, output, level);
+                break;
+            default:
+                throw new IOException("Unknown archive module");
+        }
+        String name = handler.equals("jszip") && names.size() > 1 ? "archive.zip" : target.outputName(names.get(0));
+        return Collections.singletonList(new NativePipeline.Result(output, name));
+    }
+
+    private static String zipPath(String path) throws IOException {
+        if (path.startsWith("/") || path.startsWith("\\") || path.indexOf(':') >= 0)
+            throw new IOException("Invalid ZIP path");
+        return NativeSite.relative(path, "");
+    }
+
+    static void zip(NativeConverter cv, File dir, List<String> names, File output, int level)
+            throws IOException {
+        if (names.size() > ArchiveStreams.MAX_ENTRIES) throw new IOException("Too many ZIP entries");
+        Set<String> seen = new HashSet<>();
+        ArchiveStreams.Budget budget = new ArchiveStreams.Budget();
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(output))) {
+            zip.setLevel(level);
+            for (int i = 0; i < names.size(); i++) {
+                String path = zipPath(names.get(i));
+                if (!seen.add(path)) throw new IOException("Duplicate ZIP entry: " + path);
+                ArchiveStreams.writeZipEntry(zip, new File(dir, "source-" + i), path, level, budget, cv::check);
+            }
+        }
+    }
+
+    private static List<NativePipeline.Result> unzip(NativeConverter cv, File dir, List<String> names)
+            throws IOException {
+        List<NativePipeline.Result> results = new ArrayList<>();
+        Set<String> seen = new HashSet<>(), stems = new HashSet<>();
+        ArchiveStreams.Budget budget = new ArchiveStreams.Budget();
+        int count = 0;
+        for (int i = 0; i < names.size(); i++) {
+            String prefix = "";
+            if (names.size() > 1) {
+                String name = new File(names.get(i)).getName();
+                int dot = name.lastIndexOf('.');
+                String stem = zipPath(dot > 0 ? name.substring(0, dot) : name);
+                prefix = stem;
+                for (int n = 2; !stems.add(prefix); n++) prefix = stem + " (" + n + ")";
+                prefix += "/";
+            }
+            try (ZipFile zip = new ZipFile(new File(dir, "source-" + i))) {
+                if (zip.size() > ArchiveStreams.MAX_ENTRIES - count) throw new IOException("Too many ZIP entries");
+                count += zip.size();
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    cv.check();
+                    ZipEntry entry = entries.nextElement();
+                    String name = prefix + zipPath(entry.getName());
+                    if (entry.isDirectory()) continue;
+                    if (!seen.add(name)) throw new IOException("Duplicate ZIP entry: " + name);
+                    File output = new File(dir, "zip-entry-" + results.size());
+                    ArchiveStreams.readZipEntry(zip, entry, output, budget, cv::check);
+                    results.add(new NativePipeline.Result(output, name));
+                }
+            }
+        }
+        if (results.isEmpty()) throw new IOException("Archive contains no regular files");
+        return results;
+    }
+
     static List<NativePipeline.Result> run(Context c,NativeConverter cv,File dir,List<String> names,String from,
             NativeFormat target,JSONObject options)throws IOException,InterruptedException {
         String to=NativeSite.codec(target);

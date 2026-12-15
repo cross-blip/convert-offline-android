@@ -83,6 +83,17 @@ final class SiteTools {
                 SiteMedia.media(c,cv,dir,input,out,from,target,options,names.size());break;
             case "mediabunny":
                 SiteMedia.media(c,cv,dir,input,out,from,target,options,names.size());break;
+            case "gzip": case "svgz": case "zstd": case "tar": case "jszip":
+                return SiteArchive.convert(c,cv,dir,handler,from,target,names,options);
+            case "jxr":
+                if (input.length() > (64L << 20)) throw new IOException("JPEG XR file is too large");
+                File jxr = new File(dir,"input.jxr"), bitmap = new File(dir,"decoded.bmp");
+                Files.move(input.toPath(),jxr.toPath());
+                command(c,cv,dir,"jxr",bitmap,"-i",jxr.getPath(),"-o",bitmap.getPath(),"-c","0");
+                cv.convert(android.net.Uri.fromFile(bitmap),NativeFormat.PNG,out);
+                break;
+            case "bruh":
+                SiteBruh.convert(input,out,from,NativeSite.codec(target),cv,options);break;
             case "sevenZip":
                 return SiteArchive.run(c,cv,dir,names,from,target,options);
             case "flo":

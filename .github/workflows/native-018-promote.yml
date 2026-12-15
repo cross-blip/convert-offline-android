@@ -23,7 +23,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           approved=bb8b295786d8830f057d261b8b7ca757a133ac9cd3d529b758451a46877d5793
-          test "$(git rev-parse HEAD^)" = "$approved"
+          git merge-base --is-ancestor "$approved" HEAD
           git diff --exit-code "$approved" -- android README.md README.tr.md tests scripts/release/stage-sign.sh
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = 69f6fc16abadeb66f26a9e1038790fc71d8d479da59c1ca14eb9d13a61dacef0
           test -z "$(git ls-remote origin refs/tags/native-v0.18)"

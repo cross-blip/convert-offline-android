@@ -1,16 +1,10 @@
 """Offline, combined candidate smoke test with Android's own file picker."""
-import base64
-import io
-import math
 import os
 from pathlib import Path
 import re
-import struct
 import subprocess
-import sys
 import tempfile
 import time
-import wave
 from xml.etree import ElementTree
 
 import android_native
@@ -88,7 +82,7 @@ def svgz(tmp):
     source(path)
     click("^Choose output format")
     search("svgz")
-    click(r"^SVGZ(?:$| )")
+    click(r"^(?-i:SVGZ)(?:$| )")
     save()
     expect("1 file saved")
     out = adb("shell", "find /storage/emulated/0/Download -iname 'sample*.svgz*' -type f")

@@ -29,8 +29,8 @@
       "sha256": "e8a73c52e95489d3da9bb46117f3e2078000f24da8e4723dc1d6a77ef6642a89"
     },
     "fluidsynth": {
-      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.3_aarch64.deb",
-      "sha256": "3e99a63d0f009a3bef7a80748f18bc089d59e3b389632942912f8cd930d66cb1"
+      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.4_aarch64.deb",
+      "sha256": "62965c99a64bb1b288897b49acfd739f6814a136d7ebf27616a4bbe7520b50ce"
     },
     "gdbm": {
       "path": "pool/main/g/gdbm/gdbm_1.26-1_aarch64.deb",
@@ -53,8 +53,8 @@
       "sha256": "0efa8677a0166315ba4e685863712eba0ca0a1732827492f38226e2723730c7a"
     },
     "libandroid-stub": {
-      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-3_aarch64.deb",
-      "sha256": "88c7f4ba78a5eb57eafc2f1102ceea562a156fe7346528ca35c771eb0927fefc"
+      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-4_aarch64.deb",
+      "sha256": "fc4be1b4b3ec9ccc190268c3fcdb2b56703231372f3e7d00984a55f835d4ee9f"
     },
     "libandroid-support": {
       "path": "pool/main/liba/libandroid-support/libandroid-support_29-1_aarch64.deb",
@@ -271,8 +271,8 @@
       "sha256": "f865437176220c16217e52d033e362837cb38da1aa0cf10b111fd7f1a6c1d68d"
     },
     "fluidsynth": {
-      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.3_x86_64.deb",
-      "sha256": "b3a726fbd36095a0355e2332c193aa8f08de621ffcd571ce78e6dde54142e944"
+      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.4_x86_64.deb",
+      "sha256": "9561308bd82b75fde7a57b278573b57549d2fe97b27ee458a5055aeee56bda7f"
     },
     "gdbm": {
       "path": "pool/main/g/gdbm/gdbm_1.26-1_x86_64.deb",
@@ -295,8 +295,8 @@
       "sha256": "4bde3f8bc00fa59761544593f0606a05e4b449801f1c79038c42ce66988d0eb0"
     },
     "libandroid-stub": {
-      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-3_x86_64.deb",
-      "sha256": "73459e6d34535be52dd88638c0e0d75956cea24e381dd7012e0c354562679db5"
+      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-4_x86_64.deb",
+      "sha256": "4a1832bf1afb6d4ff61bb15e1b1b8bbacc87dfd00d8dc1c1ed38c6ffdfbf2cc9"
     },
     "libandroid-support": {
       "path": "pool/main/liba/libandroid-support/libandroid-support_29-1_x86_64.deb",
@@ -513,8 +513,8 @@
       "sha256": "6befd9d7c4d1c02c411872030e90fca08c44ad4792496f1113aa2594c9c16455"
     },
     "fluidsynth": {
-      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.3_arm.deb",
-      "sha256": "778246fbc866b5dff364f32ca9a1ff783324a53d2c2172f66f3c709e9054f8ec"
+      "path": "pool/main/f/fluidsynth/fluidsynth_2.6.4_arm.deb",
+      "sha256": "75871d4622605424d13b417761ff2fc2a041d4c29a1f1e06caa9c4f1ad19fe2b"
     },
     "gdbm": {
       "path": "pool/main/g/gdbm/gdbm_1.26-1_arm.deb",
@@ -537,8 +537,8 @@
       "sha256": "317f87d9a3e127bc9d694a558dccac7ff8080f36cbcc33d9c478819f029b6055"
     },
     "libandroid-stub": {
-      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-3_arm.deb",
-      "sha256": "54a9515d81fb39f09afa4d6a454ccfc3545c3b8b00599c1a4b797a275f01f589"
+      "path": "pool/main/liba/libandroid-stub/libandroid-stub_30-4_arm.deb",
+      "sha256": "e5a29ab192b02bdc45a35bf3b2cbddb48cb8eb2340c8084e4f3d0acc70c99195"
     },
     "libandroid-support": {
       "path": "pool/main/liba/libandroid-support/libandroid-support_29-1_arm.deb",

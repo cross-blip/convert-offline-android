@@ -1,6 +1,5 @@
 """Collect native image delegates and libraries required by the full ImageMagick build."""
 import concurrent.futures
-import hashlib
 import json
 from pathlib import Path
 import os
@@ -9,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+from termux_fetch import download, verify
 
 work,engine=map(lambda p:Path(p).resolve(),sys.argv[1:3]);abi=sys.argv[3]
 arch={"armeabi-v7a":"arm","arm64-v8a":"aarch64","x86_64":"x86_64"}[abi]
@@ -19,14 +19,9 @@ def gather(entry):
     name,info=entry
     base=cache/name;base.mkdir(exist_ok=True)
     if (base/"ready").exists():return base
-    file=cache/Path(info["path"]).name
-    old=work/"extra"/arch/file.name
-    if old.exists():file=old
-    elif not file.exists():
-        temp=file.with_suffix(".part")
-        subprocess.run(["curl","-fsSL","--retry","2","--max-time","150","https://packages.termux.dev/apt/termux-main/"+info["path"],"-o",temp],check=True)
-        temp.replace(file)
-    if hashlib.sha256(file.read_bytes()).hexdigest()!=info["sha256"]:raise ValueError(name)
+    old=work/"extra"/arch/Path(info["path"]).name
+    file=old if old.exists() else download(info,cache)
+    verify(file,info["sha256"])
     with subprocess.Popen(["dpkg-deb","--fsys-tarfile",file],stdout=subprocess.PIPE) as proc:
         with tarfile.open(fileobj=proc.stdout,mode="r|") as t:
             for m in t:

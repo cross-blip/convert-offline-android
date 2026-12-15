@@ -1,6 +1,5 @@
 """Install only the native commands and ELF dependencies used by the Android converter."""
 import concurrent.futures
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from termux_fetch import download
 
 src=Path(__file__).resolve().parent
 work=Path(sys.argv[1]).resolve()
@@ -23,13 +23,7 @@ assets.mkdir(exist_ok=True)
 lock=json.loads((src/"packages.lock.json").read_text())[arch]
 def unpack(entry):
     name,item=entry
-    filename=cache/Path(item['path']).name
-    if not filename.exists():
-        temp=filename.with_suffix(".part")
-        subprocess.run(["curl","-fsSL","--retry","2","--max-time","150","https://packages.termux.dev/apt/termux-main/"+item["path"],"-o",temp],check=True)
-        if hashlib.sha256(temp.read_bytes()).hexdigest()!=item["sha256"]:raise ValueError(name)
-        temp.replace(filename)
-    if hashlib.sha256(filename.read_bytes()).hexdigest()!=item["sha256"]:raise ValueError(name)
+    filename=download(item,cache)
     base=cache/name
     if not (base/"ready").exists():
         base.mkdir(exist_ok=True);subprocess.run(["dpkg-deb","-x",filename,base],check=True)

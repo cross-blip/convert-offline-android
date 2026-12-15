@@ -158,8 +158,17 @@ jobs:
           echo "GO120=$(command -v go)" >> "$GITHUB_ENV"
           case "$ABI" in armeabi-v7a) target=armv7-linux-androideabi;; arm64-v8a) target=aarch64-linux-android;; x86_64) target=x86_64-linux-android;; esac
           rustup target add "$target"
-      - name: Verify and stage pinned typesetters before the full build
-        run: python3 android/native/prepare-typesetters.py build/engine "$ABI"
+      - name: Download and verify every locked Termux package before compilation
+        run: |
+          case "$ABI" in armeabi-v7a) arch=arm;; arm64-v8a) arch=aarch64;; x86_64) arch=x86_64;; esac
+          python3 android/native/site/termux_fetch.py build/engine build/site-native "$arch"
+          python3 android/native/prepare-typesetters.py build/engine "$ABI"
+          mkdir -p "build/termux-check/lib/$ABI" build/termux-check/notices
+          cp -a "build/engine/lib/$ABI/." "build/termux-check/lib/$ABI/"
+          ln -s "$PWD/build/engine/media-packages" build/termux-check/media-packages
+          python3 android/native/site/media_deps.py build/termux-check build/termux-check/prefix "$arch" "$ABI"
+          python3 android/native/site/extra_tools.py build/site-native/extra build/termux-check "$arch"
+
       - name: Compile and audit the native engine
         run: |
           ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py

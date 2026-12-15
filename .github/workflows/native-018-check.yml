@@ -158,6 +158,8 @@ jobs:
           echo "GO120=$(command -v go)" >> "$GITHUB_ENV"
           case "$ABI" in armeabi-v7a) target=armv7-linux-androideabi;; arm64-v8a) target=aarch64-linux-android;; x86_64) target=x86_64-linux-android;; esac
           rustup target add "$target"
+      - name: Verify and stage pinned typesetters before the full build
+        run: python3 android/native/prepare-typesetters.py build/engine "$ABI"
       - name: Compile and audit the native engine
         run: |
           ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=18 python3 scripts/release/stage.py

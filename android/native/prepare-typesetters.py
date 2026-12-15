@@ -31,7 +31,7 @@ for abi in abis:
                     raise
                 # The rolling pool removed this OpenSSL 3 build. The mirror copy
                 # must still pass the original lock checksum below.
-                mirror = "https://mirrors.ustc.edu.cn/termux/apt/termux-main/"
+                mirror = "https://mirror.nju.edu.cn/termux/apt/termux-main/"
                 subprocess.run([*download, mirror + item["path"], "-o", temp], check=True)
             if hashlib.sha256(temp.read_bytes()).hexdigest() != item["sha256"]:
                 raise ValueError(f"Checksum mismatch for {package}")

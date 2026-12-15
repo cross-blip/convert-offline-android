@@ -163,11 +163,12 @@ jobs:
           case "$ABI" in armeabi-v7a) arch=arm;; arm64-v8a) arch=aarch64;; x86_64) arch=x86_64;; esac
           python3 android/native/site/termux_fetch.py build/engine build/site-native "$arch"
           python3 android/native/prepare-typesetters.py build/engine "$ABI"
-          mkdir -p "build/termux-check/lib/$ABI" build/termux-check/notices
+          mkdir -p "build/termux-check/lib/$ABI" build/termux-check/notices build/termux-check/prefix/lib
           cp -a "build/engine/lib/$ABI/." "build/termux-check/lib/$ABI/"
           ln -s "$PWD/build/engine/media-packages" build/termux-check/media-packages
           python3 android/native/site/media_deps.py build/termux-check build/termux-check/prefix "$arch" "$ABI"
           python3 android/native/site/extra_tools.py build/site-native/extra build/termux-check "$arch"
+          ANDROID_NDK="$ANDROID_HOME/ndk/28.2.13676358" bash android/native/site/build-sound.sh build/site-native/extra build/termux-check "$ABI"
 
       - name: Compile and audit the native engine
         run: |

@@ -84,12 +84,12 @@ final class NativeSite {
     static boolean combined(NativeFormat t){
         String h=handler(t);
         return h.equals("imageToIcs")||h.equals("comicsPacker")||h.equals("ImageMagick") && Arrays.asList("GIF","MNG","TIFF","TIF","MIFF","PDF","PS","PS2","PS3","ICO","PSD","APNG","WEBP").contains(codec(t))||h.equals("FFmpeg")&&!codec(t).equals("sap")||
-                (h.equals("brarchive")||h.equals("lzh")||h.equals("wad")||h.equals("sevenZip")) && !id(t).equals("ANY");
+                (h.equals("brarchive")||h.equals("lzh")||h.equals("wad")||h.equals("sevenZip")||h.equals("jszip")) && !id(t).equals("ANY");
     }
     static boolean packable(NativeFormat format,List<String> names){
         if(!isSite(format)||id(format).equals("ANY"))return false;
         String h=handler(format);
-        if(h.equals("lzh")||h.equals("wad")||h.equals("brarchive")||h.equals("sevenZip"))return true;
+        if(h.equals("lzh")||h.equals("wad")||h.equals("brarchive")||h.equals("sevenZip")||h.equals("jszip"))return true;
         if(!h.equals("comicsPacker"))return false;
         String first=null;
         for(String name:names){
@@ -149,8 +149,11 @@ final class NativeSite {
         if(module.equals("clang") && from!=null && from.endsWith(":asm") && (reader==null || !reader.startsWith("site:")))
             from=codec(target).split(":")[0]+":asm";
         if("pack:originals".equals(reader) && !module.equals("comicsPacker"))from="ANY";
+        else if (module.equals("jszip") && codec(target).equals("zip") &&
+                names.stream().anyMatch(NativeRoutes::archiveInput))
+            throw new IOException("Use the archive originals option to pack another archive");
         if(from==null)throw new IOException("Unsupported input for "+module);
-        if(uris.size()>1 && rule.group.equals("tools") && !combined(target) && !(module.equals("FFmpeg")&&codec(target).equals("sap")) && !(module.equals("typst") && from.equals("svg") && codec(target).equals("pdf"))){
+        if(uris.size()>1 && rule.group.equals("tools") && !combined(target) && !module.equals("jszip") && !(module.equals("FFmpeg")&&codec(target).equals("sap")) && !(module.equals("typst") && from.equals("svg") && codec(target).equals("pdf"))){
             List<NativePipeline.Result> results=new ArrayList<>();
             for(int i=0;i<uris.size();i++){
                 converter.check();

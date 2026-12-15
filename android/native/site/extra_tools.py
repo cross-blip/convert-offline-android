@@ -41,7 +41,7 @@ available={}
 for base in roots.values():
     for file in (base/"lib").rglob("*.so*"):
         if file.is_file() and ".so" in file.name:available[file.name]=file
-tools={"clang":("clang","clang"),"link":("lld","lld"),"wat2wasm":("wabt","wat2wasm"),"wasm2wat":("wabt","wasm2wat"),"wasi":("wasmtime","wasmtime"),
+tools={"zstd":("zstd","zstd"),"clang":("clang","clang"),"link":("lld","lld"),"wat2wasm":("wabt","wat2wasm"),"wasm2wat":("wabt","wasm2wat"),"wasi":("wasmtime","wasmtime"),
        "woffenc":("woff2","woff2_compress"),"woffdec":("woff2","woff2_decompress"),"sass":("sassc","sassc"),
        "speech":("espeak","espeak-ng")}
 if "7zip" in roots:

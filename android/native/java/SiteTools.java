@@ -83,6 +83,10 @@ final class SiteTools {
                 SiteMedia.media(c,cv,dir,input,out,from,target,options,names.size());break;
             case "mediabunny":
                 SiteMedia.media(c,cv,dir,input,out,from,target,options,names.size());break;
+            case "gzip": case "svgz": case "zstd": case "tar": case "jszip":
+                return SiteArchive.convert(c,cv,dir,handler,from,target,names,options);
+            case "bruh":
+                SiteBruh.convert(input,out,from,NativeSite.codec(target),cv,options);break;
             case "sevenZip":
                 return SiteArchive.run(c,cv,dir,names,from,target,options);
             case "flo":

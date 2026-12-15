@@ -88,7 +88,7 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_PPTXRENDERER_PDF, "pdf", "{\"scale\":{\"type\":\"number\",\"label\":\"Render scale\",\"unit\":\"\u00d7\",\"min\":0.5,\"max\":4}}");
         module("svgTrace", "pixel", "png\tpng\tpng\timage/png\njpg\tjpeg\tjpeg\timage/jpeg\nwebp\twebp\twebp\timage/webp");
         target(NativeFormat.SITE_SVGTRACE_SVG, "svg", "{\"preset\":{\"type\":\"enum\",\"label\":\"Preset\",\"values\":[\"default\",\"posterized1\",\"posterized2\",\"curvy\",\"sharp\",\"detailed\",\"smoothed\",\"grayscale\",\"fixedpalette\",\"randomsampling1\",\"randomsampling2\",\"artistic1\",\"artistic2\",\"artistic3\",\"artistic4\",\"posterized3\"]},\"colors\":{\"type\":\"number\",\"label\":\"Colors\",\"min\":2,\"max\":256,\"integer\":true}}");
-        module("canvasToBlob", "extras", "png\tpng\tpng\timage/png\njpg\tjpeg\tjpeg\timage/jpeg\nwebp\twebp\twebp\timage/webp\ngif\tgif\tgif\timage/gif\navif\tavif\tavif\timage/avif\nico\tico\tico\timage/vnd.microsoft.icon\ntxt\ttext\ttext\ttext/plain");
+        module("canvasToBlob", "extras", "png\tpng\tpng\timage/png\njpg\tjpeg\tjpeg\timage/jpeg\nwebp\twebp\twebp\timage/webp\ngif\tgif\tgif\timage/gif\navif\tavif\tavif\timage/avif\nico\tico\tico\timage/vnd.microsoft.icon\nbmp\tbmp\tbmp\timage/bmp\ntxt\ttext\ttext\ttext/plain");
         target(NativeFormat.SITE_CANVASTOBLOB_PNG, "png", "{\"width\":true,\"height\":true,\"fontSize\":{\"type\":\"number\",\"label\":\"Font size for text\",\"unit\":\"px\",\"min\":1,\"max\":1000,\"integer\":true}}");
         target(NativeFormat.SITE_CANVASTOBLOB_JPEG, "jpeg", "{\"width\":true,\"height\":true,\"fontSize\":{\"type\":\"number\",\"label\":\"Font size for text\",\"unit\":\"px\",\"min\":1,\"max\":1000,\"integer\":true},\"quality\":true}");
         target(NativeFormat.SITE_CANVASTOBLOB_WEBP, "webp", "{\"width\":true,\"height\":true,\"fontSize\":{\"type\":\"number\",\"label\":\"Font size for text\",\"unit\":\"px\",\"min\":1,\"max\":1000,\"integer\":true},\"quality\":true}");
@@ -397,7 +397,7 @@ final class NativeSiteIndex {
         module("sppd", "models", "dem\tdem\tdem\tapplication/x-portal2-demo");
         target(NativeFormat.SITE_SPPD_PNG, "png", "{\"width\":true,\"height\":true}");
         target(NativeFormat.SITE_SPPD_JPEG, "jpeg", "{\"width\":true,\"height\":true}");
-        module("threejs", "geometry", "glb\tglb\tglb\tmodel/gltf-binary\ngltf\tgltf\tgltf\tmodel/gltf+json\nobj\tobj\tobj\tmodel/obj\nstl\tstl\tstl\tmodel/stl\nply\tply\tply\tmodel/x-ply\nfbx\tfbx\tfbx\tapplication/vnd.autodesk.fbx\ndae\tdae\tdae\tmodel/vnd.collada+xml\n3mf\t3mf\t3mf\tmodel/3mf");
+        module("threejs", "geometry", "glb\tglb\tglb\tmodel/gltf-binary\ngltf\tgltf\tgltf\tmodel/gltf+json\nobj\tobj\tobj\tmodel/obj\nstl\tstl\tstl\tmodel/stl\nply\tply\tply\tmodel/x-ply\nfbx\tfbx\tfbx\tapplication/vnd.autodesk.fbx\ndae\tdae\tdae\tmodel/vnd.collada+xml\n3mf\t3mf\t3mf\tmodel/3mf\nusdz\tusdz\tusdz\tmodel/vnd.usdz+zip\nusda\tusda\tusda\tmodel/vnd.usda\nusdc\tusdc\tusdc\tmodel/vnd.usdc\nusd\tusd\tusd\tmodel/vnd.usd\nwrl\tvrml\tvrml\tmodel/vrml\n3ds\t3ds\t3ds\timage/x-3ds\namf\tamf\tamf\tapplication/x-amf\nkmz\tkmz\tkmz\tapplication/vnd.google-earth.kmz\nvox\tvox\tvox\tmodel/x-vox\nmd2\tmd2\tmd2\tmodel/x-md2\npcd\tpcd\tpcd\tmodel/x-pcd\nxyz\txyz\txyz\tmodel/x-xyz");
         target(NativeFormat.SITE_THREEJS_GLB, "glb", "{}");
         target(NativeFormat.SITE_THREEJS_OBJ, "obj", "{}");
         target(NativeFormat.SITE_THREEJS_STL, "stl", "{}");
@@ -417,7 +417,16 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_MCMAP_RGB, "rgb", "{}");
         target(NativeFormat.SITE_MCMAP_MCMAP, "mcmap", "{}");
         target(NativeFormat.SITE_MCMAP_MCMAP_GRID, "mcmap_grid", "{}");
-        module("sevenZip", "tools", "tar\ttar\ttar\tapplication/x-tar\nzip\tzip\tzip\tapplication/zip\n7z\t7z\t7z\tapplication/x-7z-compressed\napfs\tAPFS\tapfs\tapplication/apfs\napm\tAPM\tapm\tapplication/apm\nar\tAr\tar\tapplication/ar\narj\tArj\tarj\tapplication/x-arj\nb64\tBase64\tb64\tapplication/b64\ncab\tCab\tcab\tapplication/vnd.ms-cab-compressed\nchm\tChm\tchm\tapplication/vnd.ms-htmlhelp\nmsi\tCompound\tmsi\tapplication/octet-stream\ncpio\tCpio\tcpio\tapplication/x-cpio\ncramfs\tCramFS\tcramfs\tapplication/cramfs\ndmg\tDmg\tdmg\tapplication/octet-stream\next\tExt\text\tapplication/vnd.novadigm.ext\nfat\tFAT\tfat\tapplication/fat\nflv\tFLV\tflv\tvideo/x-flv\ngpt\tGPT\tgpt\tapplication/gpt\nhfs\tHFS\thfs\tapplication/hfs\nhxs\tHxs\thxs\tapplication/hxs\nihex\tIHex\tihex\tapplication/ihex\niso\tIso\tiso\tapplication/octet-stream\nlpimg\tLP\tlpimg\tapplication/lpimg\nlzh\tLzh\tlzh\tapplication/x-lzh-compressed\nmbr\tMBR\tmbr\tapplication/mbr\nmslz\tMsLZ\tmslz\tapplication/mslz\nmub\tMub\tmub\tapplication/mub\nntfs\tNTFS\tntfs\tapplication/ntfs\nnsis\tNsis\tnsis\tapplication/nsis\npmd\tPpmd\tpmd\tapplication/pmd\nqcow\tQCOW\tqcow\tapplication/qcow\nrpm\tRpm\trpm\tapplication/x-redhat-package-manager\nswf\tSWF\tswf\tapplication/x-shockwave-flash\nswf\tSWFc\tswf\tapplication/x-shockwave-flash\nsimg\tSparse\tsimg\tapplication/simg\n001\tSplit\t001\tapplication/001\nsquashfs\tSquashFS\tsquashfs\tapplication/squashfs\nscap\tUEFIc\tscap\tapplication/scap\nudf\tUdf\tudf\tapplication/udf\nvdi\tVDI\tvdi\tapplication/x-virtualbox-vdi\nvhd\tVHD\tvhd\tapplication/x-virtualbox-vhd\nvhdx\tVHDX\tvhdx\tapplication/vhdx\nvmdk\tVMDK\tvmdk\tapplication/x-virtualbox-vmdk\nxar\tXar\txar\tapplication/vnd.xara\nz\tZ\ttar.z\tapplication/z\nbz2\tbzip2\ttar.bz2\tapplication/x-bzip2\ngz\tgzip\ttar.gz\tapplication/gzip\nlzma\tlzma\tlzma\tapplication/lzma\nlzma86\tlzma86\tlzma86\tapplication/lzma86\nwim\twim\twim\tapplication/wim\nxz\txz\ttar.xz\tapplication/x-xz\nzst\tzstd\ttar.zst\tapplication/zstd\nany\tANY\tANY\tANY");
+        module("jszip", "tools", "zip\tzip\tzip\tapplication/zip\nany\tANY\tANY\tANY");
+        target(NativeFormat.SITE_JSZIP_ZIP, "zip", "{\"compression\":true}");
+        target(NativeFormat.SITE_JSZIP_ANY, "ANY", "{}");
+        module("tar", "tools", "tar\ttar\ttar\tapplication/x-tar\nzip\tzip\tzip\tapplication/zip");
+        target(NativeFormat.SITE_TAR_TAR, "tar", "{}");
+        target(NativeFormat.SITE_TAR_ZIP, "zip", "{}");
+        module("gzip", "tools", "tar\ttar\ttar\tapplication/x-tar\ngz\tgz\ttar.gz\tapplication/gzip");
+        target(NativeFormat.SITE_GZIP_TAR, "tar", "{}");
+        target(NativeFormat.SITE_GZIP_GZ, "tar.gz", "{\"compression\":true}");
+        module("sevenZip", "tools", "tar\ttar\ttar\tapplication/x-tar\nzip\tzip\tzip\tapplication/zip\n7z\t7z\t7z\tapplication/x-7z-compressed\napfs\tAPFS\tapfs\tapplication/apfs\napm\tAPM\tapm\tapplication/apm\nar\tAr\tar\tapplication/ar\narj\tArj\tarj\tapplication/x-arj\nb64\tBase64\tb64\tapplication/b64\ncab\tCab\tcab\tapplication/vnd.ms-cab-compressed\nchm\tChm\tchm\tapplication/vnd.ms-htmlhelp\nmsi\tCompound\tmsi\tapplication/octet-stream\ncpio\tCpio\tcpio\tapplication/x-cpio\ncramfs\tCramFS\tcramfs\tapplication/cramfs\ndmg\tDmg\tdmg\tapplication/octet-stream\next\tExt\text\tapplication/vnd.novadigm.ext\nfat\tFAT\tfat\tapplication/fat\nflv\tFLV\tflv\tvideo/x-flv\ngpt\tGPT\tgpt\tapplication/gpt\nhfs\tHFS\thfs\tapplication/hfs\nhxs\tHxs\thxs\tapplication/hxs\nihex\tIHex\tihex\tapplication/ihex\niso\tIso\tiso\tapplication/octet-stream\nlpimg\tLP\tlpimg\tapplication/lpimg\nlzh\tLzh\tlzh\tapplication/x-lzh-compressed\nmbr\tMBR\tmbr\tapplication/mbr\nmslz\tMsLZ\tmslz\tapplication/mslz\nmub\tMub\tmub\tapplication/mub\nntfs\tNTFS\tntfs\tapplication/ntfs\nnsis\tNsis\tnsis\tapplication/nsis\npmd\tPpmd\tpmd\tapplication/pmd\nqcow\tQCOW\tqcow\tapplication/qcow\nrpm\tRpm\trpm\tapplication/x-redhat-package-manager\nswf\tSWF\tswf\tapplication/x-shockwave-flash\nswf\tSWFc\tswf\tapplication/x-shockwave-flash\nsimg\tSparse\tsimg\tapplication/simg\n001\tSplit\t001\tapplication/001\nsquashfs\tSquashFS\tsquashfs\tapplication/squashfs\nscap\tUEFIc\tscap\tapplication/scap\nudf\tUdf\tudf\tapplication/udf\nvdi\tVDI\tvdi\tapplication/x-virtualbox-vdi\nvhd\tVHD\tvhd\tapplication/x-virtualbox-vhd\nvhdx\tVHDX\tvhdx\tapplication/vhdx\nvmdk\tVMDK\tvmdk\tapplication/x-virtualbox-vmdk\nxar\tXar\txar\tapplication/vnd.xara\nz\tZ\ttar.z\tapplication/z\nbz2\tbzip2\ttar.bz2\tapplication/x-bzip2\ngz\tgzip\ttar.gz\tapplication/gzip\nlzma\tlzma\tlzma\tapplication/lzma\nlzma86\tlzma86\tlzma86\tapplication/lzma86\nwim\twim\twim\tapplication/wim\nxz\txz\ttar.xz\tapplication/x-xz\nzst\tzstd\ttar.zst\tapplication/zstd");
         target(NativeFormat.SITE_SEVENZIP_TAR, "tar", "{}");
         target(NativeFormat.SITE_SEVENZIP_ZIP, "zip", "{\"compression\":true}");
         target(NativeFormat.SITE_SEVENZIP_7Z, "7z", "{\"compression\":true}");
@@ -425,7 +434,6 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_SEVENZIP_GZIP, "tar.gz", "{\"compression\":true}");
         target(NativeFormat.SITE_SEVENZIP_WIM, "wim", "{}");
         target(NativeFormat.SITE_SEVENZIP_XZ, "tar.xz", "{\"compression\":true}");
-        target(NativeFormat.SITE_SEVENZIP_ANY, "ANY", "{}");
         module("config", "data", "json\tjson\tjson\tapplication/json\njson5\tjson5\tjson5\tapplication/json5\njsonc\tjsonc\tjsonc\tapplication/jsonc\nyml\tyaml\tyaml\tapplication/yaml\ntoml\ttoml\ttoml\tapplication/toml\nini\tini\tini\ttext/plain");
         target(NativeFormat.SITE_CONFIG_JSON, "json", "{}");
         target(NativeFormat.SITE_CONFIG_JSON5, "json5", "{}");
@@ -443,7 +451,8 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_FROMJSON_XML, "xml", "{}");
         target(NativeFormat.SITE_FROMJSON_YAML, "yaml", "{\"indent\":{\"type\":\"number\",\"label\":\"Indent\",\"unit\":\"spaces\",\"max\":8,\"integer\":true,\"min\":1}}");
         target(NativeFormat.SITE_FROMJSON_JSONL, "jsonl", "{}");
-        module("toJson", "data", "csv\tcsv\tcsv\ttext/csv\nxml\txml\txml\tapplication/xml\nyml\tyaml\tyaml\tapplication/yaml\njsonl\tjsonl\tjsonl\tapplication/jsonl");
+        target(NativeFormat.SITE_FROMJSON_TSV, "tsv", "{}");
+        module("toJson", "data", "csv\tcsv\tcsv\ttext/csv\nxml\txml\txml\tapplication/xml\nyml\tyaml\tyaml\tapplication/yaml\njsonl\tjsonl\tjsonl\tapplication/jsonl\ntsv\ttsv\ttsv\ttext/tab-separated-values");
         target(NativeFormat.SITE_TOJSON_JSON, "json", "{\"indent\":{\"type\":\"number\",\"label\":\"Indent\",\"unit\":\"spaces\",\"max\":8,\"integer\":true,\"min\":0}}");
         module("nbt", "data", "nbt\tnbt\tnbt\tapplication/x-minecraft-nbt\njson\tjson\tjson\tapplication/json\nsnbt\tsnbt\tsnbt\tapplication/x-minecraft-snbt");
         target(NativeFormat.SITE_NBT_NBT, "nbt", "{}");
@@ -483,12 +492,12 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_MIDICODEC_PNG, "png", "{}");
         module("midiSynth", "tools", "mid\tmid\tmid\taudio/midi");
         target(NativeFormat.SITE_MIDISYNTH_WAV, "wav", "{\"sampleRate\":{\"content\":true,\"category\":\"audio\",\"label\":\"Sample rate\",\"unit\":\"Hz\",\"type\":\"number\",\"min\":8000,\"max\":96000,\"integer\":true}}");
-        module("lzh", "files", "lzh\tlzh\tlzh\tapplication/x-lzh-compressed\nany\tANY\tANY\tANY");
+        module("lzh", "files", "lzh\tlzh\tlzh\tapplication/x-lzh-compressed\nzip\tzip\tzip\tapplication/zip");
         target(NativeFormat.SITE_LZH_LZH, "lzh", "{}");
-        target(NativeFormat.SITE_LZH_ANY, "ANY", "{}");
-        module("wad", "files", "wad\twad\twad\tapplication/x-doom-wad\nany\tANY\tANY\tANY");
+        target(NativeFormat.SITE_LZH_ZIP, "zip", "{}");
+        module("wad", "files", "wad\twad\twad\tapplication/x-doom-wad\nzip\tzip\tzip\tapplication/zip");
         target(NativeFormat.SITE_WAD_WAD, "wad", "{}");
-        target(NativeFormat.SITE_WAD_ANY, "ANY", "{}");
+        target(NativeFormat.SITE_WAD_ZIP, "zip", "{}");
         module("infiniteCraft", "data", "txt\ttext\ttext\ttext/plain");
         target(NativeFormat.SITE_INFINITECRAFT_IC, "ic", "{}");
         module("espeakng", "tools", "txt\ttext\ttext\ttext/plain");
@@ -517,7 +526,7 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_ASEPRITE_JPEG, "jpeg", "{}");
         target(NativeFormat.SITE_ASEPRITE_WEBP, "webp", "{}");
         module("har", "data", "har\thar\thar\tapplication/har+json");
-        target(NativeFormat.SITE_HAR_ANY, "ANY", "{}");
+        target(NativeFormat.SITE_HAR_ZIP, "zip", "{}");
         module("vexFlow", "score", "musicxml\tmusicxml\tmusicxml\tapplication/vnd.recordare.musicxml+xml\nmxl\tmxl\tmxl\tapplication/vnd.recordare.musicxml");
         target(NativeFormat.SITE_VEXFLOW_HTML, "html", "{}");
         target(NativeFormat.SITE_VEXFLOW_MID, "mid", "{}");
@@ -549,7 +558,7 @@ final class NativeSiteIndex {
         module("pdfjs", "tools", "pdf\tpdf\tpdf\tapplication/pdf");
         target(NativeFormat.SITE_PDFJS_PNG, "png", "{\"width\":true,\"height\":true}");
         target(NativeFormat.SITE_PDFJS_JPEG, "jpeg", "{\"width\":true,\"height\":true}");
-        module("mupdf", "tools", "pdf\tpdf\tpdf\tapplication/pdf\nepub\tepub\tepub\tapplication/epub+zip\nmobi\tmobi\tmobi\tapplication/x-mobipocket-ebook\nfb2\tfb2\tfb2\tapplication/x-fictionbook+xml\ndocx\tdocx\tdocx\tapplication/vnd.openxmlformats-officedocument.wordprocessingml.document\nxlsx\txlsx\txlsx\tapplication/vnd.openxmlformats-officedocument.spreadsheetml.sheet\npptx\tpptx\tpptx\tapplication/vnd.openxmlformats-officedocument.presentationml.presentation\nhwpx\thwpx\thwpx\tapplication/vnd.hancom.hwpx\nmarkdown\tmd\tmarkdown\ttext/markdown\ncbz\tcbz\tcbz\tapplication/vnd.comicbook+zip\ncbt\tcbt\tcbt\tapplication/vnd.comicbook+tar\njxr\tjxr\tjxr\timage/jxr\njb2\tjbig2\tjbig2\timage/x-jbig2\npkm\tpkm\tpkm\timage/x-portable-arbitrarymap\npclm\tpclm\tpclm\tapplication/PCLm\nhtml\thtml\thtml\ttext/html\nxhtml\txhtml\txhtml\tapplication/xhtml+xml\ntxt\ttext\ttext\ttext/plain");
+        module("mupdf", "tools", "pdf\tpdf\tpdf\tapplication/pdf\nepub\tepub\tepub\tapplication/epub+zip\nmobi\tmobi\tmobi\tapplication/x-mobipocket-ebook\nfb2\tfb2\tfb2\tapplication/x-fictionbook+xml\ndocx\tdocx\tdocx\tapplication/vnd.openxmlformats-officedocument.wordprocessingml.document\nxlsx\txlsx\txlsx\tapplication/vnd.openxmlformats-officedocument.spreadsheetml.sheet\npptx\tpptx\tpptx\tapplication/vnd.openxmlformats-officedocument.presentationml.presentation\nhwpx\thwpx\thwpx\tapplication/vnd.hancom.hwpx\nmarkdown\tmd\tmarkdown\ttext/markdown\ncbz\tcbz\tcbz\tapplication/vnd.comicbook+zip\ncbt\tcbt\tcbt\tapplication/vnd.comicbook+tar\njb2\tjbig2\tjbig2\timage/x-jbig2\npkm\tpkm\tpkm\timage/x-portable-arbitrarymap\npclm\tpclm\tpclm\tapplication/PCLm\nhtml\thtml\thtml\ttext/html\nxhtml\txhtml\txhtml\tapplication/xhtml+xml\ntxt\ttext\ttext\ttext/plain");
         target(NativeFormat.SITE_MUPDF_PDF, "pdf", "{}");
         target(NativeFormat.SITE_MUPDF_CBZ, "cbz", "{}");
         target(NativeFormat.SITE_MUPDF_PNG, "png", "{\"width\":true,\"height\":true}");
@@ -610,9 +619,9 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_KRA_PNG, "png", "{}");
         module("krz", "files", "krz\tkrz\tkrz\tapplication/x-krita");
         target(NativeFormat.SITE_KRZ_PNG, "png", "{}");
-        module("brarchive", "files", "brarchive\tbrarchive\tbrarchive\timage/x-brarchive\nany\tANY\tANY\tANY");
+        module("brarchive", "files", "brarchive\tbrarchive\tbrarchive\timage/x-brarchive\nzip\tzip\tzip\tapplication/zip");
         target(NativeFormat.SITE_BRARCHIVE_BRARCHIVE, "brarchive", "{}");
-        target(NativeFormat.SITE_BRARCHIVE_ANY, "ANY", "{}");
+        target(NativeFormat.SITE_BRARCHIVE_ZIP, "zip", "{}");
         module("wasiRunner", "tools", "wasm\twasm\twasm\tapplication/wasm");
         target(NativeFormat.SITE_WASIRUNNER_TXT, "text", "{}");
         module("clang", "tools", "c\tc\tc\ttext/x-c\ncpp\tcpp\tcpp\ttext/x-c++src\ns\twasm:asm\tasm-wasm\ttext/x-asm\ns\tx86-64-linux:asm\tasm-x86-64-linux\ttext/x-asm\ns\tx86-linux:asm\tasm-x86-linux\ttext/x-asm\ns\tarm64-linux:asm\tasm-arm64-linux\ttext/x-asm\ns\tarm-linux:asm\tasm-arm-linux\ttext/x-asm\ns\triscv64-linux:asm\tasm-riscv64-linux\ttext/x-asm\ns\tx86-64-windows:asm\tasm-x86-64-windows\ttext/x-asm\ns\tx86-windows:asm\tasm-x86-windows\ttext/x-asm\ns\tarm64-windows:asm\tasm-arm64-windows\ttext/x-asm\ns\tarm-windows:asm\tasm-arm-windows\ttext/x-asm");
@@ -648,5 +657,13 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_IMAGETOICS_ICS, "ics", "{\"start\":{\"type\":\"string\",\"label\":\"First day (YYYY-MM-DD)\",\"category\":\"other\",\"pattern\":\"\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|02-(?:0[1-9]|1\\\\d|2[0-8]))|(?:\\\\d\\\\d(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29\"}}");
         module("gopherJs", "tools", "go\tgo\tgo\ttext/x-go");
         target(NativeFormat.SITE_GOPHERJS_JS, "js", "{}");
+        module("zstd", "tools", "tar\ttar\ttar\tapplication/x-tar");
+        target(NativeFormat.SITE_ZSTD_ZST, "tar.zst", "{\"compression\":true}");
+        module("svgz", "tools", "svg\tsvg\tsvg\timage/svg+xml\nsvgz\tsvgz\tsvgz\timage/svg+xml");
+        target(NativeFormat.SITE_SVGZ_SVG, "svg", "{}");
+        target(NativeFormat.SITE_SVGZ_SVGZ, "svgz", "{}");
+        module("bruh", "tools", "png\tpng\tpng\timage/png\nbruh\tbruh\tbruh\timage/x-bruh");
+        target(NativeFormat.SITE_BRUH_PNG, "png", "{}");
+        target(NativeFormat.SITE_BRUH_BRUH, "bruh", "{\"width\":true,\"height\":true}");
     }
 }

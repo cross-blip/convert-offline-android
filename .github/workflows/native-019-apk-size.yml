@@ -15,7 +15,7 @@ jobs:
         id: prepare
         run: |
           sudo apt-get update -qq -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
-          sudo apt-get install -y lzip python3-pil patchelf
+          sudo apt-get install -y lzip python3-pil clang-18 lld-18
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
           curl -fsSL --retry 2 https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.18/Convert-Offline-Native-0.18-x86_64.apk -o "$RUNNER_TEMP/baseline.apk"
           echo "f0eb2a5d18f0aba7a32f64649ca755994e4b130e4c04cca68067a703302ef689  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
@@ -41,17 +41,6 @@ jobs:
           "$tools/llvm-readelf" -d "$libs/libconvert_jxl_original.so" | grep libjxl.so
           stat -c '%s worker bytes' "$libs/libconvert_jxl_original.so"
           export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
-          libs="$RUNNER_TEMP/engine/lib/x86_64"
-          old=libLLVM.so
-          private=libconvert_llvm_runtime.so
-          mv "$libs/$old" "$libs/$private"
-          patchelf --set-soname "$private" "$libs/$private"
-          for lib in "$libs/"*.so; do
-            if patchelf --print-needed "$lib" 2>/dev/null | grep -Fxq "$old"; then
-              patchelf --replace-needed "$old" "$private" "$lib"
-              "$tools/llvm-readelf" -V "$lib" | grep -F "$private"
-            fi
-          done
           export KEYSTORE="$RUNNER_TEMP/debug.jks" STOREPASS_FILE="$RUNNER_TEMP/debug-pass"
           printf '%s\n' android > "$STOREPASS_FILE"
           keytool -genkeypair -alias androiddebugkey -keystore "$KEYSTORE" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Isolated CI'
@@ -69,6 +58,7 @@ jobs:
           cmp "$RUNNER_TEMP/reference.metadata" "$RUNNER_TEMP/candidate.metadata"
           cat "$RUNNER_TEMP/candidate.metadata"
           python3 -u tests/native_019_sdk_size.py archives "$RUNNER_TEMP/reference.apk" "$RUNNER_TEMP/candidate.apk"
+          python3 -u tests/native_019_sdk_size.py host "$RUNNER_TEMP/candidate.apk"
           curl -fsSL --retry 2 https://github.com/libjxl/libjxl/releases/download/v0.13.0/jxl-linux-x86_64-static.tar.lz -o "$RUNNER_TEMP/fixture-tools.tar.lz"
           echo "637599dae477dbb4e6d6ee71b0554e8a65c20dc25fd2892cf2bebb935d54d527  $RUNNER_TEMP/fixture-tools.tar.lz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/fixture-tools"
@@ -117,6 +107,11 @@ jobs:
           adb shell wm size 1080x2220
           adb shell wm density 440
           adb install --no-incremental "$RUNNER_TEMP/reference.apk"
+          clang_path="$(adb shell pm path org.offlineconvert.android.nativeapp | sed 's/^package://;s|/base.apk$|/lib/x86_64|')"
+          if ! adb shell "LD_LIBRARY_PATH='$clang_path' '$clang_path/libconvert_clang.so' --version" > "$RUNNER_TEMP/reference-clang.log" 2>&1; then
+            cat "$RUNNER_TEMP/reference-clang.log"
+            grep -F TokenizeGNUCommandLine "$RUNNER_TEMP/reference-clang.log"
+          fi
           PYTHONPATH=tests python3 - <<'PY'
           from native_018_ui import start, click
           start()
@@ -131,8 +126,6 @@ jobs:
           click("^Hide conversion engines$")
           print("Same-signer in-place install preserved the conversion-engine setting")
           PY
-          clang_path="$(adb shell pm path org.offlineconvert.android.nativeapp | sed 's/^package://;s|/base.apk$|/lib/x86_64|')"
-          adb shell "LD_LIBRARY_PATH='$clang_path' '$clang_path/libconvert_clang.so' --version"
           python3 -u tests/native_019_sdk_size.py "$RUNNER_TEMP/reference.apk" "$RUNNER_TEMP/candidate.apk"
           export CJXL="$(find "$RUNNER_TEMP/fixture-tools" -type f -name cjxl -print -quit)"
           test -x "$CJXL"
@@ -161,16 +154,6 @@ jobs:
           ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
           tools="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
           libs="$RUNNER_TEMP/engine/lib/arm64-v8a"
-          old=libLLVM.so
-          private=libconvert_llvm_runtime.so
-          mv "$libs/$old" "$libs/$private"
-          patchelf --set-soname "$private" "$libs/$private"
-          for lib in "$libs/"*.so; do
-            if patchelf --print-needed "$lib" 2>/dev/null | grep -Fxq "$old"; then
-              patchelf --replace-needed "$old" "$private" "$lib"
-              "$tools/llvm-readelf" -V "$lib" | grep -F "$private"
-            fi
-          done
           bash android/native/build-jxl-original.sh "$ndk" "$RUNNER_TEMP/headers" "$libs" arm64-v8a
           worker="$libs/libconvert_jxl_original.so"
           "$tools/llvm-readelf" -h "$worker" | grep AArch64

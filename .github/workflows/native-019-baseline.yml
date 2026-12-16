@@ -1,0 +1,79 @@
+name: Verify released Native 0.18 media
+on:
+  push:
+    branches: [rc/native-019]
+    paths: ['tests/native_019_baseline.py', '.github/workflows/native-019-baseline.yml']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Inspect the three published APKs and verify release digests
+        run: |
+          mkdir -p "$RUNNER_TEMP/published"
+          cd "$RUNNER_TEMP/published"
+          base=https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.18
+          for variant in -x86_64 -arm64-v8a ''; do
+            name="Convert-Offline-Native-0.18$variant.apk"
+            curl --retry 2 -fsSL "$base/$name" -o "$name" &
+          done
+          for pid in $(jobs -p); do wait "$pid"; done
+          sha256sum -c <<'SUMS'
+          f0eb2a5d18f0aba7a32f64649ca755994e4b130e4c04cca68067a703302ef689  Convert-Offline-Native-0.18-x86_64.apk
+          80eef40e8e47b9a2d084a42bf46da6e62bf2a3389acb98392471f2cf548a112e  Convert-Offline-Native-0.18-arm64-v8a.apk
+          9aaf44c0571a867e2dc29b3dbe1d7fe6af2fd6bac599efad543450d4f1a06f91  Convert-Offline-Native-0.18.apk
+          SUMS
+          python3 -u "$GITHUB_WORKSPACE/tests/native_019_baseline.py" sizes Convert-Offline-Native-0.18-arm64-v8a.apk Convert-Offline-Native-0.18.apk
+      - name: Install Android 15 emulator tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" platform-tools emulator 'system-images;android-35;google_apis;x86_64'
+          command -v ffmpeg
+      - name: Convert and save offline through DocumentsUI
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          adb install --no-incremental "$RUNNER_TEMP/published/Convert-Offline-Native-0.18-x86_64.apk"
+          python3 -u tests/native_019_baseline.py android

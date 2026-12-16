@@ -52,10 +52,19 @@ final class SiteTools {
         return out;
     }
     static synchronized File data(Context c,NativeConverter cv,String archive)throws IOException {
-        File root=new File(c.getCacheDir(),"data-v4-"+archive),done=new File(root,".ready");
+        String cacheVersion = archive.equals("sdk-resources") ? "data-v5-" : "data-v4-";
+        File root=new File(c.getCacheDir(),cacheVersion+archive),done=new File(root,".ready");
         if(done.isFile())return root;
         Files.createDirectories(root.toPath());
         Path base=root.getCanonicalFile().toPath();
+        if (archive.startsWith("sdk-") && archive.endsWith("-w64-windows-gnu")
+                && Arrays.asList(c.getAssets().list("site")).contains("sdk-windows-common.zip")) {
+            extractData(c, cv, base, "sdk-windows-common");
+        }
+        extractData(c, cv, base, archive);
+        Files.createFile(done.toPath());return root;
+    }
+    private static void extractData(Context c, NativeConverter cv, Path base, String archive) throws IOException {
         try(ZipInputStream zip=new ZipInputStream(new BufferedInputStream(c.getAssets().open("site/"+archive+".zip")))){
             ZipEntry entry;
             while((entry=zip.getNextEntry())!=null){
@@ -67,7 +76,6 @@ final class SiteTools {
                 try(OutputStream out=Files.newOutputStream(file)){cv.copy(zip,out);}
             }
         }
-        Files.createFile(done.toPath());return root;
     }
     static List<NativePipeline.Result> run(Context c,NativeConverter cv,File dir,String handler,String from,NativeFormat target,List<String> names,JSONObject options)throws IOException,InterruptedException{
         File input=new File(dir,"source-0"),out=new File(dir,"result."+target.extension);

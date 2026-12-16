@@ -9,6 +9,7 @@ import subprocess
 import sys
 import zipfile
 from termux_fetch import download
+from compiler_elf import COMPILER_FILES, normalize
 
 src=Path(__file__).resolve().parent
 work=Path(sys.argv[1]).resolve()
@@ -50,20 +51,36 @@ def install(file,dest,islib):
     shutil.copyfile(file,path);path.chmod(0o755)
     def patch(*args):
         return subprocess.check_output(["patchelf",*args,str(path)],text=True).strip()
-    if islib:patch("--set-soname",dest)
+    preserve_layout = dest in COMPILER_FILES
+    aliases = {}
+    if islib:
+        if preserve_layout:
+            if patch("--print-soname") != dest:
+                raise ValueError(f"Unexpected compiler SONAME: {dest}")
+        else:
+            patch("--set-soname",dest)
+    def replace(needed, name):
+        if needed != name:
+            if preserve_layout:
+                aliases[needed] = name
+            else:
+                patch("--replace-needed", needed, name)
     for needed in patch("--print-needed").splitlines():
         if needed in system:continue
-        if needed=="libz.so.1":patch("--replace-needed",needed,"libz.so");continue
+        if needed=="libz.so.1":replace(needed,"libz.so");continue
         provider=available.get(needed)
         name=needed.split(".so")[0]+".so"
         if provider is None:
             if (lib/name).is_file():
-                if name!=needed:patch("--replace-needed",needed,name)
+                replace(needed,name)
                 continue
             raise ValueError(f"Missing {needed} for {dest}")
-        if name!=needed:patch("--replace-needed",needed,name)
+        replace(needed,name)
         install(provider,name,True)
-    patch("--remove-rpath")
+    if preserve_layout:
+        normalize(path, aliases)
+    else:
+        patch("--remove-rpath")
 for out,(pkg,binary) in tools.items():install(roots[pkg]/"bin"/binary,"libconvert_"+out+".so",False)
 for name in ("libfluidsynth.so","libopenmpt.so"):
     install(available[name],name,True)

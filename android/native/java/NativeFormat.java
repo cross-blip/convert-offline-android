@@ -777,6 +777,7 @@ enum NativeFormat {
     DOCUMENT_PKM("PKM", "pkm", "application/octet-stream", "pkm", true),
     FLAC("FLAC", "flac", "audio/flac", "flac", "-c:a", "flac"),
     WAV("WAV", "wav", "audio/wav", "wav", "-c:a", "pcm_s16le"),
+    ORIGINAL_JPEG("Original JPEG", "jpg", "image/jpeg", "jxl-original"),
     AIFF("AIFF", "aiff", "audio/aiff", "aiff", "-c:a", "pcm_s16be"),
     MP3("MP3", "mp3", "audio/mpeg", "mp3", "-c:a", "libmp3lame", "-q:a", "2"),
     M4A("M4A (AAC)", "m4a", "audio/mp4", "ipod", "-c:a", "aac", "-b:a", "192k"),
@@ -886,6 +887,7 @@ enum NativeFormat {
         if (contains("sqlite sqlite3 db itdb", ext)) {
             choices.clear(); choices.add(DATA_CSV); audioInput = false; videoInput = false;
         }
+        if (ext.equals("jxl")) choices.add(ORIGINAL_JPEG);
         if (ext.equals("csv")) choices.add(DATA_DB);
         if (ext.equals("lang")) choices.add(DATA_JSON);
         if (ext.equals("json")) choices.add(DATA_LANG);

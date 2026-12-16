@@ -52,6 +52,7 @@ for abi in "${abis[@]}";do
     python3 "$src/link.py" "$work" "$ANDROID_NDK" "$abi" "$engine/lib/$abi"
     python3 "$src/extra_tools.py" "$work/extra" "$engine" "$arch"
     python3 "$src/image_tools.py" "$work" "$engine" "$abi"
+    bash "$native/build-jxl-original.sh" "$ANDROID_NDK" "$work/jxl-original" "$engine/lib/$abi" "$abi"
 done
 bash "$src/build-sound.sh" "$work/extra" "$engine" "${abis[@]}"
 python3 "$src/binaries.py" "$work/extra" "$engine" "${abis[@]}"
@@ -60,5 +61,6 @@ python3 "$src/build-go.py" "$work/tools/go-compiler" "$engine" "$site" "$GO120" 
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_INCREMENTAL=false CARGO_PROFILE_DEV_OPT_LEVEL=1
 python3 "$src/build-flo.py" "$work/tools/flo" "$engine" "${abis[@]}"
 python3 "$src/assets.py" "$site" "$engine"
+python3 "$src/compiler_elf.py" headers "$engine/site-assets/sdk-resources.zip" "$work/extra/x86_64"
 python3 "$src/notices.py" "$work" "$site" "$engine"
 python3 "$src/catalog.py" "$site/cache.json"

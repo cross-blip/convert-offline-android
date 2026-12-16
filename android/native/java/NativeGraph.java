@@ -61,6 +61,7 @@ final class NativeGraph {
     static String family(NativeFormat format){
         if(NativeSite.isSite(format))return NativeSite.id(format);
         if(format==NativeFormat.PANDOC_CSLJSON)return "csljson";
+        if(format==NativeFormat.ORIGINAL_JPEG)return "original-jpeg";
         if(format==NativeFormat.UNPACK)return "ANY";
         String ext=format.extension;
         return ext.equals("jpg")?"jpeg":ext.equals("yml")?"yaml":ext;
@@ -106,6 +107,7 @@ final class NativeGraph {
             List<NativeFormat> choices=prior==null&&initialId!=null?NativeSite.choices(node.name,node.mime,id):NativeFormat.available(node.name,node.mime,id);
             List<NativeFormat> intermediates=bridges(ext);
             for (NativeFormat end : choices) {
+                if (end == NativeFormat.ORIGINAL_JPEG && prior != null) continue;
                 if (!supportsStreams(node.silent, end)) continue;
                 if(!rejected.isEmpty() && rejected.contains(edge(prior==null?"":prior.name(),end)))continue;
                 if (prior!=null) {

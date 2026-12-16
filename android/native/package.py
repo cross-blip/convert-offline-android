@@ -5,6 +5,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+from windows_sdk import compact_windows_sdks
+
 work, engine = (Path(arg) for arg in sys.argv[1:])
 root = Path(__file__).resolve().parents[2]
 android = root / "android"
@@ -25,7 +27,7 @@ with (
             raise SystemExit(f"Unexpected ABI: {abi}")
         expected = {"libhermesvmlean.so", "libsass_snapshot.so"}
         for tool in ("ffmpeg", "mupdf", "magick", "imagefull", "archive", "pandoc", "typst", "model", "site", "sound", "flo",
-                     "clang", "link", "gojs", "wasi", "wasm2wat", "wat2wasm", "sevenzip", "speech", "woffenc", "woffdec", "dartsass", "jxr", "zstd"):
+                     "clang", "link", "gojs", "wasi", "wasm2wat", "wat2wasm", "sevenzip", "speech", "woffenc", "woffdec", "dartsass", "jxr", "zstd", "jxl_original"):
             expected.add(f"libconvert_{tool}.so")
         files = sorted(ffmpeg.parent.glob("lib*.so"))
         missing = expected - {f.name for f in files}
@@ -41,9 +43,13 @@ with (
                 apk.write(library, f"lib/{abi}/{library.name}")
     assets=engine / "site-assets"
     if not (assets/"sdk-resources.zip").is_file():raise SystemExit("Missing offline site assets")
-    for data in sorted(assets.iterdir()):
-        if data.is_file() and data.suffix not in {".tmp",".part"}:
-            apk.write(data, f"assets/site/{data.name}", compress_type=zipfile.ZIP_STORED if data.suffix==".zip" else zipfile.ZIP_DEFLATED)
+    compact = compact_windows_sdks(assets, work / "windows-sdk-assets")
+    packaged = {data.name: data for data in assets.iterdir()
+                if data.is_file() and data.suffix not in {".tmp", ".part"}}
+    packaged.update(compact)
+    for name, data in sorted(packaged.items()):
+        apk.write(data, f"assets/site/{name}",
+                  compress_type=zipfile.ZIP_STORED if data.suffix == ".zip" else zipfile.ZIP_DEFLATED)
     for notice in sorted((engine / "notices").glob("*")):
         apk.write(notice, f"assets/licenses/{notice.name}")
     if os.environ.get("INCLUDE_ENGINE_SOURCES", "1") == "1":

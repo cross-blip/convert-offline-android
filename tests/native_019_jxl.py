@@ -6,7 +6,7 @@ import tempfile
 
 from PIL import Image, ImageChops, ImageCms, ImageStat
 from native_018_ui import click, expect, save, search, source, start, adb
-from android_webview import wait_for_offline
+from android_webview import screen, wait_for_offline
 
 
 def choose(path, term, label, advanced=False):
@@ -29,7 +29,12 @@ def ordinary(path, want, folder, advanced=False):
     term = "imagemagick" if advanced else "jpg"
     label = r"^(?-i:JPG|JPEG).*ImageMagick" if advanced else r"^(?-i:JPG)(?:$| )"
     choose(path, term, label, advanced)
-    expect("1 file saved")
+    try:
+        expect("1 file saved")
+    except AssertionError:
+        click("^Conversion log$")
+        print([n.get("text") for n in screen().iter("node") if "\\n" in n.get("text", "")][:2])
+        raise
     outputs = saved(path)
     assert len(outputs) == 1, outputs
     copy = folder / "ordinary.jpg"
@@ -85,5 +90,7 @@ with tempfile.TemporaryDirectory() as work:
         ordinary(positive, jpeg, folder)
     ordinary(pixels, image, folder)
     ordinary(pixels, image, folder, advanced=True)
+    click("^More options$")
+    click("^Hide conversion engines$")
     wait_for_offline()
     adb("shell", "rm", "-f", *("/sdcard/Download/" + p.name for p in (positive, pixels, truncated)))

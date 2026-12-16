@@ -9,7 +9,7 @@ from native_018_ui import adb, click, expect, save, search, source, start
 from native_019_baseline import make_wav, convert, ffmpeg
 
 probe = """
-for p in $(pidof org.offlineconvert.android.nativeapp) $(pidof libconvert_ffmp); do
+for p in $(pidof org.offlineconvert.android.nativeapp) $(ps -A -o PID,NAME | awk '$2 ~ /libconvert_ffm/ {print $1}'); do
     awk '/^VmRSS:/ {print $2}' /proc/$p/status 2>/dev/null
 done
 printf 'cache '

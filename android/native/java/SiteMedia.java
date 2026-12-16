@@ -80,8 +80,8 @@ final class SiteMedia {
         if(w>0||h>0)cmd.addAll(Arrays.asList("-resize",(w>0?Integer.toString(w):"")+"x"+(h>0?Integer.toString(h):"")+(w>0&&h>0?"!":"")));
         if(options.has("quality"))cmd.addAll(Arrays.asList("-quality",options.optString("quality")));
         if(coder.equals("ICO") && w==0 && h==0)cmd.addAll(Arrays.asList("-resize","256x256>"));
-        cmd.add(coder+":"+output);
-        SiteTools.command(c,cv,dir,"imagefull",output,cmd.toArray(new String[0]));
+        cmd.add((jxlToJpeg ? "JPEG" : coder) + ":" + output);
+        SiteTools.command(c, cv, dir, jxlToJpeg ? "magick" : "imagefull", output, cmd.toArray(new String[0]));
         if(!output.isFile()){
             String name=output.getName(),base=name.substring(0,name.lastIndexOf('.'));
             File first=new File(dir,base+"-0."+target.extension);

@@ -133,10 +133,16 @@ jobs:
             fi
             sleep 2
           done
+          for attempt in 1 2 3 4 5 6; do
+            timeout 15 adb wait-for-device || continue
+            if [ "$(timeout 5 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; then break; fi
+            timeout 10 adb root || true
+            sleep 2
+          done
+          timeout 30 adb wait-for-device
+          test "$(timeout 5 adb shell id -u | tr -d '\r')" = 0
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb root
-          timeout 30 adb wait-for-device
           adb shell cmd connectivity airplane-mode enable
           adb shell svc data disable
           adb shell svc wifi disable

@@ -1,0 +1,126 @@
+name: Diagnose Clang loading in the published Native 0.18 APK
+on:
+  push:
+    branches: [ci/native-019-clang-load]
+permissions:
+  contents: read
+jobs:
+  production-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Fetch exact released APK and build a loader inspection helper
+        run: |
+          curl -fsSL --retry 2 https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.18/Convert-Offline-Native-0.18-x86_64.apk -o "$RUNNER_TEMP/published.apk"
+          echo "f0eb2a5d18f0aba7a32f64649ca755994e4b130e4c04cca68067a703302ef689  $RUNNER_TEMP/published.apk" | sha256sum -c -
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/published.apk"
+          for binary in libconvert_clang libconvert_link libLLVM libclang-cpp; do
+            unzip -p "$RUNNER_TEMP/published.apk" "lib/x86_64/$binary.so" > "$RUNNER_TEMP/$binary.so"
+            sha256sum "$RUNNER_TEMP/$binary.so"
+            readelf -dW "$RUNNER_TEMP/$binary.so" | awk '/NEEDED|SONAME/ {print}'
+            readelf -Ws "$RUNNER_TEMP/$binary.so" | awk '/TokenizeGNUCommandLine/ {print}'
+            readelf -VW "$RUNNER_TEMP/$binary.so" | awk '/File: .*LLVM|Name: LLVM_/ {print}'
+          done
+          cat > "$RUNNER_TEMP/inspect.c" <<'C'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          #include <stdio.h>
+          static const char name[] =
+              "_ZN4llvm2cl22TokenizeGNUCommandLineENS_9StringRefERNS_11StringSaverERNS_15SmallVectorImplIPKcEEb";
+          static void result(const char *label, void *ptr) {
+              const char *error = dlerror();
+              Dl_info info;
+              printf("%s: %s\n", label, ptr && dladdr(ptr, &info) ? info.dli_fname :
+                     (error ? error : (ptr ? "resolved" : "missing")));
+          }
+          int main(int argc, char **argv) {
+              if (argc != 3) return 2;
+              void *provider = dlopen(argv[1], RTLD_NOW | RTLD_GLOBAL);
+              result("explicit libLLVM open", provider);
+              if (provider) {
+                  result("provider unversioned lookup", dlsym(provider, name));
+                  result("provider LLVM_21.1 version lookup", dlvsym(provider, name, "LLVM_21.1"));
+              }
+              result("explicit libclang-cpp open", dlopen(argv[2], RTLD_NOW | RTLD_LOCAL));
+              return 0;
+          }
+          C
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android28-clang" -Wall -Werror "$RUNNER_TEMP/inspect.c" -ldl -o "$RUNNER_TEMP/inspect"
+      - name: Install untouched release and inspect the Android loader offline
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          adb install --no-incremental "$RUNNER_TEMP/published.apk"
+          dir="$(adb shell pm path org.offlineconvert.android.nativeapp | sed 's/^package://;s|/base.apk$|/lib/x86_64|')"
+          for binary in libconvert_clang libconvert_link libLLVM libclang-cpp; do
+            expected="$(sha256sum "$RUNNER_TEMP/$binary.so" | cut -d' ' -f1)"
+            actual="$(adb shell sha256sum "$dir/$binary.so" | cut -d' ' -f1)"
+            test "$expected" = "$actual"
+            printf '%s installed SHA-256 %s\n' "$binary" "$actual"
+          done
+          declare -a attempts=("LD_LIBRARY_PATH='$dir' '$dir/libconvert_clang.so' --version" "LD_LIBRARY_PATH='$dir' LD_PRELOAD='$dir/libLLVM.so' '$dir/libconvert_clang.so' --version" "LD_LIBRARY_PATH='$dir' /system/bin/linker64 '$dir/libconvert_clang.so' --version")
+          for launch in "${attempts[@]}"; do
+            printf '%s\n' "$launch"
+            adb shell "$launch" || printf 'loader exit %s\n' "$?"
+          done
+          adb push "$RUNNER_TEMP/inspect" /data/local/tmp/native-inspect
+          adb shell chmod 700 /data/local/tmp/native-inspect
+          adb shell "LD_LIBRARY_PATH='$dir' /data/local/tmp/native-inspect '$dir/libLLVM.so' '$dir/libclang-cpp.so'"
+          adb shell "LD_DEBUG=3 LD_LIBRARY_PATH='$dir' '$dir/libconvert_clang.so' --version" > "$RUNNER_TEMP/loader.log" 2>&1 || true
+          grep -E 'libLLVM|libclang-cpp|TokenizeGNUCommandLine' "$RUNNER_TEMP/loader.log" | tail -20 || true
+          adb shell "LD_LIBRARY_PATH='$dir' '$dir/libconvert_clang.so' --version" > "$RUNNER_TEMP/reference-clang.log" 2>&1 || true
+          PYTHONPATH=tests python3 -u - <<'PY'
+          import tempfile
+          from pathlib import Path
+          from android_webview import wait_for_offline
+          from native_019_sdk_size import compile_target
+          wait_for_offline()
+          with tempfile.TemporaryDirectory() as root:
+              folder = Path(root)
+              source = folder / "published-036.c"
+              source.write_text("#include <windows.h>\nint main(void) { return !GetCurrentProcessId(); }\n")
+              compile_target(source, "x86-64", 0x8664, folder)
+          PY

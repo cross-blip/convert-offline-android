@@ -68,7 +68,7 @@ if __name__ == "__main__":
         for name, n in (("pcm-small", 1), ("pcm-large", 40000)):
             wav = folder / (name + ".wav")
             make_wav(wav, n)
-            out = convert(wav, "aiff", r"^AIFF(?:$| )", "aif*", folder)
+            out = convert(wav, "aiff", r"^(?-i:AIFF|AIF)(?:$| )", "aif*", folder)
             assert out.read_bytes()[:4] == b"FORM"
             def pcm(path):
                 return hashlib.sha256(ffmpeg("-i", path, "-f", "s16le", "-")).hexdigest()
@@ -76,7 +76,7 @@ if __name__ == "__main__":
             print("All PCM samples match:", n * 800, "duration seconds:", n / 10, "SHA-256:", pcm(out))
         video = folder / "tiny-video.mp4"
         ffmpeg("-f", "lavfi", "-i", "testsrc2=size=192x128:rate=10", "-t", "1", "-c:v", "libx264", video)
-        out = convert(video, "hevc", r"^HEVC(?:$| )", "hevc", folder)
+        out = convert(video, "hevc", r"^(?-i:HEVC)(?:$| )", "hevc", folder)
         probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-count_frames", "-show_streams", "-of", "json", str(out)]))
         stream = probe["streams"][0]
         assert (stream["codec_name"], stream["width"], stream["height"], stream["nb_read_frames"]) == ("hevc", 192, 128, "10"), stream

@@ -27,7 +27,7 @@ def saved(path):
 
 def ordinary(path, want, folder, advanced=False):
     term = "imagemagick" if advanced else "jpg"
-    label = r"^(?-i:JPEG).*ImageMagick" if advanced else r"^(?-i:JPG)(?:$| )"
+    label = r"^(?-i:JPG|JPEG).*ImageMagick" if advanced else r"^(?-i:JPG)(?:$| )"
     choose(path, term, label, advanced)
     expect("1 file saved")
     outputs = saved(path)
@@ -86,3 +86,4 @@ with tempfile.TemporaryDirectory() as work:
     ordinary(pixels, image, folder)
     ordinary(pixels, image, folder, advanced=True)
     wait_for_offline()
+    adb("shell", "rm", "-f", *("/sdcard/Download/" + p.name for p in (positive, pixels, truncated)))

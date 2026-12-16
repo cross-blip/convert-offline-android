@@ -2,7 +2,6 @@
 from hashlib import file_digest
 from io import BytesIO
 from pathlib import Path
-import os
 import struct
 import subprocess
 import sys
@@ -97,12 +96,8 @@ def compile_target(path, label, machine, folder):
     if not matches:
         click("^Conversion log$")
         messages = [n.get("text", "") for n in screen().iter("node")]
-        error = next((m.splitlines()[1] for m in messages if "TokenizeGNUCommandLine" in m and "\n" in m), "")
-        assert "CANNOT LINK EXECUTABLE" in error, messages[:25]
-        reference = Path(os.environ["RUNNER_TEMP"], "reference-clang.log").read_text()
-        assert "TokenizeGNUCommandLine" in reference, reference
-        print("Android compiler blocked for", label, error[:320])
-        return
+        print("Compiler output:", [m for m in messages if "\n" in m][:2])
+        raise AssertionError("No Android PE output for " + label)
     assert len(matches) == 1, matches
     output = folder / (path.stem + ".exe")
     adb("pull", matches[0], str(output))

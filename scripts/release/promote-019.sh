@@ -18,6 +18,7 @@ grep -F 'Original JPEG including EXIF and ICC' "$RUNNER_TEMP/evidence/jxl.log"
 grep -F 'Strict restoration rejected pixels.jxl without output' "$RUNNER_TEMP/evidence/jxl.log"
 grep -F 'Strict restoration rejected truncated.jxl without output' "$RUNNER_TEMP/evidence/jxl.log"
 grep -F 'Ordinary JPEG saved via default JPG pixels.jxl' "$RUNNER_TEMP/evidence/jxl.log"
+grep -F 'Ordinary JPEG saved via ImageMagick pixels.jxl' "$RUNNER_TEMP/evidence/jxl.log"
 test "$(stat -c %s "$RUNNER_TEMP/signed/Convert-Offline-Native-0.19-arm64-v8a.apk")" -lt 430000000
 (cd "$RUNNER_TEMP/signed" && sha256sum -c "$RUNNER_TEMP/evidence/SHA256SUMS")
 test "$(find "$RUNNER_TEMP/signed" -maxdepth 1 -name '*.apk' -type f | wc -l)" -eq 4

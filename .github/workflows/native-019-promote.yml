@@ -2,6 +2,9 @@ name: Promote verified Native 0.19
 on:
   push:
     branches: [promote/native-019]
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: read
 concurrency:

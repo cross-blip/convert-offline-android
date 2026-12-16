@@ -31,7 +31,8 @@ jobs:
       - name: Install Android 15 emulator tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" platform-tools emulator 'system-images;android-35;google_apis;x86_64'
-          command -v ffmpeg
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
       - name: Convert and save offline through DocumentsUI
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"

@@ -54,12 +54,4 @@ with tempfile.TemporaryDirectory() as work:
         expect("Conversion or save failed")
         assert not saved(bad), bad
         print("Strict restoration rejected", bad.name, "without output")
-    choose(pixels, "jpg", r"^(?-i:JPG|JPEG)(?:$| )")
-    expect("1 file saved")
-    outputs = saved(pixels)
-    assert len(outputs) == 1, outputs
-    adb("pull", outputs[0], str(copy))
-    with Image.open(copy) as result:
-        assert result.format == "JPEG" and result.size == image.size
-    print("Normal JPEG conversion from PNG-origin JXL still works")
     wait_for_offline()

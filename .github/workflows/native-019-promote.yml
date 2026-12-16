@@ -1,0 +1,157 @@
+name: Promote verified Native 0.19
+on:
+  push:
+    branches: [promote/native-019]
+permissions:
+  contents: read
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+jobs:
+  signed-upgrade:
+    if: github.repository == 'cross-blip/convert-offline-android' && github.ref == 'refs/heads/promote/native-019'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Verify approved CI, live release state and exact engine lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approved=14d419b2d063429cc3fd6138a3d0d96e31421b9b021461a8b1edb6485d2b45c5
+          git merge-base --is-ancestor "$approved" HEAD
+          git diff --exit-code "$approved" -- android tests README.md README.tr.md scripts/release/stage.py scripts/release/make-variants.sh
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = e646422e5774198c443f03ed9d6a08787f9f5deb620344b7b96563cc6e73a5b3
+          test -z "$(git ls-remote origin refs/tags/native-v0.19)"
+          test "$(gh release view --json tagName --jq .tagName)" = native-v0.18
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49779030827" |
+            jq -e --arg source "$approved" '.head_sha == $source and .conclusion == "success" and .head_branch == "rc/native-019-compiler"'
+          echo '213e1c288375c5f0d25a85751f6aa0ffbedb279fc1d9b74bfcdd33ea49f7fa57  android/native/engine.lock.json' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/evidence"
+          cp android/native/engine.lock.json "$RUNNER_TEMP/evidence/"
+      - name: Reassemble the same approved engine inputs for three ABIs
+        run: |
+          sudo apt-get update -qq -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
+          sudo apt-get install -y lzip python3-pil patchelf
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
+          base=https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.18
+          tmp="$RUNNER_TEMP"
+          fetch() {
+            curl --retry 2 -fsSL "$base/Convert-Offline-Native-0.18-$1.apk" -o "$tmp/$1.apk"
+            echo "$2  $tmp/$1.apk" | sha256sum -c -
+            test "$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$tmp/$1.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" = 0283ec2e8fa68d852e4590e4310cd6f412c7d61ddcaf015f968408c42e42c49f
+          }
+          fetch x86_64 f0eb2a5d18f0aba7a32f64649ca755994e4b130e4c04cca68067a703302ef689 & p1=$!
+          fetch arm64-v8a 80eef40e8e47b9a2d084a42bf46da6e62bf2a3389acb98392471f2cf548a112e & p2=$!
+          fetch armeabi-v7a 41eb181704baeab217b585e8dd1696cd290f81bfc8757f0bd2ba4c2235f2f6a1 & p3=$!
+          wait "$p1"; wait "$p2"; wait "$p3"
+          ln "$tmp/x86_64.apk" "$tmp/baseline.apk"
+          python3 - <<'PY'
+          import os, shutil, zipfile
+          from pathlib import Path
+          tmp = Path(os.environ["RUNNER_TEMP"])
+          lock = Path("android/native/engine.lock.json").read_bytes()
+          expected = None
+          for abi in ("x86_64", "arm64-v8a", "armeabi-v7a"):
+              folder = f"lib/{abi}/"
+              with zipfile.ZipFile(tmp / (abi + ".apk")) as apk:
+                  assert apk.read("assets/source/android/native/engine.lock.json") == lock, abi
+                  site = {e.filename: (e.CRC, e.file_size) for e in apk.infolist() if e.filename.startswith("assets/site/")}
+                  if expected is None:
+                      expected = site
+                  else:
+                      assert site == expected, abi
+                  for item in apk.infolist():
+                      for prefix, outdir in ((folder, folder), ("assets/site/", "site-assets/"), ("assets/licenses/", "notices/")):
+                          if abi != "x86_64" and prefix != folder:
+                              continue
+                          if item.is_dir() or not item.filename.startswith(prefix) or "/" in item.filename[len(prefix):]:
+                              continue
+                          path = tmp / "engine" / outdir / Path(item.filename).name
+                          path.parent.mkdir(parents=True, exist_ok=True)
+                          with apk.open(item) as src, path.open("xb") as dest:
+                              shutil.copyfileobj(src, dest)
+          PY
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          for item in x86_64:x86_64 arm64-v8a:aarch64 armeabi-v7a:arm; do
+            abi="${item%:*}"; arch="${item#*:}"
+            libs="$tmp/engine/lib/$abi"
+            bash android/native/build-jxl-original.sh "$ndk" "$tmp/headers" "$libs" "$abi"
+            python3 android/native/site/compiler_elf.py install "$libs" "$arch" "$tmp/compiler-$arch"
+          done
+          python3 android/native/site/compiler_elf.py headers "$tmp/engine/site-assets/sdk-resources.zip" "$tmp/compiler-x86_64"
+          ENGINE_LOCK="$(cat android/native/engine.lock.json)" VERSION_CODE=19 python3 scripts/release/stage.py
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          UNSIGNED_APK=1 INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh "$tmp/build" "$tmp/unsigned.apk" "$tmp/engine"
+          rm -rf "$tmp/build"
+          curl -fsSL --retry 2 https://github.com/libjxl/libjxl/releases/download/v0.13.0/jxl-linux-x86_64-static.tar.lz -o "$tmp/fixture-tools.tar.lz"
+          echo "637599dae477dbb4e6d6ee71b0554e8a65c20dc25fd2892cf2bebb935d54d527  $tmp/fixture-tools.tar.lz" | sha256sum -c -
+          mkdir "$tmp/fixture-tools"
+          tar -xf "$tmp/fixture-tools.tar.lz" -C "$tmp/fixture-tools"
+      - name: Sign and verify the four APKs with existing production credentials
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/sign-019.sh
+      - name: Upgrade with the final signed x86_64 APK and test offline EXE and JXL
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb root
+          timeout 30 adb wait-for-device
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          PYTHONPATH=tests python3 -u scripts/release/verify-upgrade-019.py "$RUNNER_TEMP/baseline.apk" "$RUNNER_TEMP/signed/Convert-Offline-Native-0.19-x86_64.apk" | tee "$RUNNER_TEMP/evidence/upgrade.log"
+          export CJXL="$(find "$RUNNER_TEMP/fixture-tools" -type f -name cjxl -print -quit)"
+          test -x "$CJXL"
+          /usr/bin/python3 -u tests/native_019_jxl.py | tee "$RUNNER_TEMP/evidence/jxl.log"
+      - name: Publish only the tested APKs and verify all release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/promote-019.sh
+      - name: Save release evidence without APK binaries
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-019-release-evidence
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7

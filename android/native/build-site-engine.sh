@@ -52,6 +52,7 @@ for abi in "${abis[@]}";do
     python3 "$src/link.py" "$work" "$ANDROID_NDK" "$abi" "$engine/lib/$abi"
     python3 "$src/extra_tools.py" "$work/extra" "$engine" "$arch"
     python3 "$src/image_tools.py" "$work" "$engine" "$abi"
+    bash "$native/build-jxl-original.sh" "$ANDROID_NDK" "$work/jxl-original" "$engine/lib/$abi" "$abi"
 done
 bash "$src/build-sound.sh" "$work/extra" "$engine" "${abis[@]}"
 python3 "$src/binaries.py" "$work/extra" "$engine" "${abis[@]}"

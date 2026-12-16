@@ -45,7 +45,8 @@ final class NativePipeline {
     private List<Result> search(Uri source,String name,String mime,String reader,List<NativeFormat> first,
             boolean toc,boolean equivalent,Progress log,int depth)throws IOException,InterruptedException{
         NativeFormat target=first.get(first.size()-1);
-        boolean preserveDirect=first.size()==1 && NativeGraph.preferred(name,NativeGraph.family(target))==target;
+        boolean preserveDirect=first.size()==1 && (target == NativeFormat.ORIGINAL_JPEG ||
+            NativeGraph.preferred(name,NativeGraph.family(target))==target);
         String id=reader!=null&&reader.startsWith("site:")?reader.substring(5):null;
         Set<String> rejected=new HashSet<>();
         List<NativeFormat> path=first;
@@ -175,6 +176,34 @@ final class NativePipeline {
         File out = new File(directory, "output." + format.extension);
         String nameOut = format.outputName(name);
         String coder = NativeRoutes.imageCoder(ext);
+        if (format == NativeFormat.ORIGINAL_JPEG) {
+            if (!ext.equals("jxl")) throw new IOException("Select a JPEG XL (.jxl) file.");
+            File original = new File(directory, "original.jxl");
+            try (InputStream in = context.getContentResolver().openInputStream(uri);
+                 OutputStream stream = new FileOutputStream(original)) {
+                if (in == null) throw new IOException("Cannot open the input file");
+                byte[] buffer = new byte[65536];
+                long size = 0;
+                for (int n; (n = in.read(buffer)) != -1;) {
+                    converter.check();
+                    size += n;
+                    if (size > 256L * 1024 * 1024) throw new IOException("JPEG XL input exceeds 256 MiB.");
+                    stream.write(buffer, 0, n);
+                }
+            }
+            File worker = new File(context.getApplicationInfo().nativeLibraryDir, "libconvert_jxl_original.so");
+            boolean restored = false;
+            try {
+                converter.execute(Arrays.asList(worker.getPath(), original.getPath(), out.getPath()), original, out);
+                restored = out.isFile() && out.length() > 0;
+            } catch (IOException failure) {
+                throw new IOException("Could not restore the original JPEG. The JPEG XL file needs intact JPEG reconstruction data.", failure);
+            } finally {
+                if (!restored) Files.deleteIfExists(out.toPath());
+            }
+            if (!restored) throw new IOException("No original JPEG was restored.");
+            return Collections.singletonList(new Result(out, nameOut));
+        }
         String engine = format.engine;
         if (NativeSite.isSite(format))
             return NativeSite.run(context,converter,directory,Collections.singletonList(uri),Collections.singletonList(name),reader,format);

@@ -25,7 +25,7 @@ with (
             raise SystemExit(f"Unexpected ABI: {abi}")
         expected = {"libhermesvmlean.so", "libsass_snapshot.so"}
         for tool in ("ffmpeg", "mupdf", "magick", "imagefull", "archive", "pandoc", "typst", "model", "site", "sound", "flo",
-                     "clang", "link", "gojs", "wasi", "wasm2wat", "wat2wasm", "sevenzip", "speech", "woffenc", "woffdec", "dartsass", "jxr", "zstd"):
+                     "clang", "link", "gojs", "wasi", "wasm2wat", "wat2wasm", "sevenzip", "speech", "woffenc", "woffdec", "dartsass", "jxr", "zstd", "jxl_original"):
             expected.add(f"libconvert_{tool}.so")
         files = sorted(ffmpeg.parent.glob("lib*.so"))
         missing = expected - {f.name for f in files}

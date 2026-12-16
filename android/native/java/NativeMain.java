@@ -629,11 +629,13 @@ public final class NativeMain extends Activity {
 
     private String formatName(NativeFormat format) {
         if ("ANY".equals(NativeGraph.family(format))) return t("Extract files", "Dosyaları çıkar");
+        if (format == NativeFormat.ORIGINAL_JPEG) return t("Restore original JPEG", "Orijinal JPEG’i geri al");
         if ("csljson".equals(NativeGraph.family(format))) return "CSL JSON";
         return format.extension.toUpperCase(java.util.Locale.ROOT);
     }
 
     private String outputRow(NativeFormat format) {
+        if (format == NativeFormat.ORIGINAL_JPEG) return formatName(format);
         if (advanced) return formatName(format) + "  ·  " + format.label;
         String name = formatName(format);
         String description = format.label.split(" · ", 2)[0];

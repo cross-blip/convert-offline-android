@@ -58,12 +58,14 @@ jobs:
           cmp "$RUNNER_TEMP/reference.metadata" "$RUNNER_TEMP/candidate.metadata"
           cat "$RUNNER_TEMP/candidate.metadata"
           python3 -u tests/native_019_sdk_size.py archives "$RUNNER_TEMP/reference.apk" "$RUNNER_TEMP/candidate.apk"
-          python3 -u tests/native_019_sdk_size.py host "$RUNNER_TEMP/candidate.apk"
           curl -fsSL --retry 2 https://github.com/libjxl/libjxl/releases/download/v0.13.0/jxl-linux-x86_64-static.tar.lz -o "$RUNNER_TEMP/fixture-tools.tar.lz"
           echo "637599dae477dbb4e6d6ee71b0554e8a65c20dc25fd2892cf2bebb935d54d527  $RUNNER_TEMP/fixture-tools.tar.lz" | sha256sum -c -
           mkdir "$RUNNER_TEMP/fixture-tools"
           tar -xf "$RUNNER_TEMP/fixture-tools.tar.lz" -C "$RUNNER_TEMP/fixture-tools"
+      - name: Verify the four Windows PE outputs with host Clang
+        run: python3 -u tests/native_019_sdk_size.py host "$RUNNER_TEMP/candidate.apk"
       - name: Upgrade and compile four Windows targets offline on Android 15
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"

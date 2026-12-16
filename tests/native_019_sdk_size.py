@@ -2,6 +2,7 @@
 from hashlib import file_digest
 from io import BytesIO
 from pathlib import Path
+import os
 import struct
 import subprocess
 import sys
@@ -98,6 +99,8 @@ def compile_target(path, label, machine, folder):
         messages = [n.get("text", "") for n in screen().iter("node")]
         error = next((m.splitlines()[1] for m in messages if "TokenizeGNUCommandLine" in m and "\n" in m), "")
         assert "CANNOT LINK EXECUTABLE" in error, messages[:25]
+        reference = Path(os.environ["RUNNER_TEMP"], "reference-clang.log").read_text()
+        assert "TokenizeGNUCommandLine" in reference, reference
         print("Android compiler blocked for", label, error[:320])
         return
     assert len(matches) == 1, matches
@@ -120,8 +123,6 @@ def verify_pe(output, machine):
 def host_compile(candidate):
     with tempfile.TemporaryDirectory() as work, ZipFile(candidate) as apk:
         root = Path(work)
-        with archive(apk, "sdk-resources") as common:
-            common.extractall(root / "common")
         for arch, label, machine in TARGETS:
             triple = f"{arch}-w64-windows-gnu"
             sdk = root / arch
@@ -132,7 +133,6 @@ def host_compile(candidate):
             source.write_text("#include <windows.h>\nvoid sdk_entry(void) { ExitProcess(!GetCurrentProcessId()); }\n")
             obj, exe = sdk / "demo.obj", sdk / "demo.exe"
             subprocess.run(["clang-18", "--target=" + triple, "--sysroot=" + str(sdk / "sysroot"),
-                            "-resource-dir=" + str(root / "common/resource"),
                             "-isystem", str(sdk / "sysroot/include"), "-O2", "-c", source, "-o", obj], check=True)
             subprocess.run(["lld-link-18", "/entry:sdk_entry", "/subsystem:console", "/nodefaultlib",
                             "/out:" + str(exe), obj, sdk / "sysroot/lib/libkernel32.a"], check=True)

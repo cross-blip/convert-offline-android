@@ -168,7 +168,7 @@ if __name__ == "__main__":
             saved_elf = folder / "probe.elf"
             adb("pull", items[0], str(saved_elf))
             raw = saved_elf.read_bytes()
-            assert raw[:6] == b"\\x7fELF\\x02\\x01" and struct.unpack_from("<H", raw, 18)[0] == 62
+            assert raw[:6] == bytes.fromhex("7f454c460201") and struct.unpack_from("<H", raw, 18)[0] == 62
             print("Saved offline Linux x86-64 ELF", len(raw), "bytes")
             adb("shell", "rm", "-f", items[0], "/sdcard/Download/" + linux.name)
         wait_for_offline()

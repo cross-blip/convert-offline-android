@@ -33,13 +33,12 @@ with tempfile.TemporaryDirectory() as work:
     png = folder / "source.png"
     image.save(original, quality=94, exif=exif, icc_profile=icc)
     image.save(png)
-    positive, pixels, truncated, normal = [folder / (name + ".jxl") for name in
-                                          ("exact", "pixels", "truncated", "normal")]
+    positive, pixels, truncated = [folder / (name + ".jxl") for name in
+                                          ("exact", "pixels", "truncated")]
     for inp, out in ((original, positive), (png, pixels)):
         subprocess.run([os.environ["CJXL"], str(inp), str(out), "-e", "3"], check=True)
     raw = positive.read_bytes()
     truncated.write_bytes(raw[:len(raw)//2])
-    normal.write_bytes(pixels.read_bytes())
     wait_for_offline()
     strict = "^Restore original JPEG$"
     choose(positive, "original", strict)
@@ -55,9 +54,9 @@ with tempfile.TemporaryDirectory() as work:
         expect("Conversion or save failed")
         assert not saved(bad), bad
         print("Strict restoration rejected", bad.name, "without output")
-    choose(normal, "jpg", r"^JPG(?:$| )")
+    choose(pixels, "jpg", r"^(?-i:JPG|JPEG)(?:$| )")
     expect("1 file saved")
-    outputs = saved(normal)
+    outputs = saved(pixels)
     assert len(outputs) == 1, outputs
     adb("pull", outputs[0], str(copy))
     with Image.open(copy) as result:

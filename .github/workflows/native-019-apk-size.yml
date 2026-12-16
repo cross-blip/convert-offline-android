@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: {persist-credentials: false, fetch-depth: 2}
+        with: {persist-credentials: false}
       - name: Reuse the released offline engines and build the candidate
         id: prepare
         run: |
@@ -46,6 +46,7 @@ jobs:
           keytool -genkeypair -alias androiddebugkey -keystore "$KEYSTORE" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Isolated CI'
           INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh "$RUNNER_TEMP/build" "$RUNNER_TEMP/candidate.apk" "$RUNNER_TEMP/engine"
           rm -rf "$RUNNER_TEMP/build"
+          git fetch --depth 1 origin b1e1c3dc158cce8074c921e6255211875fbce43e8128b53d9bc8e85e320a6b1b
           git worktree add --detach "$RUNNER_TEMP/pre-size" b1e1c3dc158cce8074c921e6255211875fbce43e8128b53d9bc8e85e320a6b1b
           INCLUDE_ENGINE_SOURCES=0 bash "$RUNNER_TEMP/pre-size/android/native/build-apk.sh" "$RUNNER_TEMP/reference-build" "$RUNNER_TEMP/reference.apk" "$RUNNER_TEMP/engine"
           rm -rf "$RUNNER_TEMP/reference-build"

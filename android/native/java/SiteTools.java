@@ -52,7 +52,8 @@ final class SiteTools {
         return out;
     }
     static synchronized File data(Context c,NativeConverter cv,String archive)throws IOException {
-        File root=new File(c.getCacheDir(),"data-v4-"+archive),done=new File(root,".ready");
+        String cacheVersion = archive.equals("sdk-resources") ? "data-v5-" : "data-v4-";
+        File root=new File(c.getCacheDir(),cacheVersion+archive),done=new File(root,".ready");
         if(done.isFile())return root;
         Files.createDirectories(root.toPath());
         Path base=root.getCanonicalFile().toPath();

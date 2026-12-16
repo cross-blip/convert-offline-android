@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from termux_fetch import download
 
@@ -87,17 +88,32 @@ def normalize(path, dependencies):
         elf[offset:offset + length] = table.ljust(length, b"\0")
 
 
-def install_locked(libraries, arch, cache):
+def unpack_locked(package, arch, cache):
     locks = json.loads(Path(__file__).with_name("packages.lock.json").read_text())[arch]
-    roots = {}
-    for package, _ in COMPILER_FILES.values():
-        if package in roots:
-            continue
-        archive = download(locks[package], cache)
-        roots[package] = cache / package
-        subprocess.run(["dpkg-deb", "-x", archive, roots[package]], check=True)
+    archive = download(locks[package], cache)
+    root = cache / package
+    subprocess.run(["dpkg-deb", "-x", archive, root], check=True)
+    return root / "data/data/com.termux/files/usr"
+
+
+def package_headers(destination, cache):
+    # Use a canonical ABI so split APKs package identical compiler headers.
+    root = unpack_locked("clang", "x86_64", cache) / "lib/clang/21/include"
+    if not (root / "stddef.h").is_file():
+        raise ValueError("Missing locked Clang 21 headers")
+    temporary = destination.with_suffix(".part")
+    with ZipFile(temporary, "w", ZIP_DEFLATED) as bundle:
+        for path in sorted(root.rglob("*")):
+            if path.is_file():
+                name = "resource/include/" + path.relative_to(root).as_posix()
+                bundle.writestr(ZipInfo(name), path.read_bytes(), compress_type=ZIP_DEFLATED)
+    temporary.replace(destination)
+
+
+def install_locked(libraries, arch, cache):
+    roots = {package: unpack_locked(package, arch, cache) for package in sorted({package for package, _ in COMPILER_FILES.values()})}
     for target, (package, original) in COMPILER_FILES.items():
-        source = roots[package] / "data/data/com.termux/files/usr" / original
+        source = roots[package] / original
         dest = libraries / target
         shutil.copyfile(source, dest)
         dest.chmod(0o755)
@@ -111,8 +127,16 @@ def install_locked(libraries, arch, cache):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("libraries", type=Path)
-    parser.add_argument("arch", choices=("arm", "aarch64", "x86_64"))
-    parser.add_argument("cache", type=Path)
+    commands = parser.add_subparsers(dest="command", required=True)
+    install = commands.add_parser("install")
+    install.add_argument("libraries", type=Path)
+    install.add_argument("arch", choices=("arm", "aarch64", "x86_64"))
+    install.add_argument("cache", type=Path)
+    headers = commands.add_parser("headers")
+    headers.add_argument("destination", type=Path)
+    headers.add_argument("cache", type=Path)
     args = parser.parse_args()
-    install_locked(args.libraries, args.arch, args.cache)
+    if args.command == "install":
+        install_locked(args.libraries, args.arch, args.cache)
+    else:
+        package_headers(args.destination, args.cache)

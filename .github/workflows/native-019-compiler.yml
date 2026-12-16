@@ -38,7 +38,8 @@ jobs:
           libs="$RUNNER_TEMP/engine/lib/x86_64"
           "$tools/llvm-readelf" --dyn-syms "$libs/libjxl.so" | grep JxlDecoderReleaseJPEGBuffer
           bash android/native/build-jxl-original.sh "$ndk" "$RUNNER_TEMP/headers" "$libs" x86_64
-          python3 android/native/site/compiler_elf.py "$libs" x86_64 "$RUNNER_TEMP/compiler-x86_64"
+          python3 android/native/site/compiler_elf.py install "$libs" x86_64 "$RUNNER_TEMP/compiler-x86_64"
+          python3 android/native/site/compiler_elf.py headers "$RUNNER_TEMP/engine/site-assets/sdk-resources.zip" "$RUNNER_TEMP/compiler-x86_64"
           "$tools/llvm-readelf" -d "$libs/libconvert_jxl_original.so" | grep libjxl.so
           stat -c '%s worker bytes' "$libs/libconvert_jxl_original.so"
           export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
@@ -154,7 +155,7 @@ jobs:
           tools="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
           libs="$RUNNER_TEMP/engine/lib/arm64-v8a"
           bash android/native/build-jxl-original.sh "$ndk" "$RUNNER_TEMP/headers" "$libs" arm64-v8a
-          python3 android/native/site/compiler_elf.py "$libs" aarch64 "$RUNNER_TEMP/compiler-aarch64"
+          python3 android/native/site/compiler_elf.py install "$libs" aarch64 "$RUNNER_TEMP/compiler-aarch64"
           worker="$libs/libconvert_jxl_original.so"
           "$tools/llvm-readelf" -h "$worker" | grep AArch64
           "$tools/llvm-readelf" -d "$worker" | grep -E 'libjxl(_cms)?[.]so'
@@ -201,9 +202,9 @@ jobs:
           tools="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
           libs="$RUNNER_TEMP/engine/lib/armeabi-v7a"
           bash android/native/build-jxl-original.sh "$ndk" "$RUNNER_TEMP/headers" "$libs" armeabi-v7a
-          python3 android/native/site/compiler_elf.py "$libs" arm "$RUNNER_TEMP/compiler-arm"
+          python3 android/native/site/compiler_elf.py install "$libs" arm "$RUNNER_TEMP/compiler-arm"
           worker="$libs/libconvert_jxl_original.so"
-          "$tools/llvm-readelf" -h "$worker" | grep AArch64
+          "$tools/llvm-readelf" -h "$worker" | grep -E "Machine: +ARM$"
           "$tools/llvm-readelf" -d "$worker" | grep -E 'libjxl(_cms)?[.]so'
           "$tools/llvm-readelf" --dyn-syms "$libs/libjxl.so" | grep -E 'JxlDecoderSetImageOutCallback|JxlDecoderReleaseJPEGBuffer|JxlDecoderSetOutputColorProfile'
           "$tools/llvm-readelf" --dyn-syms "$libs/libjxl_cms.so" | grep JxlGetDefaultCms

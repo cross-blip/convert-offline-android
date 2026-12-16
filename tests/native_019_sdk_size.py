@@ -154,4 +154,21 @@ if __name__ == "__main__":
                     sdk = f"sdk-{arch}-w64-windows-gnu"
                     verify_cache(sdk, expected[sdk])
                     adb("shell", "rm", "-f", "/sdcard/Download/" + code.name)
+            linux = folder / "linux-probe.c"
+            linux.write_text("#include <stdio.h>\nint main(void) { return puts(\"offline ELF\") < 0; }\n")
+            start()
+            source(linux)
+            click("^Choose output format")
+            search("x86-64")
+            click(r"^ELF.*x86-64 Linux Executable")
+            save()
+            expect("1 file saved", timeout=100)
+            items = adb("shell", "find", "/sdcard/Download", "-iname", "'linux-probe*.elf'", "-type", "f").splitlines()
+            assert len(items) == 1, items
+            saved_elf = folder / "probe.elf"
+            adb("pull", items[0], str(saved_elf))
+            raw = saved_elf.read_bytes()
+            assert raw[:6] == b"\\x7fELF\\x02\\x01" and struct.unpack_from("<H", raw, 18)[0] == 62
+            print("Saved offline Linux x86-64 ELF", len(raw), "bytes")
+            adb("shell", "rm", "-f", items[0], "/sdcard/Download/" + linux.name)
         wait_for_offline()

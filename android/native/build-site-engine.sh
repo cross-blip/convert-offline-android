@@ -61,5 +61,6 @@ python3 "$src/build-go.py" "$work/tools/go-compiler" "$engine" "$site" "$GO120" 
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_INCREMENTAL=false CARGO_PROFILE_DEV_OPT_LEVEL=1
 python3 "$src/build-flo.py" "$work/tools/flo" "$engine" "${abis[@]}"
 python3 "$src/assets.py" "$site" "$engine"
+python3 "$src/compiler_elf.py" headers "$engine/site-assets/sdk-resources.zip" "$work/extra/x86_64"
 python3 "$src/notices.py" "$work" "$site" "$engine"
 python3 "$src/catalog.py" "$site/cache.json"

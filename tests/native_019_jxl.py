@@ -4,14 +4,17 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from PIL import Image, ImageCms
+from PIL import Image, ImageChops, ImageCms, ImageStat
 from native_018_ui import click, expect, save, search, source, start, adb
 from android_webview import wait_for_offline
 
 
-def choose(path, term, label):
+def choose(path, term, label, advanced=False):
     start()
     source(path)
+    if advanced:
+        click("^More options$")
+        click("^Show conversion engines$")
     click("^Choose output format")
     search(term)
     click(label)
@@ -20,6 +23,27 @@ def choose(path, term, label):
 
 def saved(path):
     return adb("shell", "find", "/sdcard/Download", "-iname", f"'{path.stem}*.jp*g'", "-type", "f").splitlines()
+
+
+def ordinary(path, want, folder, advanced=False):
+    term = "imagemagick" if advanced else "jpg"
+    label = r"^(?-i:JPEG).*ImageMagick" if advanced else r"^(?-i:JPG)(?:$| )"
+    choose(path, term, label, advanced)
+    expect("1 file saved")
+    outputs = saved(path)
+    assert len(outputs) == 1, outputs
+    copy = folder / "ordinary.jpg"
+    adb("pull", outputs[0], str(copy))
+    with Image.open(copy) as result:
+        assert result.format == "JPEG" and result.size == want.size
+        # Block means tolerate expected JPEG/JXL quantization and catch blank or swapped output.
+        a = result.convert("RGB").resize((16, 12), Image.Resampling.BOX)
+        b = want.convert("RGB").resize((16, 12), Image.Resampling.BOX)
+        error = ImageStat.Stat(ImageChops.difference(a, b)).mean
+        assert max(error) < 12, error
+    print("Ordinary JPEG saved via", "ImageMagick" if advanced else "default JPG",
+          path.name, max(error))
+    adb("shell", "rm", "-f", outputs[0])
 
 
 with tempfile.TemporaryDirectory() as work:
@@ -54,4 +78,11 @@ with tempfile.TemporaryDirectory() as work:
         expect("Conversion or save failed")
         assert not saved(bad), bad
         print("Strict restoration rejected", bad.name, "without output")
+    wait_for_offline()
+    # Reuse existing filenames after removing the strict positive result.
+    adb("shell", "rm", "-f", outputs[0])
+    with Image.open(original) as jpeg:
+        ordinary(positive, jpeg, folder)
+    ordinary(pixels, image, folder)
+    ordinary(pixels, image, folder, advanced=True)
     wait_for_offline()

@@ -178,19 +178,7 @@ final class NativePipeline {
         String coder = NativeRoutes.imageCoder(ext);
         if (format == NativeFormat.ORIGINAL_JPEG) {
             if (!ext.equals("jxl")) throw new IOException("Select a JPEG XL (.jxl) file.");
-            File original = new File(directory, "original.jxl");
-            try (InputStream in = context.getContentResolver().openInputStream(uri);
-                 OutputStream stream = new FileOutputStream(original)) {
-                if (in == null) throw new IOException("Cannot open the input file");
-                byte[] buffer = new byte[65536];
-                long size = 0;
-                for (int n; (n = in.read(buffer)) != -1;) {
-                    converter.check();
-                    size += n;
-                    if (size > 256L * 1024 * 1024) throw new IOException("JPEG XL input exceeds 256 MiB.");
-                    stream.write(buffer, 0, n);
-                }
-            }
+            File original = stage(uri, "jxl");
             File worker = new File(context.getApplicationInfo().nativeLibraryDir, "libconvert_jxl_original.so");
             boolean restored = false;
             try {
@@ -202,6 +190,13 @@ final class NativePipeline {
                 if (!restored) Files.deleteIfExists(out.toPath());
             }
             if (!restored) throw new IOException("No original JPEG was restored.");
+            return Collections.singletonList(new Result(out, nameOut));
+        }
+        if (format == NativeFormat.JPEG && ext.equals("jxl")) {
+            File original = stage(uri, "jxl"), ppm = new File(directory, "decoded.ppm");
+            tool("jxl_original", original, ppm, "--pixels", original.getPath(), ppm.getPath());
+            magick(ppm, "PPM", out, "JPEG");
+            if (!out.isFile()) throw new IOException("No JPEG conversion output");
             return Collections.singletonList(new Result(out, nameOut));
         }
         String engine = format.engine;
@@ -304,6 +299,21 @@ final class NativePipeline {
 
     private File stage(Uri uri, String extension) throws IOException {
         File file = new File(directory, "original." + (extension.matches("[a-z0-9]{1,12}") ? extension : "bin"));
+        if (extension.equals("jxl")) {
+            try (InputStream in = context.getContentResolver().openInputStream(uri);
+                 OutputStream stream = new FileOutputStream(file)) {
+                if (in == null) throw new IOException("Cannot open the input file");
+                byte[] buffer = new byte[65536];
+                long size = 0;
+                for (int n; (n = in.read(buffer)) != -1;) {
+                    converter.check();
+                    size += n;
+                    if (size > 256L * 1024 * 1024) throw new IOException("JPEG XL input exceeds 256 MiB.");
+                    stream.write(buffer, 0, n);
+                }
+            }
+            return file;
+        }
         try (InputStream in = context.getContentResolver().openInputStream(uri);
              OutputStream out = new FileOutputStream(file)) {
             converter.copy(in, out);

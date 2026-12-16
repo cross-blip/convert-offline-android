@@ -64,11 +64,21 @@ final class SiteMedia {
             if(size<1)throw new IOException("Empty RGB bitmap");
             cmd.addAll(Arrays.asList("-size",size+"x"+size,"-depth","8"));
         }
-        for(int i=0;i<count;i++)cmd.add(reader+":"+new File(dir,"source-"+i));
+        String coder=NativeSite.codec(target);
+        boolean jxlToJpeg = reader.equals("JXL") && (coder.equals("JPEG") || coder.equals("JPG") || coder.equals("PJPEG"));
+        for (int i = 0; i < count; i++) {
+            File source = new File(dir, "source-" + i);
+            if (jxlToJpeg) {
+                File ppm = new File(dir, "decoded-" + i + ".ppm");
+                SiteTools.command(c, cv, dir, "jxl_original", ppm, "--pixels", source.getPath(), ppm.getPath());
+                cmd.add("PPM:" + ppm.getPath());
+            } else {
+                cmd.add(reader + ":" + source.getPath());
+            }
+        }
         int w=options.optInt("width",0),h=options.optInt("height",0);
         if(w>0||h>0)cmd.addAll(Arrays.asList("-resize",(w>0?Integer.toString(w):"")+"x"+(h>0?Integer.toString(h):"")+(w>0&&h>0?"!":"")));
         if(options.has("quality"))cmd.addAll(Arrays.asList("-quality",options.optString("quality")));
-        String coder=NativeSite.codec(target);
         if(coder.equals("ICO") && w==0 && h==0)cmd.addAll(Arrays.asList("-resize","256x256>"));
         cmd.add(coder+":"+output);
         SiteTools.command(c,cv,dir,"imagefull",output,cmd.toArray(new String[0]));

@@ -15,7 +15,7 @@ jobs:
       - name: Reuse the released offline engines and build the candidate
         run: |
           sudo apt-get update -qq -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
-          sudo apt-get install -y lzip python3-pil
+          sudo apt-get install -y lzip python3-pil ffmpeg
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
           curl -fsSL --retry 2 https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.18/Convert-Offline-Native-0.18-x86_64.apk -o "$RUNNER_TEMP/baseline.apk"
           echo "f0eb2a5d18f0aba7a32f64649ca755994e4b130e4c04cca68067a703302ef689  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
@@ -97,3 +97,39 @@ jobs:
           export CJXL="$(find "$RUNNER_TEMP/fixture-tools" -type f -name cjxl -print -quit)"
           test -x "$CJXL"
           /usr/bin/python3 -u tests/native_019_jxl.py
+          python3 -u tests/native_019_resources.py
+      - name: Verify and package the ARM64 candidate with the released engine
+        run: |
+          curl -fsSL --retry 2 https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.18/Convert-Offline-Native-0.18-arm64-v8a.apk -o "$RUNNER_TEMP/arm64.apk"
+          echo "80eef40e8e47b9a2d084a42bf46da6e62bf2a3389acb98392471f2cf548a112e  $RUNNER_TEMP/arm64.apk" | sha256sum -c -
+          rm -rf "$RUNNER_TEMP/engine/lib/x86_64"
+          python3 - <<'PY'
+          import os, shutil, zipfile
+          from pathlib import Path
+          tmp = Path(os.environ["RUNNER_TEMP"])
+          libs = tmp/"engine/lib/arm64-v8a"
+          libs.mkdir(parents=True)
+          with zipfile.ZipFile(tmp/"arm64.apk") as arm, zipfile.ZipFile(tmp/"baseline.apk") as x86:
+              for entry in arm.infolist():
+                  if entry.filename.startswith("assets/site/"):
+                      reference = x86.getinfo(entry.filename)
+                      assert (entry.CRC, entry.file_size) == (reference.CRC, reference.file_size), entry.filename
+                  if entry.filename.startswith("lib/arm64-v8a/") and entry.filename.endswith(".so"):
+                      with arm.open(entry) as source, (libs/Path(entry.filename).name).open("wb") as dest:
+                          shutil.copyfileobj(source, dest)
+          PY
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          tools="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          libs="$RUNNER_TEMP/engine/lib/arm64-v8a"
+          bash android/native/build-jxl-original.sh "$ndk" "$RUNNER_TEMP/headers" "$libs" arm64-v8a
+          worker="$libs/libconvert_jxl_original.so"
+          "$tools/llvm-readelf" -h "$worker" | grep AArch64
+          "$tools/llvm-readelf" -d "$worker" | grep -E 'libjxl(_cms)?[.]so'
+          "$tools/llvm-readelf" --dyn-syms "$libs/libjxl.so" | grep -E 'JxlDecoderSetImageOutCallback|JxlDecoderReleaseJPEGBuffer|JxlDecoderSetOutputColorProfile'
+          "$tools/llvm-readelf" --dyn-syms "$libs/libjxl_cms.so" | grep JxlGetDefaultCms
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          export KEYSTORE="$RUNNER_TEMP/debug.jks" STOREPASS_FILE="$RUNNER_TEMP/debug-pass"
+          INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh "$RUNNER_TEMP/arm-build" "$RUNNER_TEMP/candidate-arm64.apk" "$RUNNER_TEMP/engine"
+          "$BT/aapt2" dump badging "$RUNNER_TEMP/candidate-arm64.apk" | grep -E '^package:|^native-code:'
+          unzip -p "$RUNNER_TEMP/candidate-arm64.apk" lib/arm64-v8a/libconvert_jxl_original.so | cmp - "$worker"
+          stat -c '%s %n' "$RUNNER_TEMP/arm64.apk" "$RUNNER_TEMP/candidate-arm64.apk"

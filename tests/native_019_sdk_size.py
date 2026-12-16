@@ -8,7 +8,7 @@ import tempfile
 from zipfile import ZipFile
 
 from native_018_ui import PACKAGE, adb, click, expect, save, search, source, start
-from android_webview import wait_for_offline
+from android_webview import screen, wait_for_offline
 
 ASSETS = "assets/site/"
 CACHE = f"/data/user/0/{PACKAGE}/cache/data-v4-"
@@ -85,8 +85,12 @@ def compile_target(path, label, machine, folder):
     search("portable")
     click(r"^EXE.*" + label + r" Windows Portable Executable")
     save()
-    expect("1 file saved", timeout=100)
+    expect("1 file saved|Conversion or save failed", timeout=100)
     matches = adb("shell", "find", "/sdcard/Download", "-iname", f"'{path.stem}*.exe'", "-type", "f").splitlines()
+    if not matches:
+        click("^Conversion log$")
+        print("Compiler diagnostics", [n.get("text") for n in screen().iter("node") if "\n" in n.get("text", "")][:2])
+        raise AssertionError("No compiler output for " + label)
     assert len(matches) == 1, matches
     output = folder / (path.stem + ".exe")
     adb("pull", matches[0], str(output))
@@ -111,7 +115,9 @@ if __name__ == "__main__":
             for arch, label, machine in TARGETS:
                 code = folder / (arch + ".c")
                 code.write_text("#include <windows.h>\nint main(void) { return !GetCurrentProcessId(); }\n")
-                compile_target(code, label, machine, folder)
-                sdk = f"sdk-{arch}-w64-windows-gnu"
-                verify_cache(sdk, expected[sdk])
+                try:
+                    compile_target(code, label, machine, folder)
+                finally:
+                    sdk = f"sdk-{arch}-w64-windows-gnu"
+                    verify_cache(sdk, expected[sdk])
         wait_for_offline()

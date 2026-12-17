@@ -28,13 +28,14 @@ final class NativeUi {
 
     NativeUi(Context context) {
         this.context = context;
+        boolean oled = NativeMain.usesOledTheme(context);
         night = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
             == Configuration.UI_MODE_NIGHT_YES;
-        background = night ? 0xff101521 : 0xfff5f7fc;
-        surface = night ? 0xff1c2435 : Color.WHITE;
+        background = oled ? Color.BLACK : night ? 0xff101521 : 0xfff5f7fc;
+        surface = oled ? Color.BLACK : night ? 0xff1c2435 : Color.WHITE;
         text = night ? 0xfff3f6ff : 0xff14203a;
         muted = night ? 0xffb8c4dc : 0xff515f79;
-        border = night ? 0xff344158 : 0xffdce2ee;
+        border = oled ? 0xff575b65 : night ? 0xff344158 : 0xffdce2ee;
         accent = night ? 0xffa6c1ff : BLUE;
         accentSurface = night ? 0xff243a61 : 0xffeaf0ff;
         onAccent = night ? 0xff0d265c : Color.WHITE;
@@ -218,7 +219,7 @@ final class NativeUi {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = column();
-        panel.setBackground(shape(surface, 24, 0));
+        panel.setBackground(shape(surface, 24, surface == Color.BLACK ? border : 0));
         panel.setPadding(dp(18), dp(14), dp(18), dp(18));
         LinearLayout header = row();
         TextView heading = heading(title, 21);

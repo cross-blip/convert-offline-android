@@ -1,0 +1,7 @@
+<resources>
+    <style name="NativeOledTheme" parent="OfflineTheme">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:colorBackgroundFloating">#000000</item>
+    </style>
+</resources>

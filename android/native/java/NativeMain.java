@@ -129,7 +129,17 @@ public final class NativeMain extends Activity {
     private static final String LANGUAGE_TAG = "tag";
     private static final String[] LANGUAGES = {"", "en", "tr"};
 
+    private static final String THEME_PREFS = "appearance";
+    private static final String THEME_KEY = "theme";
+    private static final String[] THEMES = {"system", "light", "dark", "oled"};
+    private String themeMode;
+
+    static boolean usesOledTheme(Context context) {
+        return "oled".equals(context.getSharedPreferences(THEME_PREFS, MODE_PRIVATE).getString(THEME_KEY, "system"));
+    }
+
     @Override protected void attachBaseContext(Context base) {
+        themeMode = base.getSharedPreferences(THEME_PREFS, MODE_PRIVATE).getString(THEME_KEY, "system");
         if (Build.VERSION.SDK_INT < 33) {
             String tag = base.getSharedPreferences(LANGUAGE_PREFS, MODE_PRIVATE).getString(LANGUAGE_TAG, "");
             if (!tag.isEmpty()) {
@@ -137,6 +147,12 @@ public final class NativeMain extends Activity {
                 config.setLocales(LocaleList.forLanguageTags(tag));
                 base = base.createConfigurationContext(config);
             }
+        }
+        if ("light".equals(themeMode) || "dark".equals(themeMode) || "oled".equals(themeMode)) {
+            Configuration config = new Configuration(base.getResources().getConfiguration());
+            config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | ("light".equals(themeMode) ? Configuration.UI_MODE_NIGHT_NO : Configuration.UI_MODE_NIGHT_YES);
+            base = base.createConfigurationContext(config);
         }
         super.attachBaseContext(base);
     }
@@ -170,6 +186,7 @@ public final class NativeMain extends Activity {
     private int dp(int size) { return ui.dp(size); }
 
     @Override public void onCreate(Bundle state) {
+        if ("oled".equals(themeMode)) setTheme(R.style.NativeOledTheme);
         super.onCreate(state);
         IO.execute(() -> {
             OutputFile.recover(getApplicationContext());
@@ -292,8 +309,12 @@ public final class NativeMain extends Activity {
 
         getWindow().setStatusBarColor(ui.background);
         getWindow().setNavigationBarColor(ui.background);
-        if (!ui.night) getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(ui.night ? 0
+            : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if ("oled".equals(themeMode) && Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         if (Build.VERSION.SDK_INT >= 35) {
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -527,10 +548,27 @@ public final class NativeMain extends Activity {
         renderActions();
     }
 
+    private void chooseTheme() {
+        String[] labels = {t("System default", "Sistem varsayılanı"), t("Light", "Açık"),
+            t("Dark", "Koyu"), t("OLED Black", "OLED Siyah")};
+        int current = Math.max(0, java.util.Arrays.asList(THEMES).indexOf(themeMode));
+        new android.app.AlertDialog.Builder(this).setTitle(t("Theme", "Tema"))
+            .setSingleChoiceItems(labels, current, (dialog, index) -> {
+                dialog.dismiss();
+                if (index == current) return;
+                getSharedPreferences(THEME_PREFS, MODE_PRIVATE).edit().putString(THEME_KEY, THEMES[index]).apply();
+                recreate();
+            })
+            .setNegativeButton(t("Close", "Kapat"), null).show();
+    }
+
     private void showAppMenu() {
         List<String> titles = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         if (active == null && pending == null) {
+            titles.add(t("Settings", "Ayarlar"));
+            actions.add(() -> showMenu(t("Settings", "Ayarlar"), java.util.Collections.singletonList(t("Theme", "Tema")),
+                java.util.Collections.singletonList(this::chooseTheme)));
             titles.add(getString(R.string.app_language));
             actions.add(this::chooseLanguage);
             titles.add(t("Add from clipboard", "Panodan dosya ekle"));

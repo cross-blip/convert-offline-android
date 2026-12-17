@@ -1,0 +1,111 @@
+name: Verify OLED theme on Android
+on:
+  push:
+    branches: [rc/native-oled]
+permissions:
+  contents: read
+jobs:
+  offline-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Reuse the published x86_64 engine and build a test APK
+        shell: bash
+        run: |
+          sudo apt-get update -qq -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-
+          sudo apt-get install -y python3-pil
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
+          curl -fsSL --retry 2 https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.19/Convert-Offline-Native-0.19-x86_64.apk -o "$RUNNER_TEMP/base.apk"
+          echo "b3f387df9226010843759fdc30beeefb53bc66dfc02960e584176ef170999e8b  $RUNNER_TEMP/base.apk" | sha256sum -c -
+          python3 - <<'PY'
+          import os, shutil, zipfile
+          from pathlib import Path
+          tmp = Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(tmp/"base.apk") as apk:
+              assert apk.read("assets/source/android/native/engine.lock.json") == Path("android/native/engine.lock.json").read_bytes()
+              for entry in apk.infolist():
+                  for prefix, folder in (("lib/x86_64/", "lib/x86_64"), ("assets/site/", "site-assets"), ("assets/licenses/", "notices")):
+                      if entry.filename.startswith(prefix) and "/" not in entry.filename[len(prefix):] and not entry.is_dir():
+                          dest = tmp/"engine"/folder/Path(entry.filename).name
+                          dest.parent.mkdir(parents=True, exist_ok=True)
+                          with apk.open(entry) as source, dest.open("wb") as output:
+                              shutil.copyfileobj(source, output)
+          assets = tmp/"engine/site-assets"
+          common = assets/"sdk-windows-common.zip"
+          with zipfile.ZipFile(common) as shared:
+              for path in assets.glob("sdk-*-w64-windows-gnu.zip"):
+                  restored = path.with_suffix(".tmp")
+                  with zipfile.ZipFile(path) as specific, zipfile.ZipFile(restored, "w") as combined:
+                      for source in (shared, specific):
+                          for item in source.infolist():
+                              combined.writestr(item.filename, source.read(item), compress_type=zipfile.ZIP_DEFLATED)
+                  restored.replace(path)
+          common.unlink()
+          PY
+          export BT="$ANDROID_HOME/build-tools/35.0.0" ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          export KEYSTORE="$RUNNER_TEMP/debug.jks" STOREPASS_FILE="$RUNNER_TEMP/debug-pass"
+          printf '%s\n' android > "$STOREPASS_FILE"
+          keytool -genkeypair -alias androiddebugkey -keystore "$KEYSTORE" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Isolated CI'
+          INCLUDE_ENGINE_SOURCES=0 bash android/native/build-apk.sh "$RUNNER_TEMP/build" "$RUNNER_TEMP/theme.apk" "$RUNNER_TEMP/engine"
+      - name: Select, relaunch and compare theme pixels offline
+        shell: bash
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          for attempt in 1 2 3 4 5 6; do
+            timeout 15 adb wait-for-device || continue
+            if [ "$(timeout 5 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; then break; fi
+            timeout 10 adb root || true
+            sleep 2
+          done
+          timeout 30 adb wait-for-device
+          test "$(timeout 5 adb shell id -u | tr -d '\r')" = 0
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          mkdir -p "$RUNNER_TEMP/theme-evidence"
+          adb install --no-incremental "$RUNNER_TEMP/theme.apk"
+          /usr/bin/python3 -u tests/native_oled.py
+      - name: Save theme screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-oled-screens
+          path: ${{ runner.temp }}/theme-evidence/
+          retention-days: 7

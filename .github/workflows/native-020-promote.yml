@@ -55,6 +55,7 @@ jobs:
           ln "$tmp/x86_64.apk" "$tmp/baseline.apk"
           python3 - <<'PY'
           import os, shutil, zipfile
+          from copy import copy
           from pathlib import Path
           tmp = Path(os.environ["RUNNER_TEMP"])
           lock = Path("android/native/engine.lock.json").read_bytes()
@@ -87,7 +88,7 @@ jobs:
                       assert not set(shared.namelist()) & set(specific.namelist())
                       for source in (shared, specific):
                           for entry in source.infolist():
-                              restored.writestr(entry, source.read(entry), compress_type=zipfile.ZIP_DEFLATED, compresslevel=5)
+                              restored.writestr(copy(entry), source.read(entry), compress_type=zipfile.ZIP_DEFLATED, compresslevel=5)
                   output.replace(path)
           common.unlink()
           PY

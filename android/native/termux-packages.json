@@ -24,17 +24,21 @@
       "path": "pool/main/l/lua54/lua54_5.4.9_aarch64.deb",
       "sha256": "b2ebed488ce852a0677d71a7b5aed83982cd280dc00d9726084666f7bedbc322"
     },
+    "openssl": {
+      "path": "pool/main/o/openssl/openssl_1:4.1.1_aarch64.deb",
+      "sha256": "7fc9cc8ce4e8212cabb70d782dbfdebffab1a42a5f9aee15b706be19e51a5368"
+    },
     "openssl3": {
       "path": "pool/main/o/openssl3/openssl3_3.6.5_aarch64.deb",
       "sha256": "8efc6eb4dc623d669ede8da9c05a52e263ea676d394cc6560cfade0d55ffdcf4"
     },
     "pandoc": {
-      "path": "pool/main/p/pandoc/pandoc_3.14_aarch64.deb",
-      "sha256": "3513c9c6e3e98be51279bab82120fb7f85b730ddfb48cca8cae83d80d711c151"
+      "path": "pool/main/p/pandoc/pandoc_3.15_aarch64.deb",
+      "sha256": "2d43d473914755d7bbe155bbdb6e0c227ae465950eeab06d6cbd60bef502a290"
     },
     "typst": {
-      "path": "pool/main/t/typst/typst_0.15.1_aarch64.deb",
-      "sha256": "79ef02ae0aee0e84625d345c8f53c5100e2287c57d6c1aacb719c84d1b07e2c4"
+      "path": "pool/main/t/typst/typst_0.15.1-1_aarch64.deb",
+      "sha256": "fc5ba123677460369bec124035e389830bdf9c810827fd17ed43957bb065018d"
     }
   },
   "x86_64": {
@@ -62,17 +66,21 @@
       "path": "pool/main/l/lua54/lua54_5.4.9_x86_64.deb",
       "sha256": "ba5a5347a7c3a4354550131558375df32e002ac40b823260cd140742a2a1cba4"
     },
+    "openssl": {
+      "path": "pool/main/o/openssl/openssl_1:4.1.1_x86_64.deb",
+      "sha256": "df37942cf8c626a925392607e920c1ba4e2afd6ff7a38c9b601bbce30c4e240c"
+    },
     "openssl3": {
       "path": "pool/main/o/openssl3/openssl3_3.6.5_x86_64.deb",
       "sha256": "33c810354e863777744b9fe8e30ab370ccdd57f01a949fd5af7d1e6d9eb631f9"
     },
     "pandoc": {
-      "path": "pool/main/p/pandoc/pandoc_3.14_x86_64.deb",
-      "sha256": "aa57fd6d0be0c41d015edfdca411d31c71ce19dfd3c406023b4b0513e44f65c2"
+      "path": "pool/main/p/pandoc/pandoc_3.15_x86_64.deb",
+      "sha256": "2f06b47cf3eece0ea4fc856973666d108dcf8ab51aff0f11ccf9fe97626d37f7"
     },
     "typst": {
-      "path": "pool/main/t/typst/typst_0.15.1_x86_64.deb",
-      "sha256": "0a71974073f7c49bf3cf9e4ad59e3f5c537cdfd95f4234642b2330ed3473d59e"
+      "path": "pool/main/t/typst/typst_0.15.1-1_x86_64.deb",
+      "sha256": "250730e7b3889d52d6af519a59d5c8f4bae2105c791c102d7c988488b6f70436"
     }
   },
   "arm": {
@@ -100,13 +108,17 @@
       "path": "pool/main/l/lua54/lua54_5.4.9_arm.deb",
       "sha256": "9bda7fdfc4cd542b31ea8c008db5662c5ddcc44b4696bc0d049150eabe94442c"
     },
+    "openssl": {
+      "path": "pool/main/o/openssl/openssl_1:4.1.1_arm.deb",
+      "sha256": "9ef587aa03aa07441a3508759cae89b0fe3aeb5f8c609c8d655b8c87a075eb10"
+    },
     "openssl3": {
       "path": "pool/main/o/openssl3/openssl3_3.6.5_arm.deb",
       "sha256": "21cc46f39704d2bcaf80f2a3640273e9ceb2b43af21854915fe60555cd40b880"
     },
     "typst": {
-      "path": "pool/main/t/typst/typst_0.15.1_arm.deb",
-      "sha256": "16c77324d65319a9d3ad211b0ef325800b4b9d27523a7454e81235badab99068"
+      "path": "pool/main/t/typst/typst_0.15.1-1_arm.deb",
+      "sha256": "715616fb6956665d2bda1f18f953dd1975d46739c1ba9c3d6f4901eb1a691df5"
     }
   }
 }

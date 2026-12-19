@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
-from termux_fetch import download, verify
+from termux_fetch import library_name, download, verify
 
 work,engine=map(lambda p:Path(p).resolve(),sys.argv[1:3]);abi=sys.argv[3]
 arch={"armeabi-v7a":"arm","arm64-v8a":"aarch64","x86_64":"x86_64"}[abi]
@@ -17,7 +17,7 @@ cache=work/"images"/arch;cache.mkdir(parents=True,exist_ok=True)
 packages=json.loads(Path(__file__).with_name("image-packages.lock.json").read_text())[arch]
 def gather(entry):
     name,info=entry
-    base=cache/name;base.mkdir(exist_ok=True)
+    base=cache/Path(info["path"]).stem;base.mkdir(exist_ok=True)
     if (base/"ready").exists():return base
     old=work/"extra"/arch/Path(info["path"]).name
     file=old if old.exists() else download(info,cache)
@@ -53,11 +53,11 @@ def install(src,name,shared):
     for needed in patch("--print-needed").splitlines():
         if needed in syslibs:continue
         if needed=="libz.so.1":patch("--replace-needed",needed,"libz.so");continue
-        normalized=needed.split(".so")[0]+".so"
+        normalized=library_name(needed)
         if normalized!=needed:patch("--replace-needed",needed,normalized)
         if normalized=="libc++_shared.so" and (dst/normalized).is_file():continue
         if needed in available:install(available[needed],normalized,True)
         elif not (dst/normalized).is_file():raise ValueError("Missing "+needed+" required by "+name)
     patch("--remove-rpath");out.replace(target)
-install(cache/"imagemagick/magick","libconvert_imagefull.so",False)
+install(next(root/"magick" for root in roots if (root/"magick").is_file()),"libconvert_imagefull.so",False)
 print(abi,"installed",len(seen),"ELF files")

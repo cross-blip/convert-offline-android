@@ -61,8 +61,8 @@
       "sha256": "71b8e0c231ab6b66827374543d55997a5cb02d8882f5d53e059ba78cd2511da1"
     },
     "imagemagick": {
-      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.37_aarch64.deb",
-      "sha256": "f5f724297409fce74583780706c2ae7a87e946983d67fe4bf85489dda4cee6bf"
+      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.38-1_aarch64.deb",
+      "sha256": "51fd683b0d7840ae5f25df84f8f53115135d5b225869556c8c6d868df2bbb55c"
     },
     "imath": {
       "path": "pool/main/i/imath/imath_3.2.3_aarch64.deb",
@@ -117,8 +117,8 @@
       "sha256": "c2caebbd7a5e2c778729868fdbae54f87a324cccb5ad254bcae050a412d9cd57"
     },
     "libcrypt": {
-      "path": "pool/main/libc/libcrypt/libcrypt_0.2-6_aarch64.deb",
-      "sha256": "6c283eed576b98cc3568f99638156f8588f77d979579d03bef8683d6eb8601e1"
+      "path": "pool/main/libc/libcrypt/libcrypt_0.2-7_aarch64.deb",
+      "sha256": "7b682171428cf10544313500367f918a02234b1647150db4358846640f1c1e0c"
     },
     "libdav1d": {
       "path": "pool/main/libd/libdav1d/libdav1d_1.5.5_aarch64.deb",
@@ -165,12 +165,12 @@
       "sha256": "37e884b7e2c84fb605ae153d2e3e3e2b10d9f71064a5e68f5d6a75b0e2c3d6fd"
     },
     "libjpeg-turbo": {
-      "path": "pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.1_aarch64.deb",
-      "sha256": "3e46721f2fbb10d5f53a45b99e2549d18a34ca3751aa4b704b3404fcdea5f8e7"
+      "path": "pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.2_aarch64.deb",
+      "sha256": "a158c91d6dfc13d12a4168bf7bec95e57498ed39d74bbce2f94a207005d9ee41"
     },
     "libjxl": {
-      "path": "pool/main/libj/libjxl/libjxl_0.13.0_aarch64.deb",
-      "sha256": "7ccbe06a6c0d22a8934729e580397bb405c30ea5f25ccf18365c1c79c7103f5c"
+      "path": "pool/main/libj/libjxl/libjxl_0.13.0-1_aarch64.deb",
+      "sha256": "a58c70dd7b16d9be62ca2e6ece73d28d9a25568829c12669dbe9823bb85d285c"
     },
     "liblqr": {
       "path": "pool/main/libl/liblqr/liblqr_0.4.3-1_aarch64.deb",
@@ -209,8 +209,8 @@
       "sha256": "be8d9955e89b095792de7361667470194583bda174d9d510e7e662105d661dae"
     },
     "librsvg": {
-      "path": "pool/main/libr/librsvg/librsvg_2.63.4_aarch64.deb",
-      "sha256": "df7080d64568ab35f374dabd2769b57b9948d3c5df86d9ad90a3b96a286bc12e"
+      "path": "pool/main/libr/librsvg/librsvg_2.63.5_aarch64.deb",
+      "sha256": "13da4e34f7f805b81720baf74e5a4cc0b90cabbdd6e63df3aa2ca0e37fbb76cb"
     },
     "libsqlite": {
       "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb",
@@ -265,8 +265,8 @@
       "sha256": "66b96ac572a9133836b638fb773b0dde4980541d9c49279a75a9ebace8f827c8"
     },
     "libzip": {
-      "path": "pool/main/libz/libzip/libzip_1.12.1_aarch64.deb",
-      "sha256": "df4efa1fb377ab660f999ca4bd19633376a50eb563fd89600c056c847b877bcf"
+      "path": "pool/main/libz/libzip/libzip_1.12.1-1_aarch64.deb",
+      "sha256": "f990241b72737a410e4a7c5e1cdb72dc7b27702f0bc141e898b2bfa5f4653668"
     },
     "littlecms": {
       "path": "pool/main/l/littlecms/littlecms_2.20_aarch64.deb",
@@ -289,20 +289,20 @@
       "sha256": "93ad32c8caa0eb8943e2dd86b5c2eaf48a767709a3fa069a5b670d948656c7d8"
     },
     "openssl": {
-      "path": "pool/main/o/openssl/openssl_1:3.6.5_aarch64.deb",
-      "sha256": "a2fb7856875e63ef6b90442752e05974813372c3ca86d2513a78ea43c67a0f8b"
+      "path": "pool/main/o/openssl/openssl_1:4.1.1_aarch64.deb",
+      "sha256": "7fc9cc8ce4e8212cabb70d782dbfdebffab1a42a5f9aee15b706be19e51a5368"
     },
     "pango": {
       "path": "pool/main/p/pango/pango_1.59.0_aarch64.deb",
       "sha256": "4659761783bda632cea9097ce60eb963d4caf19e6299e8d78b9563b630c39130"
     },
     "pcre2": {
-      "path": "pool/main/p/pcre2/pcre2_10.49_aarch64.deb",
-      "sha256": "c27995e5f52b8ecc9b8b3e662eb08e49f82a18bfd3f34343936acc7b23964724"
+      "path": "pool/main/p/pcre2/pcre2_10.50_aarch64.deb",
+      "sha256": "969ac071b689f7b18aff3443270be8ad87d10c55378de7d0acae86399fb292ee"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-2_aarch64.deb",
-      "sha256": "3564566fe6a74a2c3ddfb4787884f31ec3788fbb7d42b54fa6364be80a3a7b61"
+      "path": "pool/main/p/python/python_3.14.10-3_aarch64.deb",
+      "sha256": "ecf63afa6691dd41f7438caa6ca1aea3ec1e45b385c22ef8c2f8d54a074300b8"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_aarch64.deb",
@@ -399,8 +399,8 @@
       "sha256": "00c3ed53c3d9697e4ec3bca3758fa2ea39b38ee753cf284e08cc839d51fd04e9"
     },
     "imagemagick": {
-      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.37_x86_64.deb",
-      "sha256": "338c07cb2a5eb539db2203ed98da16990697a01ea6affdc65bf1b5b52b329b0f"
+      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.38-1_x86_64.deb",
+      "sha256": "aef88a9abccc5d8c5a781044ec313e69f994a2c0d78d954e3aa2a94f9f663fa6"
     },
     "imath": {
       "path": "pool/main/i/imath/imath_3.2.3_x86_64.deb",
@@ -455,8 +455,8 @@
       "sha256": "2a49658109829355c7c2e1530f71f1fc53971b3431681c4cbd55912a6ef3e656"
     },
     "libcrypt": {
-      "path": "pool/main/libc/libcrypt/libcrypt_0.2-6_x86_64.deb",
-      "sha256": "c424f96ce977cf2e8aa44925a852fd4c6c63564490a100cc44f63b71afd943e2"
+      "path": "pool/main/libc/libcrypt/libcrypt_0.2-7_x86_64.deb",
+      "sha256": "06e906321a76279986e6942dc61a0996ca6e2f8624c076bc17f83346a1f71374"
     },
     "libdav1d": {
       "path": "pool/main/libd/libdav1d/libdav1d_1.5.5_x86_64.deb",
@@ -503,12 +503,12 @@
       "sha256": "ce8ca498884d0a4f386c2f1e59fdbffeeb36a5eb55157cdaf89ca292efd4f1c0"
     },
     "libjpeg-turbo": {
-      "path": "pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.1_x86_64.deb",
-      "sha256": "9a4399b4e26c58b98a2d9f38bfc7c0db883db273627efade044a08eabc54d04c"
+      "path": "pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.2_x86_64.deb",
+      "sha256": "ef41004b4170ed6f947a68a79e1e745bd772432024e40341b9276cd596ec748a"
     },
     "libjxl": {
-      "path": "pool/main/libj/libjxl/libjxl_0.13.0_x86_64.deb",
-      "sha256": "8800e9126cc92c3aae146b16d85a7dc8526a334fdd3971cdbca9b3842c5ab31e"
+      "path": "pool/main/libj/libjxl/libjxl_0.13.0-1_x86_64.deb",
+      "sha256": "39cc2c5d4be655cf57ebd27634b33bfe32c8915626302c5364298a2f49f47809"
     },
     "liblqr": {
       "path": "pool/main/libl/liblqr/liblqr_0.4.3-1_x86_64.deb",
@@ -547,8 +547,8 @@
       "sha256": "f16036ba1e4332625fbc1ab16a0c985e4d40edb70eefcf9ec328d7ce95639a8a"
     },
     "librsvg": {
-      "path": "pool/main/libr/librsvg/librsvg_2.63.4_x86_64.deb",
-      "sha256": "4187c3b90600804e9c2c8a3c50d11d80de87b5baf55fe293b287c3ac6e51f2aa"
+      "path": "pool/main/libr/librsvg/librsvg_2.63.5_x86_64.deb",
+      "sha256": "384245d33c14acab10014c290b33b86172291ad25bd72eb4cb70f3d6c797cbf0"
     },
     "libsqlite": {
       "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_x86_64.deb",
@@ -603,8 +603,8 @@
       "sha256": "1012ac70271b64ad7419e4a97887c0f694323f517e6ae43e6d2a8f7d1b57f5c1"
     },
     "libzip": {
-      "path": "pool/main/libz/libzip/libzip_1.12.1_x86_64.deb",
-      "sha256": "7a76e96f74afff57b08c73b0187c1cf1cd455dda5562eb99440f59228b40b0ce"
+      "path": "pool/main/libz/libzip/libzip_1.12.1-1_x86_64.deb",
+      "sha256": "8939ff3da43f2d508d55b62f2e154ae05900a22ffc2e59ea7f932ae3e03e037c"
     },
     "littlecms": {
       "path": "pool/main/l/littlecms/littlecms_2.20_x86_64.deb",
@@ -627,20 +627,20 @@
       "sha256": "e66866f64446380a6d8bec217d54dac08d163c6d3ce81cf341b50a218174a29a"
     },
     "openssl": {
-      "path": "pool/main/o/openssl/openssl_1:3.6.5_x86_64.deb",
-      "sha256": "540f144592d23d35672976e175ede1b5d8cf464f153f646df5d4e6dcd8491a15"
+      "path": "pool/main/o/openssl/openssl_1:4.1.1_x86_64.deb",
+      "sha256": "df37942cf8c626a925392607e920c1ba4e2afd6ff7a38c9b601bbce30c4e240c"
     },
     "pango": {
       "path": "pool/main/p/pango/pango_1.59.0_x86_64.deb",
       "sha256": "41b55328adfb6f431cdb6e7e1df903efabbb3d01a7819b7a855995e1d035c493"
     },
     "pcre2": {
-      "path": "pool/main/p/pcre2/pcre2_10.49_x86_64.deb",
-      "sha256": "4a6f66ac12565342897ce9b5cd11ba8ce6fce1fd1a91ae679c3468d7fc2ee541"
+      "path": "pool/main/p/pcre2/pcre2_10.50_x86_64.deb",
+      "sha256": "8e56597a60a92cd0074d3b55f548bc82032f915bf6b0f96d608a9a90844f0396"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-2_x86_64.deb",
-      "sha256": "bf7e0e115dba977d46673d42ba99628972931c78d60d89db312db95348be878d"
+      "path": "pool/main/p/python/python_3.14.10-3_x86_64.deb",
+      "sha256": "3043d9b7b92d760d9064fef988612d25ab9740a84c78d298f481d5cd18d0bae1"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_x86_64.deb",
@@ -737,8 +737,8 @@
       "sha256": "65cc3c24513644a6b9c8d28861068a88f6d251e3e31aac7d19e81df3b4258864"
     },
     "imagemagick": {
-      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.37_arm.deb",
-      "sha256": "24a4fd194936790c758236591d1ab6d2de90c85862f1588e5ac841b89d94d7cc"
+      "path": "pool/main/i/imagemagick/imagemagick_7.1.2.38-1_arm.deb",
+      "sha256": "f1aed6aa38237259d8df326bc57041489c66854c8013aee6b7279535c848d80e"
     },
     "imath": {
       "path": "pool/main/i/imath/imath_3.2.3_arm.deb",
@@ -793,8 +793,8 @@
       "sha256": "c1f54ce4efe68352a1d34e70070c80c57d4371aad5716412c7f70227eea7b8df"
     },
     "libcrypt": {
-      "path": "pool/main/libc/libcrypt/libcrypt_0.2-6_arm.deb",
-      "sha256": "111ff17330ac375b12677bd14d8d44edea2e423dffabc2dd26583d5940e4fcb1"
+      "path": "pool/main/libc/libcrypt/libcrypt_0.2-7_arm.deb",
+      "sha256": "4f42aad0e62283181007fe651f20d5976fe322616b1be7f4e1c9fbbe0a5d1e83"
     },
     "libdav1d": {
       "path": "pool/main/libd/libdav1d/libdav1d_1.5.5_arm.deb",
@@ -841,12 +841,12 @@
       "sha256": "0b830e00740fd5023f8faaf99675b955a3d57f19bd3d090e77cdafb972f83715"
     },
     "libjpeg-turbo": {
-      "path": "pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.1_arm.deb",
-      "sha256": "ead284a12b405d662d6ea9ec4fade97d1754499baf6d4c7d403e73d622a9a128"
+      "path": "pool/main/libj/libjpeg-turbo/libjpeg-turbo_3.2.2_arm.deb",
+      "sha256": "1dd877a4264abfb6622edbdeb72dba1f1e576f7e7d77309142212305a60ee8d7"
     },
     "libjxl": {
-      "path": "pool/main/libj/libjxl/libjxl_0.13.0_arm.deb",
-      "sha256": "3c462dea4cda7627ffeb47ecf505ad612af71cc07655dab9e53289057f87a3cc"
+      "path": "pool/main/libj/libjxl/libjxl_0.13.0-1_arm.deb",
+      "sha256": "b47b6dd656f2b20c78b3c1ee84dc7f19d4be84bbcc44a01957a34bd0517358c2"
     },
     "liblqr": {
       "path": "pool/main/libl/liblqr/liblqr_0.4.3-1_arm.deb",
@@ -885,8 +885,8 @@
       "sha256": "d31590e4b911509561f1db56262f24ea1cf0e63312c89be49be4ebb724d240d8"
     },
     "librsvg": {
-      "path": "pool/main/libr/librsvg/librsvg_2.63.4_arm.deb",
-      "sha256": "0ddceab28e95bccbe2913825a42454847a6395c97e5f57c9c6fb0af269a69219"
+      "path": "pool/main/libr/librsvg/librsvg_2.63.5_arm.deb",
+      "sha256": "b7801596fc6aa98a547ec4860f34564ac6f92e9ac533ebe9a9ad84d96af07908"
     },
     "libsqlite": {
       "path": "pool/main/libs/libsqlite/libsqlite_3.55.0_arm.deb",
@@ -941,8 +941,8 @@
       "sha256": "cf4ddd8df19407361a1e1eb811fa821a4c4e3b7421c2c13d1c544b7d32fa6f48"
     },
     "libzip": {
-      "path": "pool/main/libz/libzip/libzip_1.12.1_arm.deb",
-      "sha256": "7130e1d320299ed4300d4ffba5c8b35f6f99977f6e786881ec82dccc32cf13dd"
+      "path": "pool/main/libz/libzip/libzip_1.12.1-1_arm.deb",
+      "sha256": "abecfaee1358be72429937089e9067f14ca92d999adfc33c358789339befeead"
     },
     "littlecms": {
       "path": "pool/main/l/littlecms/littlecms_2.20_arm.deb",
@@ -965,20 +965,20 @@
       "sha256": "1abdab6e20ee3b0a5b3d0cb18b6a7e0ac8e7f7ba829cffdc0c57ed210374a95d"
     },
     "openssl": {
-      "path": "pool/main/o/openssl/openssl_1:3.6.5_arm.deb",
-      "sha256": "4271df34c1cad73da0143b6d9013df4b80a4f6fc4d8a107f4069ef864606e0a9"
+      "path": "pool/main/o/openssl/openssl_1:4.1.1_arm.deb",
+      "sha256": "9ef587aa03aa07441a3508759cae89b0fe3aeb5f8c609c8d655b8c87a075eb10"
     },
     "pango": {
       "path": "pool/main/p/pango/pango_1.59.0_arm.deb",
       "sha256": "81e6793984eda9caf750a98237edc48e1c09b0767373488c90e97167e1e8c7c2"
     },
     "pcre2": {
-      "path": "pool/main/p/pcre2/pcre2_10.49_arm.deb",
-      "sha256": "27fb90cbb86a3bd290b816a6f8386a448f59dfb17af54e17b8493bff3738d581"
+      "path": "pool/main/p/pcre2/pcre2_10.50_arm.deb",
+      "sha256": "393992af65b4837ce4e49982936e6a9d23d091747fda0e2eac6e13b8b9d496f1"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-2_arm.deb",
-      "sha256": "9a722ec6c078444db21d9e24e77063fcf350247acb2bfe13dc038c0131e9b74b"
+      "path": "pool/main/p/python/python_3.14.10-3_arm.deb",
+      "sha256": "167c423d379ef0cca3c79279c83f2d037efbdbcb9ecef816ebd503e40c459444"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_arm.deb",

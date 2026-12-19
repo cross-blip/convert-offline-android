@@ -62,6 +62,8 @@ jobs:
       - name: Compile and audit the native engine
         run: |
           python3 scripts/release/stage.py
+          case "$ABI" in armeabi-v7a) arch=arm;; arm64-v8a) arch=aarch64;; x86_64) arch=x86_64;; esac
+          python3 android/native/site/termux_fetch.py build/engine build/site-native "$arch"
           bash android/native/build-engine.sh "$ANDROID_HOME/ndk/28.2.13676358" build/engine "$ABI"
           python3 tests/site_parity.py build/inputs/convert/cache.json > "$RUNNER_TEMP/coverage.csv"
           mkdir delivery

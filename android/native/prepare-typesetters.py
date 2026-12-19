@@ -35,7 +35,10 @@ for abi in abis:
                 # The compatibility package ships only the versioned libraries.
                 for stem in ("libssl", "libcrypto"):
                     shutil.copyfile(prefix / "lib" / f"{stem}.so.3", target / f"{stem}.so")
-            for library in (prefix / "lib").glob("lib*.so"):
+            if package == "openssl":
+                for stem in ("libssl", "libcrypto"):
+                    shutil.copyfile(prefix / "lib" / f"{stem}.so.4", target / f"{stem}4.so")
+            for library in (() if package == "openssl" else (prefix / "lib").glob("lib*.so")):
                 if library.name in ("libgmpxx.so", "libssl3.so", "libapps.so", "liblua++5.4.so", "libcharset.so"): continue
                 shutil.copyfile(library, target / library.name)
             for license in (prefix / "share/doc" / package).glob("*"):
@@ -44,8 +47,9 @@ for abi in abis:
     # Android's package installer extracts only lib*.so names. Normalize package
     # SONAMEs and use the platform's NDK libz; do not depend on a Termux installation.
     renamed = {"libz.so.1": "libz.so", "libssl.so.3": "libssl.so",
-               "libcrypto.so.3": "libcrypto.so", "liblua5.4.so.5.4": "liblua5.4.so"}
-    files = ["libconvert_pandoc.so", "libconvert_typst.so", "libssl.so", "libcrypto.so",
+               "libcrypto.so.3": "libcrypto.so",
+               "libssl.so.4": "libssl4.so", "libcrypto.so.4": "libcrypto4.so", "liblua5.4.so.5.4": "liblua5.4.so"}
+    files = ["libconvert_pandoc.so", "libconvert_typst.so", "libssl.so", "libcrypto.so", "libssl4.so", "libcrypto4.so",
              "liblua5.4.so", "libffi.so", "libiconv.so", "libgmp.so",
              "libandroid-posix-semaphore.so", "libandroid-utimes.so"]
     if abi == "armeabi-v7a":

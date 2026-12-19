@@ -16,9 +16,14 @@ notices = engine / "notices"
 for path in (dest, assets, notices):
     path.mkdir(parents=True, exist_ok=True)
 packages = json.loads(Path(__file__).with_name("pandoc-armhf.lock.json").read_text())
-# The rolling Debian pool no longer keeps this pinned ARMhf package.
+# The rolling Debian pool no longer keeps these pinned ARMhf packages.
 # Debian Snapshot serves the same bytes, verified by the lock's SHA-256 below.
 snapshot_sources = {
+    "pool/main/g/glibc/libc6_2.43-8_armhf.deb":
+        "https://snapshot.debian.org/file/4ae36fd571bfe2773d5b7f1144acbabd9c75a7b9",
+    "pool/main/libf/libffi/libffi8_3.8.2-1_armhf.deb":
+        "https://snapshot.debian.org/file/be90449f0e2e749a1f5a235904e1bc0383c108f4",
+
     "pool/main/g/gcc-16/libgcc-s1_16.2.0-6_armhf.deb":
         "https://snapshot.debian.org/file/5aaf956e44b7a8c419715dc72ac3dba036568040",
 }

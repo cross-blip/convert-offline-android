@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
-from termux_fetch import download
+from termux_fetch import library_name, download
 from compiler_elf import COMPILER_FILES, normalize
 
 src=Path(__file__).resolve().parent
@@ -26,9 +26,13 @@ def unpack(entry):
     name,item=entry
     filename=download(item,cache)
     base=cache/name
-    if not (base/"ready").exists():
-        base.mkdir(exist_ok=True);subprocess.run(["dpkg-deb","-x",filename,base],check=True)
-        (base/"ready").touch()
+    ready=base/"ready"
+    if not ready.is_file() or ready.read_text() != item["sha256"]:
+        if base.exists():
+            shutil.rmtree(base)
+        base.mkdir()
+        subprocess.run(["dpkg-deb","-x",filename,base],check=True)
+        ready.write_text(item["sha256"])
     return name,base/"data/data/com.termux/files/usr"
 with concurrent.futures.ThreadPoolExecutor(6) as pool:
     roots=dict(pool.map(unpack,lock.items()))
@@ -69,7 +73,7 @@ def install(file,dest,islib):
         if needed in system:continue
         if needed=="libz.so.1":replace(needed,"libz.so");continue
         provider=available.get(needed)
-        name=needed.split(".so")[0]+".so"
+        name=library_name(needed)
         if provider is None:
             if (lib/name).is_file():
                 replace(needed,name)

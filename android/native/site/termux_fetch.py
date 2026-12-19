@@ -13,6 +13,12 @@ ORIGINS = (
 )
 
 
+def library_name(needed):
+    # Keep the Termux OpenSSL 4 ABI separate from existing OpenSSL 3 consumers.
+    return {"libssl.so.4": "libssl4.so", "libcrypto.so.4": "libcrypto4.so"}.get(
+        needed, needed.split(".so")[0] + ".so")
+
+
 def verify(path, expected):
     with path.open("rb") as stream:
         actual = hashlib.file_digest(stream, "sha256").hexdigest()

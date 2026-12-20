@@ -37,8 +37,8 @@
       "sha256": "c378de833aae3cf41f3028491ea11836479d9833ab653edc27d0c0e0e691d5c5"
     },
     "glib": {
-      "path": "pool/main/g/glib/glib_2.90.2_aarch64.deb",
-      "sha256": "22237d7b0df4e65a81c0bb68767ebec4fbf5769dbb2849217ecfd8bf25ed11f4"
+      "path": "pool/main/g/glib/glib_2.90.3_aarch64.deb",
+      "sha256": "f2afe9fe090f00269b8cc7dda50f786f3ba61a4214e94eb920d0c42205a10377"
     },
     "libandroid-execinfo": {
       "path": "pool/main/liba/libandroid-execinfo/libandroid-execinfo_0.1-3_aarch64.deb",
@@ -193,8 +193,8 @@
       "sha256": "4e110e32007fee5aaf67cfa2f35ae67c11ed53f45da857d0def426e2ca66f8c8"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-3_aarch64.deb",
-      "sha256": "ecf63afa6691dd41f7438caa6ca1aea3ec1e45b385c22ef8c2f8d54a074300b8"
+      "path": "pool/main/p/python/python_3.14.11_aarch64.deb",
+      "sha256": "d04ae745668ec828ac98aa2761111dc98e3cb7d879a4d1cb13ef0d80022dc1a4"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_aarch64.deb",
@@ -279,8 +279,8 @@
       "sha256": "af6c89b403d42a98898c665fc2c48da59a7d20e6e26f651a654790661844001f"
     },
     "glib": {
-      "path": "pool/main/g/glib/glib_2.90.2_x86_64.deb",
-      "sha256": "9e9b3523dcec6d532f6c9bb012a9fe1ddd5cf93cd4db5d50a5fa814c4cd281aa"
+      "path": "pool/main/g/glib/glib_2.90.3_x86_64.deb",
+      "sha256": "836d4e49a4bfad78bae5eb2f802304e2dae7c9a0b5f9dc454cf3b5ad401138a8"
     },
     "libandroid-execinfo": {
       "path": "pool/main/liba/libandroid-execinfo/libandroid-execinfo_0.1-3_x86_64.deb",
@@ -435,8 +435,8 @@
       "sha256": "1930e52ba1c15b9489eebf54dadea1719cbd0c41d9cbd51eacd575c1527ac058"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-3_x86_64.deb",
-      "sha256": "3043d9b7b92d760d9064fef988612d25ab9740a84c78d298f481d5cd18d0bae1"
+      "path": "pool/main/p/python/python_3.14.11_x86_64.deb",
+      "sha256": "4e6e71333ea5a049da043f033d50464aa134ec0bee6ef4cb3b0b3aff1b11de6c"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_x86_64.deb",
@@ -521,8 +521,8 @@
       "sha256": "52ce193d089b36f31432fc23b788ec25bcbf5f91427b117d6bb9b79a025a285c"
     },
     "glib": {
-      "path": "pool/main/g/glib/glib_2.90.2_arm.deb",
-      "sha256": "5e161491b95072a9ce9d3cc744c31d8cdb5b4a4838077c1b74f9b588a48fc211"
+      "path": "pool/main/g/glib/glib_2.90.3_arm.deb",
+      "sha256": "29f57db35ed7a0fcced372382a831970480da776f1a83a62b9e8537dae6d2b50"
     },
     "libandroid-execinfo": {
       "path": "pool/main/liba/libandroid-execinfo/libandroid-execinfo_0.1-3_arm.deb",
@@ -677,8 +677,8 @@
       "sha256": "b1163a816203b238c94703f9eb5ff6eac6b3a91fb900dc3f5146ea005cfe9c01"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-3_arm.deb",
-      "sha256": "167c423d379ef0cca3c79279c83f2d037efbdbcb9ecef816ebd503e40c459444"
+      "path": "pool/main/p/python/python_3.14.11_arm.deb",
+      "sha256": "3d18ffa4e3d1078518c04b444d18a571f05bdd42a41fbfa5b0e17c6673aab331"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_arm.deb",

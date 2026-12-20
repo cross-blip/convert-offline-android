@@ -3,7 +3,7 @@ set -euo pipefail
 
 tag=native-v0.21
 baseline=413c9518dcf950bd637024ca105e9fc4387f3f36037db965b4855211ad8b6ae0
-approved=d0d2c2c31fc4b9b04e03f79a48d9d4f81ccddd1c832ddee655c72570c0af2289
+approved=bfc3f8e6869939b8da39796f619b9509caaf958eb86faa27a30c5bdca5e61ffa
 test "$GITHUB_REPOSITORY" = cross-blip/convert-offline-android
 test "$GITHUB_REF" = refs/heads/promote/native-021
 test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$baseline"
@@ -18,7 +18,7 @@ grep -F 'DocumentsUI SVG → SVGZ preserved source bytes' "$RUNNER_TEMP/evidence
 grep -F 'DocumentsUI Pandoc Markdown → DOCX preserved document text' "$RUNNER_TEMP/evidence/upgrade.log"
 grep -F 'DocumentsUI Typst → PDF produced a complete PDF' "$RUNNER_TEMP/evidence/upgrade.log"
 grep -F 'DocumentsUI FFmpeg M4B → WAV produced audible samples at the expected duration' "$RUNNER_TEMP/evidence/upgrade.log"
-grep -F 'DocumentsUI chart-bearing PPTX → PDF produced a complete PDF' "$RUNNER_TEMP/evidence/upgrade.log"
+grep -F 'DocumentsUI chart-bearing PPTX → PDF preserved both chart colors' "$RUNNER_TEMP/evidence/upgrade.log"
 (cd "$RUNNER_TEMP/signed" && sha256sum -c "$RUNNER_TEMP/evidence/SHA256SUMS")
 test "$(find "$RUNNER_TEMP/signed" -maxdepth 1 -name '*.apk' -type f | wc -l)" -eq 4
 
@@ -36,9 +36,9 @@ git tag "$tag"
 gh auth setup-git
 git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
 cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
-Native 0.21 updates the offline engine to Convert to it! revision 15462552 adds M4B audio input and refreshes the verified Termux GLib and Python dependencies. The signed x86_64 APK was tested as an in-place upgrade from 0.20 on Android 15.
+Native 0.21 updates the offline engine to Convert to it! revision 15462552 adds M4B audio input, repairs rendering of PowerPoint charts with Roboto, and refreshes the verified Termux GLib and Python dependencies. The signed x86_64 APK was tested as an in-place upgrade from 0.20 on Android 15.
 
-Native 0.21, çevrimdışı motoru Convert to it! 15462552 revizyonuna günceller, M4B ses girdisini ekler ve doğrulanmış Termux GLib ve Python bağımlılıklarını yeniler. İmzalı x86_64 APK, Android 15’te 0.20 üzerine yerinde güncellemeyle sınandı.
+Native 0.21, çevrimdışı motoru Convert to it! 15462552 revizyonuna günceller, M4B ses girdisini ekler, Roboto ile PowerPoint grafiklerinin çizimini düzeltir ve doğrulanmış Termux GLib ve Python bağımlılıklarını yeniler. İmzalı x86_64 APK, Android 15’te 0.20 üzerine yerinde güncellemeyle sınandı.
 
 Android 9+ · ARM64 (arm64-v8a), ARMv7 (armeabi-v7a), x86_64, Universal
 NOTES

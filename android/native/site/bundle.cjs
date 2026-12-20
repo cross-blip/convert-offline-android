@@ -15,6 +15,14 @@ const aliases = {fromJson:"json", toJson:"json", midiCodec:"midi", midiSynth:"mi
 const plugin = {
     name:"native-ports",
     setup(build) {
+        build.onLoad({filter:/opentype\.js[\\/]src[\\/]tables[\\/]gpos\.js$/}, args=>{
+            const original=fs.readFileSync(args.path,"utf8");
+            const lookup="var value = subtables[i](leftGlyph, rightGlyph);";
+            if(original.split(lookup).length!==2)throw Error("Unexpected OpenType kerning lookup");
+            // The pinned OpenType parser returns undefined for unsupported pair
+            // positioning subtables in Android's Roboto. Keep supported lookups.
+            return {contents:original.replace(lookup,"if (!subtables[i]) continue; "+lookup),resolveDir:path.dirname(args.path)};
+        });
         build.onLoad({filter:/meyda-[\w-]+\.js$/},args=>{
             const original=fs.readFileSync(args.path,"utf8");
             const begin=original.indexOf("h=new Float32Array(d*_+g),v=new Float32Array(u*g)");

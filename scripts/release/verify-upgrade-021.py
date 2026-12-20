@@ -70,7 +70,20 @@ def presentation(tmp, version):
                       r"^PDF\s+·\s+Portable Document Format\s+·\s+pptxRenderer$")
     slide_pdf = slides.read_bytes()
     assert slide_pdf.startswith(b"%PDF-") and slide_pdf.rstrip().endswith(b"%%EOF") and len(slide_pdf) > 1000
-    print("DocumentsUI chart-bearing PPTX → PDF produced a complete PDF")
+    raster = tmp / f"pptx-{version}"
+    subprocess.run(["pdftoppm", "-r", "72", "-f", "1", "-l", "1", "-singlefile",
+                    str(slides), str(raster)], check=True)
+    header, dimensions, depth, pixels = raster.with_suffix(".ppm").read_bytes().split(b"\n", 3)
+    assert header == b"P6" and depth == b"255"
+    width, height = map(int, dimensions.split())
+    assert width > 0 and height > 0 and len(pixels) == width * height * 3
+    for color in ((70, 114, 166), (169, 70, 68)):
+        matches = sum(
+            abs(red - color[0]) < 20 and abs(green - color[1]) < 20 and abs(blue - color[2]) < 20
+            for red, green, blue in zip(pixels[0::3], pixels[1::3], pixels[2::3])
+        )
+        assert matches >= 30, (color, matches)
+    print("DocumentsUI chart-bearing PPTX → PDF preserved both chart colors")
 
 
 def audiobook(tmp):

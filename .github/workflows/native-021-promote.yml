@@ -25,13 +25,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          approved=d0d2c2c31fc4b9b04e03f79a48d9d4f81ccddd1c832ddee655c72570c0af2289
+          approved=bfc3f8e6869939b8da39796f619b9509caaf958eb86faa27a30c5bdca5e61ffa
           git merge-base --is-ancestor "$approved" HEAD
           git diff --exit-code "$approved" -- android tests README.md README.tr.md scripts/release/stage.py scripts/release/make-variants.sh ':!tests/native021-chart.pptx'
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = 413c9518dcf950bd637024ca105e9fc4387f3f36037db965b4855211ad8b6ae0
           test -z "$(git ls-remote origin refs/tags/native-v0.21)"
           test "$(gh release view --json tagName --jq .tagName)" = native-v0.20
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50675473955" |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50681552587" |
             jq -e --arg source "$approved" '.head_sha == $source and .conclusion == "success" and .head_branch == "staging/native-021"'
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-release.yml/runs?per_page=50" |
             jq -e 'all(.workflow_runs[]; .status == "completed")' >/dev/null
@@ -39,11 +39,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          artifact=17387465458
-          digest=85760e824ebc3b0d86e8c75fc6a9b0bcecb367f4a1439329e71730cf40bf6d88
+          artifact=17389481792
+          digest=1cd4542294f47bf0d01c9e4040edba680cd72f98d74e85e67b2691f7f64c8bc1
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" |
-            jq -e --arg h "d0d2c2c31fc4b9b04e03f79a48d9d4f81ccddd1c832ddee655c72570c0af2289" --arg d "sha256:$digest" '
-              .workflow_run.id == 50675473955 and .workflow_run.head_sha == $h and
+            jq -e --arg h "bfc3f8e6869939b8da39796f619b9509caaf958eb86faa27a30c5bdca5e61ffa" --arg d "sha256:$digest" '
+              .workflow_run.id == 50681552587 and .workflow_run.head_sha == $h and
               .digest == $d and .name == "native-021-unsigned-candidate" and .expired == false'
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/candidate.zip"
           echo "$digest  $RUNNER_TEMP/candidate.zip" | sha256sum -c -
@@ -62,14 +62,17 @@ jobs:
           cp android/native/engine.lock.json "$RUNNER_TEMP/evidence/"
           curl -fsSL --retry 2 "https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.20/Convert-Offline-Native-0.20-x86_64.apk" -o "$RUNNER_TEMP/baseline.apk"
           echo "28024531acdfddf5ca384a192596ee11f0720cf54bfe54f7dcd04b971d1e5f4f  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg; }
+          if ! command -v ffmpeg >/dev/null || ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg poppler-utils
+          fi
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
       - name: Sign and verify the four APKs with existing production credentials
         env:
           APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
         run: bash scripts/release/sign-021.sh
-      - name: Upgrade with the final signed x86_64 APK and test offline SVGZ and SQLite
+      - name: Upgrade with the final signed x86_64 APK and test offline documents, audio and site conversions
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"

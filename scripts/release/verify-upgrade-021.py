@@ -1,0 +1,111 @@
+"""Test a signed upgrade without clearing app data, then save two offline conversions."""
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+import zipfile
+from pathlib import Path
+
+from native_018_ui import PACKAGE, adb, click, expect, save, search, source, start, svgz
+from native_018_upgrade import sqlite_case
+from android_webview import wait_for_offline
+
+
+def version(code):
+    state = adb("shell", "dumpsys", "package", PACKAGE)
+    assert f"versionCode={code} " in state, f"Expected version code {code}"
+
+
+def confirm_simple_mode():
+    click("^More options$")
+    expect("^Show conversion engines$")
+    adb("shell", "input", "keyevent", "BACK")
+
+
+def document(tmp, fixture, text, extension, label):
+    start()
+    path = tmp / fixture
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+    source(path)
+    click("^Choose output format")
+    search(extension)
+    click(label)
+    save()
+    expect("1 file saved")
+    out, = adb("shell", "find", "/storage/emulated/0/Download", "-name",
+               f"{path.stem}*.{extension}", "-type", "f").splitlines()
+    result = tmp / f"saved-{path.stem}.{extension}"
+    adb("pull", out, str(result))
+    return result
+
+
+def documents(tmp):
+    docx = document(tmp, "native021-pandoc.md", "# Native 021 document\n", "docx",
+                    r"^DOCX\s+·\s+WordprocessingML Document\s+·\s+pandoc$")
+    with zipfile.ZipFile(docx) as archive:
+        assert b"Native 021 document" in archive.read("word/document.xml")
+    print("DocumentsUI Pandoc Markdown → DOCX preserved document text")
+    pdf = document(tmp, "native021-typst.typ", "= Native 021 document\n", "pdf",
+                   r"^PDF\s+·\s+Portable Document Format\s+·\s+typst$")
+    data = pdf.read_bytes()
+    assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF") and len(data) > 1000
+    print("DocumentsUI Typst → PDF produced a complete PDF")
+    fixture = Path(__file__).resolve().parents[2] / "tests/native021-chart.pptx"
+    shutil.copyfile(fixture, tmp / fixture.name)
+    slides = document(tmp, fixture.name, None, "pdf",
+                      r"^PDF\s+·\s+Portable Document Format\s+·\s+pptxRenderer$")
+    slide_pdf = slides.read_bytes()
+    assert slide_pdf.startswith(b"%PDF-") and slide_pdf.rstrip().endswith(b"%%EOF") and len(slide_pdf) > 1000
+    print("DocumentsUI chart-bearing PPTX → PDF produced a complete PDF")
+
+
+def audiobook(tmp):
+    fixture = tmp / "native021-audiobook.m4b"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "sine=frequency=440:sample_rate=16000:duration=0.5", "-c:a", "aac",
+                    "-f", "mp4", str(fixture)], check=True)
+    result = document(tmp, fixture.name, None, "wav",
+                      r"^WAV\s+·\s+Waveform Audio File Format\s+·\s+FFmpeg$")
+    with wave.open(str(result), "rb") as audio:
+        assert audio.getnchannels() == 1
+        assert 0.4 <= audio.getnframes() / audio.getframerate() <= 0.7
+        assert any(audio.readframes(audio.getnframes()))
+    print("DocumentsUI FFmpeg M4B → WAV produced audible samples at the expected duration")
+
+
+def main(baseline, candidate):
+    wait_for_offline()
+    assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
+    adb("install", "--no-incremental", baseline, timeout=120)
+    version(2003)
+    start()
+    click("^More options$")
+    click("^Show conversion engines$")
+    click("^More options$")
+    expect("^Hide conversion engines$")
+    adb("shell", "input", "keyevent", "BACK")
+    adb("shell", "am", "force-stop", PACKAGE)
+    print(adb("install", "-r", "--no-incremental", candidate, timeout=120))
+    version(2103)
+    start()
+    click("^More options$")
+    expect("^Hide conversion engines$")
+    print("Signed 2003 → 2103 in-place upgrade preserved advanced conversion settings")
+    adb("shell", "input", "keyevent", "BACK")
+    with tempfile.TemporaryDirectory() as directory:
+        documents(Path(directory))
+        audiobook(Path(directory))
+    start()
+    click("^More options$")
+    click("^Hide conversion engines$")
+    confirm_simple_mode()
+    with tempfile.TemporaryDirectory() as directory:
+        svgz(Path(directory))
+        sqlite_case(Path(directory))
+    wait_for_offline()
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

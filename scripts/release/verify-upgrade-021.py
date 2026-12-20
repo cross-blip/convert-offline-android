@@ -9,7 +9,7 @@ from pathlib import Path
 
 from native_018_ui import PACKAGE, adb, click, expect, save, search, source, start, svgz
 from native_018_upgrade import sqlite_case
-from android_webview import wait_for_offline
+from android_webview import screen, wait_for_offline
 
 
 def version(code):
@@ -33,7 +33,16 @@ def document(tmp, fixture, text, extension, label):
     search(extension)
     click(label)
     save()
-    expect("1 file saved")
+    try:
+        expect("1 file saved", timeout=25)
+    except AssertionError:
+        print("Conversion UI error for", fixture)
+        click("^Conversion log$")
+        for node in screen().iter("node"):
+            text = node.get("text", "")
+            if node.get("package") == PACKAGE and text:
+                print(text[:8000])
+        raise
     out, = adb("shell", "find", "/storage/emulated/0/Download", "-name",
                f"{path.stem}*.{extension}", "-type", "f").splitlines()
     result = tmp / f"saved-{path.stem}.{extension}"
@@ -52,9 +61,12 @@ def documents(tmp):
     data = pdf.read_bytes()
     assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF") and len(data) > 1000
     print("DocumentsUI Typst → PDF produced a complete PDF")
+
+def presentation(tmp, version):
     fixture = Path(__file__).resolve().parents[2] / "tests/native021-chart.pptx"
-    shutil.copyfile(fixture, tmp / fixture.name)
-    slides = document(tmp, fixture.name, None, "pdf",
+    name = f"native{version}-chart.pptx"
+    shutil.copyfile(fixture, tmp / name)
+    slides = document(tmp, name, None, "pdf",
                       r"^PDF\s+·\s+Portable Document Format\s+·\s+pptxRenderer$")
     slide_pdf = slides.read_bytes()
     assert slide_pdf.startswith(b"%PDF-") and slide_pdf.rstrip().endswith(b"%%EOF") and len(slide_pdf) > 1000
@@ -86,6 +98,12 @@ def main(baseline, candidate):
     click("^More options$")
     expect("^Hide conversion engines$")
     adb("shell", "input", "keyevent", "BACK")
+    with tempfile.TemporaryDirectory() as directory:
+        try:
+            presentation(Path(directory), "020")
+            print("0.20 baseline chart conversion passed")
+        except (AssertionError, subprocess.SubprocessError) as error:
+            print("0.20 baseline chart conversion failed:", error)
     adb("shell", "am", "force-stop", PACKAGE)
     print(adb("install", "-r", "--no-incremental", candidate, timeout=120))
     version(2103)
@@ -97,6 +115,7 @@ def main(baseline, candidate):
     with tempfile.TemporaryDirectory() as directory:
         documents(Path(directory))
         audiobook(Path(directory))
+        presentation(Path(directory), "021")
     start()
     click("^More options$")
     click("^Hide conversion engines$")

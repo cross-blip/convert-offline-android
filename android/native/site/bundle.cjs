@@ -28,11 +28,18 @@ const plugin = {
         build.onLoad({filter:/.*/,namespace:"native-three"},()=>({contents:"export const t=require("+JSON.stringify(path.join(__dirname,"three-renderer.cjs"))+").Renderer;",resolveDir:__dirname}));
         build.onLoad({filter:/pptxRenderer-[\w-]+\.js$/}, args=>{
             const original=fs.readFileSync(args.path,"utf8");
+            // PPTX adapters are tied to their exact deployed chunk. The newer
+            // bundler renamed these minified symbols without changing the chart hook.
+            const hash=crypto.createHash("sha256").update(original).digest("hex");
+            const symbols=hash==="0aae5aca3eba3fefed9d8de3c053d8cb2d8b83276ac968a6b4c0c10c7f0d035b"
+                ? {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"}
+                : {chart:"eW", waitForImages:"t$", build:"AA", unzip:"gO", render:"NG"};
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
-            const chartEnd=original.indexOf("function eW(e,t,n,r){",chartStart);
-            const stop=original.indexOf("async function t$(");
+            const chartEnd=original.indexOf("function "+symbols.chart+"(e,t,n,r){",chartStart);
+            const stop=original.indexOf("async function "+symbols.waitForImages+"(",chartEnd);
             if(chartStart<0||chartEnd<=chartStart||stop<=chartEnd)throw Error("Unexpected pinned PPTX renderer");
-            return {contents:original.slice(0,chartStart)+"globalThis.queueSlideChart(a,s,e.size);return r}"+original.slice(chartEnd,stop)+"export{AA as build,gO as unzip,NG as render};",resolveDir:assetRoot};
+            const exports="export{"+symbols.build+" as build,"+symbols.unzip+" as unzip,"+symbols.render+" as render};";
+            return {contents:original.slice(0,chartStart)+"globalThis.queueSlideChart(a,s,e.size);return r}"+original.slice(chartEnd,stop)+exports,resolveDir:assetRoot};
         });
         build.onResolve({filter:/^fs$|^path$|^stream$|^buffer$|^util$|^os$|^http$|^https$|^url$|^zlib$|^crypto$/}, args => {
             if (args.path === "fs") return {path:path.join(__dirname,"font-files.cjs")};

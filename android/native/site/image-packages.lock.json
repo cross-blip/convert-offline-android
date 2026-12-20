@@ -45,8 +45,8 @@
       "sha256": "c46823a7a9cb07f1f833392e36d0ead162f9972a4d3881a6e4b5700ec55b2534"
     },
     "glib": {
-      "path": "pool/main/g/glib/glib_2.90.2_aarch64.deb",
-      "sha256": "22237d7b0df4e65a81c0bb68767ebec4fbf5769dbb2849217ecfd8bf25ed11f4"
+      "path": "pool/main/g/glib/glib_2.90.3_aarch64.deb",
+      "sha256": "f2afe9fe090f00269b8cc7dda50f786f3ba61a4214e94eb920d0c42205a10377"
     },
     "graphviz": {
       "path": "pool/main/g/graphviz/graphviz_16.1.3_aarch64.deb",
@@ -301,8 +301,8 @@
       "sha256": "969ac071b689f7b18aff3443270be8ad87d10c55378de7d0acae86399fb292ee"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-3_aarch64.deb",
-      "sha256": "ecf63afa6691dd41f7438caa6ca1aea3ec1e45b385c22ef8c2f8d54a074300b8"
+      "path": "pool/main/p/python/python_3.14.11_aarch64.deb",
+      "sha256": "d04ae745668ec828ac98aa2761111dc98e3cb7d879a4d1cb13ef0d80022dc1a4"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_aarch64.deb",
@@ -383,8 +383,8 @@
       "sha256": "1237fd128bf1f5a20a6cc1d86df5363d29315188db1a846fa33e015210705594"
     },
     "glib": {
-      "path": "pool/main/g/glib/glib_2.90.2_x86_64.deb",
-      "sha256": "9e9b3523dcec6d532f6c9bb012a9fe1ddd5cf93cd4db5d50a5fa814c4cd281aa"
+      "path": "pool/main/g/glib/glib_2.90.3_x86_64.deb",
+      "sha256": "836d4e49a4bfad78bae5eb2f802304e2dae7c9a0b5f9dc454cf3b5ad401138a8"
     },
     "graphviz": {
       "path": "pool/main/g/graphviz/graphviz_16.1.3_x86_64.deb",
@@ -639,8 +639,8 @@
       "sha256": "8e56597a60a92cd0074d3b55f548bc82032f915bf6b0f96d608a9a90844f0396"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-3_x86_64.deb",
-      "sha256": "3043d9b7b92d760d9064fef988612d25ab9740a84c78d298f481d5cd18d0bae1"
+      "path": "pool/main/p/python/python_3.14.11_x86_64.deb",
+      "sha256": "4e6e71333ea5a049da043f033d50464aa134ec0bee6ef4cb3b0b3aff1b11de6c"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_x86_64.deb",
@@ -721,8 +721,8 @@
       "sha256": "624d6a3b83f9399a9b4cc71aa423c08788e2352bc53b30eeee1109e0ba0daa84"
     },
     "glib": {
-      "path": "pool/main/g/glib/glib_2.90.2_arm.deb",
-      "sha256": "5e161491b95072a9ce9d3cc744c31d8cdb5b4a4838077c1b74f9b588a48fc211"
+      "path": "pool/main/g/glib/glib_2.90.3_arm.deb",
+      "sha256": "29f57db35ed7a0fcced372382a831970480da776f1a83a62b9e8537dae6d2b50"
     },
     "graphviz": {
       "path": "pool/main/g/graphviz/graphviz_16.1.3_arm.deb",
@@ -977,8 +977,8 @@
       "sha256": "393992af65b4837ce4e49982936e6a9d23d091747fda0e2eac6e13b8b9d496f1"
     },
     "python": {
-      "path": "pool/main/p/python/python_3.14.10-3_arm.deb",
-      "sha256": "167c423d379ef0cca3c79279c83f2d037efbdbcb9ecef816ebd503e40c459444"
+      "path": "pool/main/p/python/python_3.14.11_arm.deb",
+      "sha256": "3d18ffa4e3d1078518c04b444d18a571f05bdd42a41fbfa5b0e17c6673aab331"
     },
     "readline": {
       "path": "pool/main/r/readline/readline_8.3.6_arm.deb",

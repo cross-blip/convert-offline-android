@@ -30,34 +30,55 @@ def verify(path, expected):
 
 def download(record, cache):
     dest = cache / Path(record["path"]).name
+    expected = record["sha256"]
     if dest.exists():
-        verify(dest, record["sha256"])
-        return dest
+        try:
+            verify(dest, expected)
+            return dest
+        except ValueError as error:
+            print(f"Ignoring local cache: {error}", flush=True)
     cache.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache) as folder:
         candidate = Path(folder) / dest.name
         archive = os.environ.get("TERMUX_PACKAGE_CACHE")
-        stored = Path(archive) / record["sha256"] if archive else None
+        stored = Path(archive) / expected if archive else None
         if stored is not None and stored.exists():
             shutil.copyfile(stored, candidate)
-            verify(candidate, record["sha256"])
-            candidate.replace(dest)
-            return dest
+            try:
+                verify(candidate, expected)
+            except ValueError as error:
+                print(f"Ignoring shared cache: {error}", flush=True)
+            else:
+                candidate.replace(dest)
+                return dest
+        errors = []
         for origin in ORIGINS:
+            candidate.unlink(missing_ok=True)
             url = origin + record["path"]
             result = subprocess.run(["curl", "-fsSL", "--retry", "2", "--max-time", "150",
                 "--proto", "=https", "--proto-redir", "=https", url, "-o", candidate])
-            if result.returncode == 0:
-                verify(candidate, record["sha256"])
-                if stored is not None:
-                    stored.parent.mkdir(parents=True, exist_ok=True)
-                    with tempfile.TemporaryDirectory(dir=stored.parent) as storage:
-                        entry = Path(storage) / stored.name
-                        shutil.copyfile(candidate, entry)
-                        entry.replace(stored)
-                candidate.replace(dest)
-                return dest
-        raise RuntimeError(f"Locked Termux package unavailable: {record['path']}")
+            if result.returncode != 0:
+                errors.append(f"{origin}: curl exit {result.returncode}")
+                continue
+            try:
+                verify(candidate, expected)
+            except (ValueError, FileNotFoundError) as error:
+                errors.append(f"{origin}: {error}")
+                continue
+            if stored is not None:
+                stored.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.TemporaryDirectory(dir=stored.parent) as storage:
+                    entry = Path(storage) / stored.name
+                    shutil.copyfile(candidate, entry)
+                    verify(entry, expected)
+                    entry.replace(stored)
+                marker = os.environ.get("TERMUX_CACHE_CHANGED")
+                if marker:
+                    Path(marker).touch()
+            candidate.replace(dest)
+            return dest
+        raise RuntimeError(f"Locked Termux package unavailable: {record['path']}: "
+                           + "; ".join(errors))
 
 
 def preflight(engine, site, arch):

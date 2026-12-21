@@ -51,7 +51,9 @@ jobs:
       - id: termux-key
         env:
           LOCK_HASH: ${{ hashFiles('android/native/termux-packages.json', 'android/native/site/media-packages.lock.json', 'android/native/site/packages.lock.json', 'android/native/site/image-packages.lock.json') }}
-        run: echo "prefix=native-termux-v2-$ABI-$LOCK_HASH-" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "prefix=native-termux-v2-$ABI-$LOCK_HASH-" >> "$GITHUB_OUTPUT"
+          echo "legacy=native-termux-v1-$ABI-$LOCK_HASH" >> "$GITHUB_OUTPUT"
       - id: termux-cache
         uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
@@ -59,6 +61,7 @@ jobs:
           key: ${{ steps.termux-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ steps.termux-key.outputs.prefix }}
+            ${{ steps.termux-key.outputs.legacy }}
             native-termux-v2-${{ matrix.abi }}-
             native-termux-v1-${{ matrix.abi }}-
       - name: Verify locked Termux inputs

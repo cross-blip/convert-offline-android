@@ -1,0 +1,56 @@
+name: Restore verified Native 0.22 Termux cache
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-022-restore.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [armeabi-v7a, arm64-v8a, x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - id: termux-key
+        env:
+          LOCK_HASH: ${{ hashFiles('android/native/termux-packages.json', 'android/native/site/media-packages.lock.json', 'android/native/site/packages.lock.json', 'android/native/site/image-packages.lock.json') }}
+        run: echo "prefix=native-termux-v2-$ABI-$LOCK_HASH-" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: locked-inputs-${{ matrix.abi }}
+          path: ${{ runner.temp }}/recovered
+          run-id: 50889938106
+          github-token: ${{ github.token }}
+      - name: Verify only the four missing packages
+        run: |
+          case "$ABI" in armeabi-v7a) arch=arm;; arm64-v8a) arch=aarch64;; x86_64) arch=x86_64;; esac
+          mkdir "$RUNNER_TEMP/termux-packages"
+          for name in libopenmpt wasmtime libheif libx265; do
+            case "$name" in libheif|libx265) lock=image-packages;; *) lock=packages;; esac
+            digest=$(jq -er --arg arch "$arch" --arg pkg "$name" '.[$arch][$pkg].sha256' "android/native/site/$lock.lock.json")
+            [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+            cp "$RUNNER_TEMP/recovered/$digest" "$RUNNER_TEMP/termux-packages/$digest"
+            echo "$digest  ${RUNNER_TEMP}/termux-packages/$digest" | sha256sum --check
+          done
+      - name: Verify locked Termux inputs
+        id: termux-verify
+        env:
+          TERMUX_CACHE_CHANGED: ${{ runner.temp }}/termux-cache-changed
+          TERMUX_PACKAGE_CACHE: ${{ runner.temp }}/termux-packages
+        run: |
+          case "$ABI" in armeabi-v7a) arch=arm;; arm64-v8a) arch=aarch64;; x86_64) arch=x86_64;; esac
+          python3 android/native/site/termux_fetch.py build/engine build/site-native "$arch"
+          if [[ -f "$TERMUX_CACHE_CHANGED" ]]; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Retain the verified Termux package inputs
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ${{ runner.temp }}/termux-packages
+          key: ${{ steps.termux-key.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}

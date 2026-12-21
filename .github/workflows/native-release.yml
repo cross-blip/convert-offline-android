@@ -24,6 +24,8 @@ jobs:
         with: {fetch-depth: 0, persist-credentials: false}
       - name: Test Termux cache recovery
         run: python3 tests/test_termux_fetch.py
+      - name: Test release input selection
+        run: python3 scripts/release/test_snapshot.py
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}

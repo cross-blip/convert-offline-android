@@ -1,0 +1,135 @@
+name: Promote verified Native 0.23
+on:
+  push:
+    branches: [promote/native-023]
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+jobs:
+  signed-upgrade:
+    if: github.repository == 'cross-blip/convert-offline-android' && github.ref == 'refs/heads/promote/native-023'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Verify approved CI, live release state and exact engine lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approved=e444c8a784994c96c4ca3ab8f8164fa536d7765fba5af8ad8a0f81b2a5bc14a1
+          git merge-base --is-ancestor "$approved" HEAD
+          git diff --exit-code "$approved" -- android tests README.md README.tr.md scripts/release/stage.py scripts/release/make-variants.sh ':!tests/native023-chart.pptx'
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = 5205aeb86e7d7732e845b2a22761bf579255c48c05c272a0f8a51c4ff77f4559
+          test -z "$(git ls-remote origin refs/tags/native-v0.23)"
+          test "$(gh release view --json tagName --jq .tagName)" = native-v0.22
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50970607281" |
+            jq -e --arg source "$approved" '.head_sha == $source and .conclusion == "success" and .head_branch == "staging/native-023"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-release.yml/runs?per_page=50" |
+            jq -e 'all(.workflow_runs[]; .status == "completed")' >/dev/null
+      - name: Fetch the provenance-checked unsigned APK and the signed 0.22 baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact=17511573285
+          digest=b5b2411785444eca01f6d032f51953eafca2eb6c6266823646dfad9005a1d15a
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" |
+            jq -e --arg h "e444c8a784994c96c4ca3ab8f8164fa536d7765fba5af8ad8a0f81b2a5bc14a1" --arg d "sha256:$digest" '
+              .workflow_run.id == 50970607281 and .workflow_run.head_sha == $h and
+              .digest == $d and .name == "native-023-unsigned-candidate" and .expired == false'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/candidate.zip"
+          echo "$digest  $RUNNER_TEMP/candidate.zip" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/candidate.zip" unsigned.apk > "$RUNNER_TEMP/unsigned.apk"
+          for f in NativeFormat NativeSiteIndex; do
+            unzip -p "$RUNNER_TEMP/candidate.zip" "delivery/$f.java" > "android/native/java/$f.java"
+            test -s "android/native/java/$f.java"
+          done
+          rm "$RUNNER_TEMP/candidate.zip"
+          ENGINE_LOCK='{"revision":"2765ef0147b6bd94367261b547af56c9c552a4b4","layer":"baf66220215cd26be66a3e26769841ca1a0a1968da1fb980ee21ce910fabb65a","archive":"a9864b840f234a7e16506727e822857cc523077ec703fe6f1e1a47c397b50f77","catalog":"e4de0ae89e41d21637e0837e27e0242b630d76eca2f47b77c53a89e878e3f48c"}' VERSION_CODE=23 python3 scripts/release/stage.py
+          echo '9771c0c68f1b22c6db5b8e71dd9c0562f1488d6531ed6a723bb4c4a329bda96a  android/native/engine.lock.json' | sha256sum -c -
+          for input in android/native/engine.lock.json android/native/AndroidManifest.xml android/native/site/bundle.cjs android/native/java/{NativeFormat,NativeSiteIndex}.java; do
+            unzip -p "$RUNNER_TEMP/unsigned.apk" "assets/source/$input" | cmp - "$input"
+          done
+          mkdir -p "$RUNNER_TEMP/evidence"
+          cp android/native/engine.lock.json "$RUNNER_TEMP/evidence/"
+          curl -fsSL --retry 2 "https://github.com/cross-blip/convert-offline-android/releases/download/native-v0.22/Convert-Offline-Native-0.22-x86_64.apk" -o "$RUNNER_TEMP/baseline.apk"
+          echo "8e9a0ea8c7740ce4dc0d9ae1ef69c2e340566d3fe38d7a29deafb2fc503dcfc3  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
+          if ! command -v ffmpeg >/dev/null || ! command -v pdftoppm >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg poppler-utils
+          fi
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' platform-tools emulator 'system-images;android-35;google_apis;x86_64'
+      - name: Sign and verify the four APKs with existing production credentials
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/sign-023.sh
+      - name: Upgrade with the final signed x86_64 APK and test offline documents, audio and site conversions
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/convert-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME" ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          avd_path="$ANDROID_AVD_HOME/convert-test.avd"
+          echo no | avdmanager create avd -n convert-test -p "$avd_path" -k "system-images;android-35;google_apis;x86_64" --force
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/convert-test.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_path" > "$ANDROID_AVD_HOME/convert-test.ini"
+          fi
+          emulator -list-avds | grep -Fx convert-test
+          adb start-server
+          emulator -avd convert-test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -partition-size 6144 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          finish() {
+            if [ "$1" -ne 0 ]; then
+              tail -n 70 "$RUNNER_TEMP/emulator.log"
+              timeout 10 adb logcat -d -s chromium AndroidRuntime ActivityTaskManager | tail -n 60 || true
+            fi
+            timeout 8 adb emu kill >/dev/null 2>&1 || true
+          }
+          trap 'finish $?' EXIT
+          deadline=$((SECONDS + 360))
+          until [ "$(timeout 8 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Android emulator did not finish booting" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          for attempt in 1 2 3 4 5 6; do
+            timeout 15 adb wait-for-device || continue
+            if [ "$(timeout 5 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; then break; fi
+            timeout 10 adb root || true
+            sleep 2
+          done
+          timeout 30 adb wait-for-device
+          test "$(timeout 5 adb shell id -u | tr -d '\r')" = 0
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc data disable
+          adb shell svc wifi disable
+          adb shell 'if [ -d /sys/class/net/eth0 ]; then ip link set dev eth0 down; fi'
+          adb shell wm size 1080x2220
+          adb shell wm density 440
+          PYTHONPATH=tests python3 -u scripts/release/verify-upgrade-023.py "$RUNNER_TEMP/baseline.apk" "$RUNNER_TEMP/signed/Convert-Offline-Native-0.23-x86_64.apk" | tee "$RUNNER_TEMP/evidence/upgrade.log"
+      - name: Publish only the tested APKs and verify all release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/promote-023.sh
+      - name: Save release evidence without APK binaries
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-023-release-evidence
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7

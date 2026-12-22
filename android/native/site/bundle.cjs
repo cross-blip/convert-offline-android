@@ -39,9 +39,15 @@ const plugin = {
             // PPTX adapters are tied to their exact deployed chunk. The newer
             // bundler renamed these minified symbols without changing the chart hook.
             const hash=crypto.createHash("sha256").update(original).digest("hex");
-            const symbols=hash==="0aae5aca3eba3fefed9d8de3c053d8cb2d8b83276ac968a6b4c0c10c7f0d035b"
-                ? {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"}
-                : {chart:"eW", waitForImages:"t$", build:"AA", unzip:"gO", render:"NG"};
+            const symbols={
+                "4600ac938c74b957857719bc3855a914472603b7a7332e4cb0cf231438e56b3a":
+                    {chart:"eW", waitForImages:"t$", build:"AA", unzip:"gO", render:"NG"},
+                "0aae5aca3eba3fefed9d8de3c053d8cb2d8b83276ac968a6b4c0c10c7f0d035b":
+                    {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
+                "fb095aad987a07b097ed12199b44f0af80707cdfb852d80d309df0796f25be8c":
+                    {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
+            }[hash];
+            if(!symbols)throw Error("Unexpected pinned PPTX renderer: "+hash);
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
             const chartEnd=original.indexOf("function "+symbols.chart+"(e,t,n,r){",chartStart);
             const stop=original.indexOf("async function "+symbols.waitForImages+"(",chartEnd);

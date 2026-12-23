@@ -667,5 +667,7 @@ final class NativeSiteIndex {
         module("bruh", "tools", "png\tpng\tpng\timage/png\nbruh\tbruh\tbruh\timage/x-bruh");
         target(NativeFormat.SITE_BRUH_PNG, "png", "{}");
         target(NativeFormat.SITE_BRUH_BRUH, "bruh", "{\"width\":true,\"height\":true}");
+        module("goldsrcBmp", "pixel", "png\tpng\tpng\timage/png");
+        target(NativeFormat.SITE_GOLDSRCBMP_GOLDSRC_BMP, "goldsrc-bmp", "{\"width\":true,\"height\":true}");
     }
 }

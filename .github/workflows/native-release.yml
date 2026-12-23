@@ -33,8 +33,31 @@ jobs:
         run: |
           python3 scripts/release/test_apk_variants.py
           python3 scripts/release/plan.py
-  build:
+  bundle-preflight:
     needs: plan
+    if: needs.plan.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ENGINE_LOCK: ${{ needs.plan.outputs.lock }}
+      VERSION_CODE: ${{ needs.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Verify and bundle the selected engine snapshot
+        run: |
+          python3 scripts/release/stage.py
+          bash scripts/prepare-engine.sh --native
+          site=android/native/site
+          catalog=build/inputs/convert/cache.json
+          digest=$(jq -r .catalog android/native/engine.lock.json)
+          echo "$digest  $catalog" | sha256sum -c -
+          npm ci --prefix "$site"
+          node "$site/bundle.cjs" build/inputs/convert/assets "$RUNNER_TEMP/site-bundle" "$site/node_modules"
+          python3 "$site/catalog.py" "$catalog"
+          python3 tests/site_parity.py "$catalog" > "$RUNNER_TEMP/coverage.csv"
+  build:
+    needs: [plan, bundle-preflight]
     if: needs.plan.outputs.changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 350

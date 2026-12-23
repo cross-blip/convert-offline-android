@@ -46,6 +46,8 @@ const plugin = {
                     {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
                 "fb095aad987a07b097ed12199b44f0af80707cdfb852d80d309df0796f25be8c":
                     {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
+                "aa95811224b79b4131d3e0f60652580c3359ba526430da6cbb889c6c01e5e803":
+                    {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
             }[hash];
             if(!symbols)throw Error("Unexpected pinned PPTX renderer: "+hash);
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
@@ -103,7 +105,8 @@ async function emit(name, contents) {
             continue;
         }
         const named=[];
-        const rows=names.map(name=>{
+        // GoldSrc was introduced after the previously supported snapshots.
+        const rows=names.filter(name=>name!=="goldsrcBmp"||imports.some(file=>file.startsWith("goldsrcBmp-"))).map(name=>{
             const base=aliases[name]||name;
             const file=imports.find(f=>f.startsWith(base+"-"));
             if(!file) throw Error("Missing worker for "+name);

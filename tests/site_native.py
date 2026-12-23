@@ -67,6 +67,22 @@ def case(name,fn):
     if args.only and args.only not in name:return
     try:verify(fn() is not False,name);print("PASS",name,flush=True);checks.append((name,True))
     except Exception as e:print("FAIL",name,str(e).replace("\n"," ")[:550],flush=True);checks.append((name,False))
+def goldsrc_bmp():
+    sample = Image.new("RGBA", (16, 16), (0, 0, 255, 255))
+    sample.putpixel((0, 0), (0, 0, 0, 0))
+    with io.BytesIO() as encoded:
+        sample.save(encoded, format="PNG")
+        raw = one("goldsrcBmp", "png", "goldsrc-bmp", encoded.getvalue())
+    bmp = Image.open(io.BytesIO(raw))
+    assert bmp.size == (16, 16) and bmp.mode == "P"
+    assert struct.unpack_from("<H", raw, 28)[0] == 8
+    assert bmp.getpixel((0, 0)) == 255 and bmp.getpixel((1, 0)) != 255
+    palette = bmp.getpalette()
+    return palette[255 * 3:256 * 3] == [0, 0, 255] and bmp.convert("RGB").getpixel((1, 0)) == (0, 0, 254)
+
+registry=Path(__file__).resolve().parents[1]/"android/native/java/NativeSiteIndex.java"
+if 'module("goldsrcBmp",' in registry.read_text():
+    case("GoldSrc BMP palette and transparency",goldsrc_bmp)
 for t in ["json5","jsonc","yaml","toml","ini"]:
     simple=b'{"city":"Istanbul"}'
     case("config "+t,lambda t=t:json.loads(one("config",t,"json",one("config","json",t,simple)))==json.loads(simple))

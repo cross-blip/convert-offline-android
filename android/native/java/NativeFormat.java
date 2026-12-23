@@ -570,6 +570,7 @@ enum NativeFormat {
     SITE_JXR_PNG("site", "jxr/png", "png", "image/png", "Portable Network Graphics \u00b7 jxr", false),
     SITE_BRUH_PNG("site", "bruh/png", "png", "image/png", "Portable Network Graphics \u00b7 bruh", false),
     SITE_BRUH_BRUH("site", "bruh/bruh", "bruh", "image/x-bruh", "BRUH Image \u00b7 bruh", false),
+    SITE_GOLDSRCBMP_GOLDSRC_BMP("site", "goldsrcBmp/goldsrc-bmp", "bmp", "image/bmp", "GoldSrc texture (Half-Life, Counter-Strike 1.6) \u00b7 goldsrcBmp", false),
     DATA_DB("data","db","db","application/vnd.sqlite3","SQLite",false),
     DATA_CSV("data","csv","csv","text/csv","CSV",true),
     DATA_LANG("data","lang","lang","text/plain","Minecraft LANG",false),

@@ -16,7 +16,7 @@ adb="$ANDROID_HOME/platform-tools/adb"
 "$adb" start-server
 log="$RUNNER_TEMP/emulator.log"
 "$ANDROID_HOME/emulator/emulator" -avd native-release -no-window -no-audio -no-boot-anim -no-snapshot \
-    -gpu swiftshader -accel on > "$log" 2>&1 &
+    -gpu swiftshader_indirect -feature -Vulkan -accel on > "$log" 2>&1 &
 emulator_pid=$!
 trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
 if ! timeout 420 bash -c '
@@ -24,10 +24,11 @@ if ! timeout 420 bash -c '
         kill -0 "$2" 2>/dev/null || exit 1
         sleep 2
     done' _ "$adb" "$emulator_pid"; then
-    "$adb" devices -l
+    "$adb" devices -l || true
     tail -120 "$log"
     exit 1
 fi
+"$adb" wait-for-device
 runtime="$RUNNER_TEMP/bionic"
 mkdir "$runtime"
 "$adb" pull /apex/com.android.runtime/bin/linker64 "$runtime/linker64"

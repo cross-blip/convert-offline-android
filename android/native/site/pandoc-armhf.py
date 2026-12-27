@@ -19,6 +19,8 @@ packages = json.loads(Path(__file__).with_name("pandoc-armhf.lock.json").read_te
 # The rolling Debian pool no longer keeps these pinned ARMhf packages.
 # Debian Snapshot serves the same bytes, verified by the lock's SHA-256 below.
 snapshot_sources = {
+    "pool/main/g/gmp/libgmp10_6.3.0+dfsg-5+b2_armhf.deb":
+        "https://snapshot.debian.org/file/89390407985300733bf92de00786369004c0f362",
     "pool/main/g/glibc/libc6_2.43-8_armhf.deb":
         "https://snapshot.debian.org/file/4ae36fd571bfe2773d5b7f1144acbabd9c75a7b9",
     "pool/main/libf/libffi/libffi8_3.8.2-1_armhf.deb":

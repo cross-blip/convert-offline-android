@@ -25,10 +25,17 @@ const plugin = {
         });
         build.onLoad({filter:/meyda-[\w-]+\.js$/},args=>{
             const original=fs.readFileSync(args.path,"utf8");
-            const begin=original.indexOf("h=new Float32Array(d*_+g),v=new Float32Array(u*g)");
+            // Both snapshots use the same phase, FFT window and overlap rules.
+            const current=crypto.createHash("sha256").update(original).digest("hex")
+                ==="40161f9b64a8af327f7fa8a949613ac358b8e2750f8acec87f82c2a88e75e591";
+            const marker=current?"_=new Float32Array(p*g+h),v=new Float32Array(u*h)"
+                                :"h=new Float32Array(d*_+g),v=new Float32Array(u*g)";
+            const begin=original.indexOf(marker);
             const end=original.indexOf("let S=l();S.fromScratch(1,r,",begin);
-            if(begin<0||end<0)throw Error("Unexpected pinned spectrogram implementation");
-            return {contents:original.slice(0,begin)+"h=new Float32Array(siteSpectrumAudio(m.buffer,d,u,r));"+original.slice(end),resolveDir:assetRoot};
+            if(begin<0||end<=begin)throw Error("Unexpected pinned spectrogram implementation");
+            const synthesize=current?"_=new Float32Array(siteSpectrumAudio(m.buffer,p,u,r));"
+                                    :"h=new Float32Array(siteSpectrumAudio(m.buffer,d,u,r));";
+            return {contents:original.slice(0,begin)+synthesize+original.slice(end),resolveDir:assetRoot};
         });
         build.onResolve({filter:/^\.\/three\.module-[\w-]+\.js$/},args=>{
             if(/^(bsor|sppd|threejs)-/.test(path.basename(args.importer)))return {path:args.path,namespace:"native-three"};
@@ -48,10 +55,12 @@ const plugin = {
                     {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
                 "aa95811224b79b4131d3e0f60652580c3359ba526430da6cbb889c6c01e5e803":
                     {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
+                "197af3efc1f3eb69f8e6c7d911f0ff3ad3b7b139881b5812871167d09a24a7b3":
+                    {chartEnd:"function RG(e,t={}){", waitForImages:"Gs", build:"PN", unzip:"pj", render:"Dq"},
             }[hash];
             if(!symbols)throw Error("Unexpected pinned PPTX renderer: "+hash);
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
-            const chartEnd=original.indexOf("function "+symbols.chart+"(e,t,n,r){",chartStart);
+            const chartEnd=original.indexOf(symbols.chartEnd??("function "+symbols.chart+"(e,t,n,r){"),chartStart);
             const stop=original.indexOf("async function "+symbols.waitForImages+"(",chartEnd);
             if(chartStart<0||chartEnd<=chartStart||stop<=chartEnd)throw Error("Unexpected pinned PPTX renderer");
             const exports="export{"+symbols.build+" as build,"+symbols.unzip+" as unzip,"+symbols.render+" as render};";

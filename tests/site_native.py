@@ -194,7 +194,27 @@ def textenc():
 case("Unicode code points and BOM",textenc)
 case("PDFKit text with page settings",lambda:one("textToPdf","text","pdf",b"Native PDF text with settings",opts={"fontSize":16,"margin":45,"pageSize":"A5"}).startswith(b"%PDF"))
 case("Meyda audio spectrogram",lambda:raster(one("meyda","audio","image",audio)).height==1024)
-case("Meyda image as sound",lambda:one("meyda","image","audio",image).startswith(b"RIFF"))
+def meyda_image_audio():
+    source = Image.new("RGBA", (1, 16))
+    source.putpixel((0, 7), (255, 255, 128, 255))
+    with io.BytesIO() as encoded:
+        source.save(encoded, format="PNG")
+        wav = one("meyda", "image", "audio", encoded.getvalue())
+    assert wav[:4] == b"RIFF" and wav[8:12] == b"WAVE"
+    chunks = {}
+    cursor = 12
+    while cursor + 8 <= len(wav):
+        name, length = struct.unpack_from("<4sI", wav, cursor)
+        cursor += 8
+        chunks[name] = wav[cursor:cursor+length]
+        cursor += length + length % 2
+    assert struct.unpack_from("<HHI", chunks[b"fmt "]) == (3, 1, 34000)
+    pcm = chunks[b"data"]
+    assert len(pcm) == (64 * 1024 + 2048) * 4
+    samples = [sample for (sample,) in struct.iter_unpack("<f", pcm)]
+    return all(map(math.isfinite, samples)) and 0.99 <= max(map(abs, samples)) <= 1.0001
+
+case("Meyda image as normalized float audio", meyda_image_audio)
 case("RPG Maker MV picture",lambda:one("rpgmvp","rpgmvp","png",bytes.fromhex("5250474d560000000003010000000000")+image)==image)
 case("Named binary tags",lambda:b"Merhaba" in one("nbt","nbt","snbt",one("nbt","snbt","nbt",b'{city:"Merhaba",score:42}')))
 def blockbench():

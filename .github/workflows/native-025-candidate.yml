@@ -21,15 +21,15 @@ jobs:
           mkdir delivery
           gh api repos/$GITHUB_REPOSITORY/actions/runs/52091285573 | jq -e '.head_sha == "fbf790fb4be066f651fc2f7dab7e9ec512076d9b7838a4ebc722259de09d803c"'
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17969422565/zip > "$RUNNER_TEMP/engine.zip"
-          echo '42ba49f3d6e646448fd62228de4c2091db1cf24063ef6ce69aae5f2ac16d2ccb  '\"$RUNNER_TEMP/engine.zip\" | sha256sum -c -
+          echo '42ba49f3d6e646448fd62228de4c2091db1cf24063ef6ce69aae5f2ac16d2ccb  '"$RUNNER_TEMP/engine.zip" | sha256sum -c -
           unzip -o "$RUNNER_TEMP/engine.zip" -d delivery
           rm "$RUNNER_TEMP/engine.zip"
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17969094734/zip > "$RUNNER_TEMP/engine.zip"
-          echo '5517a466b05039e20ea86e355f1d6a0005a0982005f143a2d328d83d80de028f  '\"$RUNNER_TEMP/engine.zip\" | sha256sum -c -
+          echo '5517a466b05039e20ea86e355f1d6a0005a0982005f143a2d328d83d80de028f  '"$RUNNER_TEMP/engine.zip" | sha256sum -c -
           unzip -o "$RUNNER_TEMP/engine.zip" -d delivery
           rm "$RUNNER_TEMP/engine.zip"
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17968779104/zip > "$RUNNER_TEMP/engine.zip"
-          echo '5f66c0dd56fbe6f4ddf60a54ab3f5cbcba82a9f115729d38c420c0dd01d35941  '\"$RUNNER_TEMP/engine.zip\" | sha256sum -c -
+          echo '5f66c0dd56fbe6f4ddf60a54ab3f5cbcba82a9f115729d38c420c0dd01d35941  '"$RUNNER_TEMP/engine.zip" | sha256sum -c -
           unzip -o "$RUNNER_TEMP/engine.zip" -d delivery
           rm "$RUNNER_TEMP/engine.zip"
       - name: Assemble and test

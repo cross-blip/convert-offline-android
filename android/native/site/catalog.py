@@ -41,7 +41,7 @@ for h in catalog:
         extension=f["extension"]
         if codec=="mcmap_grid":extension="zip"
         anyfile=f["format"]=="ANY"
-        multi=anyfile or handler=="FFmpeg" and codec=="sap" or handler in multiple or handler=="pdfjs" or handler=="sqlite" and codec=="csv" or handler=="mupdf" and codec in {"png","jpeg","pnm","pgm","ppm","pam","pbm","pkm","svg"}
+        multi=anyfile or handler=="pptxRenderer" and codec=="png" or handler=="FFmpeg" and codec=="sap" or handler in multiple or handler=="pdfjs" or handler=="sqlite" and codec=="csv" or handler=="mupdf" and codec in {"png","jpeg","pnm","pgm","ppm","pam","pbm","pkm","svg"}
         label=f"{f['name']} · {handler}"
         if anyfile: label="Extract files · "+handler
         enums.append("    "+enum+"("+", ".join(map(literal,["site",handler+"/"+codec,extension,"application/octet-stream" if anyfile else f["mime"],label]))+", "+str(multi).lower()+"),")

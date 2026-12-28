@@ -98,11 +98,12 @@ final class SiteDocuments {
             throw new IOException("Invalid SVG page",e);
         }
     }
-    private static void slides(Context c,NativeConverter cv,File dir,File out,JSONObject opts)throws IOException,InterruptedException{
+    private static List<NativePipeline.Result> slides(Context c,NativeConverter cv,File dir,File out,String name,String format,JSONObject opts)throws IOException,InterruptedException{
         File manifest=new File(dir,"results.json");
         SiteTools.command(c,cv,dir,"site",manifest,"slides",dir.getPath());
         double scale=opts.optDouble("scale",2);
-        PdfDocument pdf=new PdfDocument();
+        PdfDocument pdf=format.equals("pdf")?new PdfDocument():null;
+        List<NativePipeline.Result> images=new ArrayList<>();
         try{
             JSONArray pages=new JSONArray(new String(Files.readAllBytes(manifest.toPath()),StandardCharsets.UTF_8));
             if(pages.length()==0)throw new IOException("Presentation has no slides");
@@ -114,6 +115,12 @@ final class SiteDocuments {
                 Files.move(new File(dir,"out-"+i).toPath(),svg.toPath());
                 int width=Math.max(1,(int)Math.round(w*scale)),height=Math.max(1,(int)Math.round(h*scale));
                 SiteTools.command(c,cv,dir,"mupdf",png,"draw","-q","-F","png","-w",Integer.toString(width),"-h",Integer.toString(height),"-o",png.getPath(),svg.getPath());
+                if(pdf==null){
+                    String stem=name.substring(0,name.length()-4);
+                    images.add(new NativePipeline.Result(png,stem+"_"+i+".png"));
+                    Files.delete(svg.toPath());
+                    continue;
+                }
                 Bitmap bitmap=BitmapFactory.decodeFile(png.getPath());
                 if(bitmap==null)throw new IOException("Slide image could not be decoded");
                 int pw=Math.max(1,(int)Math.round(w*.75)),ph=Math.max(1,(int)Math.round(h*.75));
@@ -124,15 +131,17 @@ final class SiteDocuments {
                 }finally{pdf.finishPage(page);bitmap.recycle();}
                 Files.delete(png.toPath());Files.delete(svg.toPath());
             }
+            if(pdf==null)return images;
             try(OutputStream stream=new FileOutputStream(out)){pdf.writeTo(stream);}
+            return one(out,name);
         }catch(JSONException ex){throw new IOException("Invalid slide metadata",ex);}
-        finally{pdf.close();}
+        finally{if(pdf!=null)pdf.close();}
     }
     static List<NativePipeline.Result> run(Context c,NativeConverter cv,File dir,String h,String from,NativeFormat target,
             List<String> names,JSONObject opts)throws IOException,InterruptedException{
         String name=names.get(0),to=NativeSite.codec(target),outName=target.outputName(name);
         File raw=new File(dir,"source-0"),out=new File(dir,"result."+target.extension);
-        if(h.equals("pptxRenderer")){slides(c,cv,dir,out,opts);return one(out,outName);}
+        if(h.equals("pptxRenderer"))return slides(c,cv,dir,out,outName,to,opts);
         if(h.equals("sqlite")){
             NativeData db=new NativeData(cv);
             if(to.equals("csv"))return db.exportTables(raw,dir);

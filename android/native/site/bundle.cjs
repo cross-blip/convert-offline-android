@@ -23,11 +23,19 @@ const plugin = {
             // positioning subtables in Android's Roboto. Keep supported lookups.
             return {contents:original.replace(lookup,"if (!subtables[i]) continue; "+lookup),resolveDir:path.dirname(args.path)};
         });
+        build.onLoad({filter:/sshKey-[\w-]+\.js$/}, args=>{
+            const original=fs.readFileSync(args.path,"utf8");
+            const helper=JSON.stringify(path.join(__dirname,"ssh-hmac.cjs"));
+            return {contents:"const crypto=require("+helper+");\n"+original,resolveDir:assetRoot};
+        });
         build.onLoad({filter:/meyda-[\w-]+\.js$/},args=>{
             const original=fs.readFileSync(args.path,"utf8");
-            // Both snapshots use the same phase, FFT window and overlap rules.
-            const current=crypto.createHash("sha256").update(original).digest("hex")
-                ==="40161f9b64a8af327f7fa8a949613ac358b8e2750f8acec87f82c2a88e75e591";
+            // Review the image-to-audio branch, independent of unrelated chunk changes.
+            const start=original.indexOf("h=2048,g=h/2;");
+            const stop=original.indexOf("let C=i(S.toBuffer())",start);
+            const current=start>=0&&stop>start&&crypto.createHash("sha256")
+                .update(original.slice(start,stop)).digest("hex")
+                ==="b26943ea7e60694133b477275cf524bba44c10c691082da8a8256db8557dfb2c";
             const marker=current?"_=new Float32Array(p*g+h),v=new Float32Array(u*h)"
                                 :"h=new Float32Array(d*_+g),v=new Float32Array(u*g)";
             const begin=original.indexOf(marker);
@@ -57,6 +65,8 @@ const plugin = {
                     {chart:"HC", waitForImages:"AV", build:"jl", unzip:"Zi", render:"GE"},
                 "197af3efc1f3eb69f8e6c7d911f0ff3ad3b7b139881b5812871167d09a24a7b3":
                     {chartEnd:"function RG(e,t={}){", waitForImages:"Gs", build:"PN", unzip:"pj", render:"Dq"},
+                "6c743b7853aaf99cd1f6e395253952a231652e00e3408e8751b3809005a53d89":
+                    {chartEnd:"function RG(e,t={}){", waitForImages:"Ks", build:"PN", unzip:"pj", render:"Dq"},
             }[hash];
             if(!symbols)throw Error("Unexpected pinned PPTX renderer: "+hash);
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
@@ -115,7 +125,7 @@ async function emit(name, contents) {
         }
         const named=[];
         // GoldSrc was introduced after the previously supported snapshots.
-        const rows=names.filter(name=>name!=="goldsrcBmp"||imports.some(file=>file.startsWith("goldsrcBmp-"))).map(name=>{
+        const rows=names.filter(name=>!["goldsrcBmp","xspf","sshKey"].includes(name)||imports.some(file=>file.startsWith(name+"-"))).map(name=>{
             const base=aliases[name]||name;
             const file=imports.find(f=>f.startsWith(base+"-"));
             if(!file) throw Error("Missing worker for "+name);

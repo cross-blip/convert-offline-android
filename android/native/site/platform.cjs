@@ -18,6 +18,10 @@ class URL {
         this.search=parsed.query===null?"":"?"+parsed.query;
         this.hash=parsed.fragment===null?"":"#"+parsed.fragment;
     }
+    static canParse(input,base) {
+        try {new URL(input,base);return true;}
+        catch(error) {if(error instanceof TypeError)return false;throw error;}
+    }
     toString(){return this.href;}
 }
 globalThis.URL=URL;

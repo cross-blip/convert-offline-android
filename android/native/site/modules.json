@@ -10,7 +10,9 @@
     "minecraftLang",
     "chessjs",
     "har",
-    "textToSource"
+    "textToSource",
+    "xspf",
+    "sshKey"
   ],
   "files": [
     "brarchive",

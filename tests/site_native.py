@@ -83,6 +83,26 @@ def goldsrc_bmp():
 registry=Path(__file__).resolve().parents[1]/"android/native/java/NativeSiteIndex.java"
 if 'module("goldsrcBmp",' in registry.read_text():
     case("GoldSrc BMP palette and transparency",goldsrc_bmp)
+def xspf_links():
+    playlist = b'<playlist xmlns="http://xspf.org/ns/0/" xml:base="https://example.invalid/"><trackList><track><location>track.ogg</location></track></trackList></playlist>'
+    output = json.loads(one("xspf", "xspf", "jspf", playlist))
+    return output["playlist"]["track"][0]["location"] == ["https://example.invalid/track.ogg"]
+
+def openssh_to_ppk():
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "test-key"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(path)], check=True)
+        public = base64.b64decode(path.with_suffix(".pub").read_bytes().split()[1])
+        result = one("sshKey", "openssh", "ppk", path.read_bytes(), "test.key").splitlines()
+    assert result[0] == b"PuTTY-User-Key-File-3: ssh-ed25519"
+    assert result[1] == b"Encryption: none"
+    assert result[3] == b"Public-Lines: 2"
+    return base64.b64decode(result[4] + result[5]) == public and re.fullmatch(rb"Private-MAC: [a-f0-9]{64}", result[-1]) is not None
+
+if 'module("xspf",' in registry.read_text():
+    case("XSPF relative track URI", xspf_links)
+if 'module("sshKey",' in registry.read_text():
+    case("OpenSSH to PPK public identity", openssh_to_ppk)
 for t in ["json5","jsonc","yaml","toml","ini"]:
     simple=b'{"city":"Istanbul"}'
     case("config "+t,lambda t=t:json.loads(one("config",t,"json",one("config","json",t,simple)))==json.loads(simple))

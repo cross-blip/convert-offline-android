@@ -1,0 +1,34 @@
+name: Native signed release gate staging
+on:
+  push:
+    branches: [staging/native-signed-gate]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BASELINE_VERSION: '26'
+      VERSION_CODE: '27'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - run: bash scripts/release/test-publication-gate.sh
+      - run: bash scripts/release/prepare-signed-test.sh
+      - name: Fetch the published signed baseline and four known production APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/signed"
+          gh release download native-v0.26 -p Convert-Offline-Native-0.26-x86_64.apk -O "$RUNNER_TEMP/baseline.apk"
+          echo "c87d4db7899583bcfc95efcd160c4c6f989f7a69798c5769679cab31b1ed48ed  $RUNNER_TEMP/baseline.apk" | sha256sum -c -
+          gh release download native-v0.27 -p '*.apk' -D "$RUNNER_TEMP/signed"
+          gh release download native-v0.27 -p SHA256SUMS -D "$RUNNER_TEMP/signed"
+          (cd "$RUNNER_TEMP/signed" && sha256sum -c SHA256SUMS)
+      - name: Test the same signed candidate gate as production
+        run: |
+          bash scripts/release/verify-signed-apks.sh
+          bash scripts/release/test-signed-android.sh
+          cp "$RUNNER_TEMP/signed.sha256" "$RUNNER_TEMP/tested.sha256"
+          bash scripts/release/check-tested-apks.sh

@@ -2,7 +2,7 @@
 
 [English](README.md) · [Güncel Native sürümünü indir](https://github.com/cross-blip/convert-offline-android/releases/latest) · [Özel F-Droid deposunu ekle](https://fdroid.link/#https://github.com/cross-blip/convert-offline-fdroid/releases/download/repo?fingerprint=48FF9F1CEBD7A0351572448B18EE59967B3ED9F37E3783BAB593A29289A137FD)
 
-Android 9 ve üzerindeki cihazlarda dosyalarını çevrimdışı dönüştür. Yerel uygulama tüm motorları APK içinde taşır. Tarayıcı, WebView veya internet izni gerektirmez. Tek APK, 32 bit ARM (ARMv7), 64 bit ARM (ARM64) ve x86_64 cihazlara kurulabilir. Native bir ön sürümdür.
+Android 9 ve üzerindeki cihazlarda dosyalarını çevrimdışı dönüştür. Yerel uygulama tüm motorları APK içinde taşır. Tarayıcı, WebView veya internet izni gerektirmez. Evrensel APK, ARMv7, ARM64 ve x86_64 cihazlara kurulabilir. Her mimari için ayrıca daha küçük bir APK sunulur. Native bir ön sürümdür.
 
 GitHub’da **ARM64** (`arm64-v8a`), **ARMv7** (`armeabi-v7a`), **x86_64** ve **Universal** (adında mimari eki olmayan APK) seçenekleri var. Çevrimdışı özellikleri aynıdır. Özel F-Droid deposu aynı dört imzalı APK’yı sunar. F-Droid istemcisi cihazına uygun APK’yı seçebilir.
 

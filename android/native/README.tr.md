@@ -18,9 +18,9 @@ PowerPoint grafiklerinde yığılmış seriler ve değer etiketleri yerel SVG ç
 
 ## Motorlar
 
-Sabitlenmiş Convert to it! kataloğunda 99 modül ve 764 biçim kimliği bulunur. Bağımsız çalışabilen TypeScript/JavaScript işleyicilerinin dağıtılan kodu Static Hermes ile C'ye çevrilir ve Android NDK ile makine koduna derlenir. Görsel, ses, video, derleme ve belge araçları cihazda çalışır. İlk çalıştırmada derleyici başlıkları gibi gereken veri dosyaları APK'dan açılır. Çalıştırılabilir kod indirilmez.
+Güncel kapsamı [sabitlenmiş Convert to it! revizyonu](engine.lock.json) ve [katalog eşlik denetimi](../../tests/site_parity.py) belirler. Bağımsız çalışabilen TypeScript/JavaScript işleyicilerinin dağıtılan kodu Static Hermes ile C'ye çevrilir ve Android NDK ile makine koduna derlenir. Görsel, ses, video, derleme ve belge araçları cihazda çalışır. İlk çalıştırmada derleyici başlıkları gibi gereken veri dosyaları APK'dan açılır. Çalıştırılabilir kod indirilmez.
 
-Native 0.18 adayı sabitlenmiş 99 modüllü kataloğu kullanır. ZIP dönüşümü ve çıkarma işlemi sıfır baytlık dosyaları korur. ZIP çıkarma yinelenen yolları reddeder, toplam çıktıyı 512 MiB ve 10.000 girdiyle sınırlar. BRUH ve JPEG XR çözme 8 bit RGB çıktı üretir. BRUH alfa saklamaz ve JPEG XR, PNG oluşturulmadan önce çözücünün 24 bit BMP çıktısını kullanır.
+ZIP dönüşümü ve çıkarma işlemi sıfır baytlık dosyaları korur. ZIP çıkarma yinelenen yolları reddeder, toplam çıktıyı 512 MiB ve 10.000 girdiyle sınırlar. BRUH ve JPEG XR çözme 8 bit RGB çıktı üretir. BRUH alfa saklamaz ve JPEG XR, PNG oluşturulmadan önce çözücünün 24 bit BMP çıktısını kullanır.
 
 | Alan | Örnekler |
 | --- | --- |
@@ -65,3 +65,9 @@ bash tests/native-probe/build.sh build/native/probe
 adb install -r build/native/probe/probe.apk
 adb shell am instrument -w -r org.offlineconvert.android.nativeprobe/org.offlineconvert.android.ParityProbe
 ```
+
+## Yayın doğrulaması
+
+Otomatik yayın akışı imzalı dört APK'nın paket adını, sertifikasını, sürüm kodunu ve ABI'sini denetler. Android 15 x86_64 emülatörü önceki imzalı sürümü yerinde yükseltir, ayarları kontrol eder ve uçak modunda sistem dosya seçicisiyle çıktıları kaydeder. Yayında test edilen aynı APK baytları kullanılır. [Yayın akışı](../../.github/workflows/native-release.yml) ve [arayüz testleri](../../scripts/release/verify-signed-upgrade.py).
+
+CI, arm64-v8a ve armeabi-v7a derlemelerini ve paket bilgilerini denetler. Fiziksel test için bir ARM64 telefon ve 32 bit ARM Android çalıştırabilen bir cihaz kullan. Her cihazda önceki imzalı APK'yı kurup bir ayarı değiştir, ardından uygun yeni APK ile `adb install -r yeni.apk` çalıştır. Uçak modunda ayarı doğrula, sentetik WAV veya PPTX dosyasını dönüştürüp sistem seçicisiyle kaydet. Çıktıyı denetle ve cihazı, Android sürümünü ve APK SHA-256 değerini kaydet. x86_64 emülatörü sonucu fiziksel cihaz testi kapsamına girmez.

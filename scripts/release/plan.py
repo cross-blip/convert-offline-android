@@ -38,5 +38,6 @@ if pinned and (number != 22 or current != 21 or 22 in reserved or diff.returncod
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     print("changed=" + str(bool(diff.returncode or old != lock or latest < 13)).lower(), file=out)
     print("code=" + str(number), file=out)
+    print("baseline=" + str(latest), file=out)
     print("lock=" + json.dumps(lock, separators=(",", ":")), file=out)
     print(f"Current release {tag}, candidate 0.{number}, upstream {lock['revision']}")

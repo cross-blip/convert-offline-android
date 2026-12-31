@@ -10,9 +10,9 @@ Use the menu on a selected file to change its input reader, conversion steps or 
 
 ## Engines and compatibility
 
-The pinned Convert to it! catalog has 99 modules. Independent site handlers are compiled to machine code with Static Hermes and the Android NDK. Native tools cover documents and slides (Pandoc, Typst and MuPDF), images (ImageMagick), sound and video (FFmpeg and sound synthesis), archives, fonts, 3D models, data and code. Fonts and compiler resources ship with the app. For a recorded SDP or SAP session, select the associated RTP capture as well.
+The pinned [Convert to it! snapshot](engine.lock.json) and [catalog parity check](../../tests/site_parity.py) define current coverage. Independent site handlers are compiled to machine code with Static Hermes and the Android NDK. Native tools cover documents and slides (Pandoc, Typst and MuPDF), images (ImageMagick), sound and video (FFmpeg and sound synthesis), archives, fonts, 3D models, data and code. Fonts and compiler resources ship with the app. For a recorded SDP or SAP session, select the associated RTP capture as well.
 
-The Native 0.18 candidate uses the pinned 99-module catalog. ZIP conversion and extraction preserve zero-byte files. ZIP extraction rejects duplicate paths and caps the total output at 512 MiB and 10,000 entries. BRUH and JPEG XR decoding produce 8-bit RGB output. BRUH stores no alpha, and the JPEG XR path uses the decoder’s 24-bit BMP output before encoding PNG.
+ZIP conversion and extraction preserve zero-byte files. ZIP extraction rejects duplicate paths and caps the total output at 512 MiB and 10,000 entries. BRUH and JPEG XR decoding produce 8-bit RGB output. BRUH stores no alpha, and the JPEG XR path uses the decoder’s 24-bit BMP output before encoding PNG.
 
 Catalog coverage does not establish fidelity for every conversion. Basic nested CSS Grid and Flex layouts and native ECharts slide charts are supported. Typography, some PowerPoint effects and 3D shading can differ from browser output. ARMv7 uses Debian's ARM hard-float Pandoc 3.11 with its packaged runtime and reference data. The 64-bit builds use the pinned Termux version.
 
@@ -43,3 +43,9 @@ adb shell am instrument -w -r org.offlineconvert.android.nativeprobe/org.offline
 ```
 
 Install the app and sign the instrumentation probe with the same key. On an x86_64 Linux host, use the matching Android linker, runtime libraries and `--qemu` to exercise ARM binaries.
+
+## Release verification
+
+The automated release checks every signed APK's package, certificate, version code and ABI. An Android 15 x86_64 emulator upgrades the previous signed release in place, preserves settings, and saves offline results through Android's file picker. The release uses those same tested bytes. See the [workflow](../../.github/workflows/native-release.yml) and [UI checks](../../scripts/release/verify-signed-upgrade.py).
+
+The arm64-v8a and armeabi-v7a builds and package metadata are checked in CI. For physical coverage, use an ARM64 phone, a device with a 32-bit ARM Android runtime, and the appropriate signed APK on each. Install the previous signed APK, change an app setting, then run `adb install -r next.apk`. Enable airplane mode, verify the setting, and convert and save a synthetic WAV or PPTX using the file picker. Compare the result with the input and record the device, Android version and APK SHA-256. The x86_64 emulator results do not establish physical-device coverage.

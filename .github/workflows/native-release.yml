@@ -2,7 +2,7 @@ name: Update and release Native
 on:
   push:
     branches: [main]
-    paths: ['android/native/**', 'android/res/**', 'android/java/OutputFile.java', 'android/java/OciLayer.java', 'scripts/prepare-engine.sh', 'scripts/release/**', 'tests/test_termux_fetch.py', '.github/workflows/native-release.yml']
+    paths: ['android/native/**', 'android/res/**', 'android/java/OutputFile.java', 'android/java/OciLayer.java', 'scripts/prepare-engine.sh', 'scripts/release/**', 'tests/**', '.github/workflows/native-release.yml']
   schedule:
     - cron: '23 1 * * *'
   workflow_dispatch:
@@ -18,12 +18,15 @@ jobs:
     outputs:
       changed: ${{ steps.plan.outputs.changed }}
       code: ${{ steps.plan.outputs.code }}
+      baseline: ${{ steps.plan.outputs.baseline }}
       lock: ${{ steps.plan.outputs.lock }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {fetch-depth: 0, persist-credentials: false}
       - name: Test Termux cache recovery
         run: python3 tests/test_termux_fetch.py
+      - name: Test publication gate
+        run: bash scripts/release/test-publication-gate.sh
       - name: Test release input selection
         run: python3 scripts/release/test_snapshot.py
       - id: plan
@@ -173,23 +176,40 @@ jobs:
           compression-level: 0
   publish:
     needs: [plan, package]
+    if: github.ref == 'refs/heads/main' && needs.package.result == 'success'
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions: {contents: write}
     env:
       ENGINE_LOCK: ${{ needs.plan.outputs.lock }}
       VERSION_CODE: ${{ needs.plan.outputs.code }}
+      BASELINE_VERSION: ${{ needs.plan.outputs.baseline }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: {fetch-depth: 0}
+        with: {fetch-depth: 0, persist-credentials: false}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with: {name: candidate}
-      - run: |
+      - name: Prepare signed regression tools
+        run: bash scripts/release/prepare-signed-test.sh
+      - name: Fetch the published baseline and stage the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/release/fetch-baseline.sh
           python3 scripts/release/stage.py
           cp delivery/*.java android/native/java/
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
-      - name: Sign and publish the verified candidate
+      - name: Sign the final four APKs
         env:
           APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/sign-candidate.sh
+      - name: Verify all APKs and exercise the signed Android upgrade offline
+        run: |
+          bash scripts/release/verify-signed-apks.sh
+          bash scripts/release/test-signed-android.sh
+          cp "$RUNNER_TEMP/signed.sha256" "$RUNNER_TEMP/tested.sha256"
+          bash scripts/release/check-tested-apks.sh
+      - name: Publish the same tested bytes
+        env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/release/publish.sh

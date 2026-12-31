@@ -12,7 +12,8 @@
     "har",
     "textToSource",
     "xspf",
-    "sshKey"
+    "sshKey",
+    "lrc"
   ],
   "files": [
     "brarchive",

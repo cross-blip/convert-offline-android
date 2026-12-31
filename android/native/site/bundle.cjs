@@ -67,6 +67,8 @@ const plugin = {
                     {chartEnd:"function RG(e,t={}){", waitForImages:"Gs", build:"PN", unzip:"pj", render:"Dq"},
                 "6c743b7853aaf99cd1f6e395253952a231652e00e3408e8751b3809005a53d89":
                     {chartEnd:"function RG(e,t={}){", waitForImages:"Ks", build:"PN", unzip:"pj", render:"Dq"},
+                "3b43b10c4ae05d97df2613a4b8f0b9e8003f868f6b9c5f2acc8a6604cef788bf":
+                    {chartEnd:"function RG(e,t={}){", waitForImages:"Ks", build:"PN", unzip:"pj", render:"Dq"},
             }[hash];
             if(!symbols)throw Error("Unexpected pinned PPTX renderer: "+hash);
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");
@@ -125,7 +127,7 @@ async function emit(name, contents) {
         }
         const named=[];
         // GoldSrc was introduced after the previously supported snapshots.
-        const rows=names.filter(name=>!["goldsrcBmp","xspf","sshKey"].includes(name)||imports.some(file=>file.startsWith(name+"-"))).map(name=>{
+        const rows=names.filter(name=>!["goldsrcBmp","xspf","sshKey","lrc"].includes(name)||imports.some(file=>file.startsWith(name+"-"))).map(name=>{
             const base=aliases[name]||name;
             const file=imports.find(f=>f.startsWith(base+"-"));
             if(!file) throw Error("Missing worker for "+name);

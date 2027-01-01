@@ -8,7 +8,7 @@ permissions:
 jobs:
   signed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 80
     env:
       BASELINE_VERSION: '27'
       VERSION_CODE: '28'
@@ -21,7 +21,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53155046402" |
+          for attempt in $(seq 1 70); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/53155046402")
+            if test "$(jq -r .status <<< "$run")" = completed; then break; fi
+            sleep 30
+          done
+          printf '%s\n' "$run" |
             jq -e '.head_sha == "71e699d076e15d4bf26f8ef01a862f64bfd3cd594b1d839098432852111c25ce" and .conclusion == "success"'
           record=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/53155046402/artifacts" |
             jq -cer '[.artifacts[] | select(.name == "native-028-pptx-unsigned-candidate" and .expired == false)] | if length == 1 then .[0] else error("unexpected artifacts") end')

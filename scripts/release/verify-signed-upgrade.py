@@ -256,10 +256,26 @@ def epub(tmp):
         z.writestr("META-INF/container.xml", '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>')
         z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf"><manifest><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch"/></spine></package>')
         z.writestr("chapter.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Offline EPUB fixture</p></body></html>')
-    html = document(tmp, fixture.name, None, "html",
-                    r"^HTML\s+·\s+Hypertext Markup Language\s+·\s+epub$")
+    # Choose the specific site worker through the per-file route editor.
+    start()
+    source(fixture)
+    click(r"^File options\s+·\s+native-epub-regression\.epub$")
+    click("^Change input format$")
+    search("epub")
+    click(r"^epub\s+·\s+\.epub\s+·\s+application/epub\+zip$")
+    click(r"^File options\s+·\s+native-epub-regression\.epub$")
+    click("^Choose conversion steps$")
+    search("epub")
+    click(r"^Hypertext Markup Language\s+·\s+epub\s+·\s+\.html$")
+    click("(?i)^Use these steps$")
+    save()
+    expect("1 file saved", timeout=30)
+    remote, = adb("shell", "find", "/storage/emulated/0/Download", "-name",
+                  "native-epub-regression*.html", "-type", "f").splitlines()
+    html = tmp / "saved-epub.html"
+    adb("pull", remote, str(html))
     assert b"Offline EPUB fixture" in html.read_bytes()
-    print("DocumentsUI EPUB to HTML preserved the chapter text")
+    print("DocumentsUI explicit EPUB worker to HTML preserved the chapter text")
 
 
 def main(baseline, baseline_code, candidate, candidate_code):

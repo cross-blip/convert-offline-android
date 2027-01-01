@@ -1,0 +1,38 @@
+name: Locked package recovery
+on:
+  push:
+    branches: [recovery/locked-packages-jan01]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v2-arm64-v8a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
+          path: ${{ runner.temp }}/input-0
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v2-armeabi-v7a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
+          path: ${{ runner.temp }}/input-1
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v2-x86_64-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
+          path: ${{ runner.temp }}/input-2
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v1-x86_64-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
+          path: ${{ runner.temp }}/input-3
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v1-armeabi-v7a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
+          path: ${{ runner.temp }}/input-4
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v1-arm64-v8a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
+          path: ${{ runner.temp }}/input-5
+      - run: python3 scripts/recovery-locked-packages.py

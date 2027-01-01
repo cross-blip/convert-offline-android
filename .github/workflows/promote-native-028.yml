@@ -1,0 +1,64 @@
+name: Promote exact Native 0.28 after signed validation
+on:
+  push:
+    branches: [promote/native-028]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+jobs:
+  signed:
+    if: github.repository == 'cross-blip/convert-offline-android' && github.ref == 'refs/heads/promote/native-028'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BASELINE_VERSION: '27'
+      VERSION_CODE: '28'
+      ENGINE_LOCK: '{"revision":"600ef9b0bd7ed8c1fd2286c4ce59a5804f47f32b","layer":"025abb0fcf5ce9fa5fe309526e4313d583088b87106183ffb5d2d7bf0bc7f48a","archive":"98b4e08264bbe187ae851d8fcbb16559bd45c2f687185483ec78562bcee18ad0","catalog":"71bc700284993b6e986e61288563654cdb10eb589536e7dd87ee624cbe46f6f9"}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Verify both CI runs and exact unsigned candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = 791fef11af1d65b4ca89d3c8e58ce66faf2b815857717ffc674e78fb653dcffb
+          test -z "$(git ls-remote origin refs/tags/native-v0.28)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53155046402" |
+            jq -e '.head_sha == "71e699d076e15d4bf26f8ef01a862f64bfd3cd594b1d839098432852111c25ce" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53161125210" |
+            jq -e '.head_sha == "a5eafe07b24a286effadec6d289d2e594c4e8a7de21e6a612db430f635cba970" and .conclusion == "success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18409276348" |
+            jq -e '.digest == "sha256:e15664a26d26f57740901ea770d8ea914c7321a7d36affd24e66dfbdba8cb7e8" and .workflow_run.id == 53155046402 and .expired == false'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18409276348/zip" > "$RUNNER_TEMP/candidate.zip"
+          printf '%s  %s\n' "e15664a26d26f57740901ea770d8ea914c7321a7d36affd24e66dfbdba8cb7e8" "$RUNNER_TEMP/candidate.zip" | sha256sum -c -
+          unzip -p "$RUNNER_TEMP/candidate.zip" unsigned.apk > unsigned.apk
+          git switch --detach 45de750927760c9ecd9a6e7a1d9e862d1625194f47d73e4e42267de296fbb630
+          for f in NativeFormat NativeSiteIndex; do
+            unzip -p "$RUNNER_TEMP/candidate.zip" "delivery/$f.java" > "android/native/java/$f.java"
+            test -s "android/native/java/$f.java"
+          done
+          python3 scripts/release/stage.py
+          for input in android/native/engine.lock.json android/native/AndroidManifest.xml android/native/site/bundle.cjs android/native/java/{VideoPdf,NativeFormat,NativeSiteIndex}.java; do
+            unzip -p unsigned.apk "assets/source/$input" | cmp - "$input"
+          done
+          bash scripts/release/fetch-baseline.sh
+      - run: bash scripts/release/test-publication-gate.sh
+      - run: bash scripts/release/prepare-signed-test.sh
+      - name: Sign final APKs
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: bash scripts/release/sign-candidate.sh
+      - name: Verify signed metadata and offline Android UI
+        run: |
+          bash scripts/release/verify-signed-apks.sh
+          bash scripts/release/test-signed-android.sh
+          cp "$RUNNER_TEMP/signed.sha256" "$RUNNER_TEMP/tested.sha256"
+          bash scripts/release/check-tested-apks.sh
+      - name: Publish the same tested bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: GITHUB_SHA=791fef11af1d65b4ca89d3c8e58ce66faf2b815857717ffc674e78fb653dcffb bash scripts/release/publish.sh

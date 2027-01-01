@@ -69,6 +69,8 @@ const plugin = {
                     {chartEnd:"function RG(e,t={}){", waitForImages:"Ks", build:"PN", unzip:"pj", render:"Dq"},
                 "3b43b10c4ae05d97df2613a4b8f0b9e8003f868f6b9c5f2acc8a6604cef788bf":
                     {chartEnd:"function RG(e,t={}){", waitForImages:"Ks", build:"PN", unzip:"pj", render:"Dq"},
+                "c10e4cd7198726728ef9441e08969a4589bdda029edb0f30e22835965811c4ea":
+                    {chartEnd:"function RG(e,t={}){", waitForImages:"Ks", build:"PN", unzip:"pj", render:"Dq"},
             }[hash];
             if(!symbols)throw Error("Unexpected pinned PPTX renderer: "+hash);
             const chartStart=original.indexOf("let f=t.chartInstances,p=new Promise(");

@@ -14,25 +14,49 @@ jobs:
       - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           key: native-termux-v2-arm64-v8a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
-          path: ${{ runner.temp }}/input-0
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-0"
+          fi
       - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           key: native-termux-v2-armeabi-v7a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
-          path: ${{ runner.temp }}/input-1
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-1"
+          fi
       - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           key: native-termux-v2-x86_64-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
-          path: ${{ runner.temp }}/input-2
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-2"
+          fi
       - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           key: native-termux-v1-x86_64-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
-          path: ${{ runner.temp }}/input-3
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-3"
+          fi
       - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           key: native-termux-v1-armeabi-v7a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
-          path: ${{ runner.temp }}/input-4
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-4"
+          fi
       - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           key: native-termux-v1-arm64-v8a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
-          path: ${{ runner.temp }}/input-5
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-5"
+          fi
       - run: python3 scripts/recovery-locked-packages.py

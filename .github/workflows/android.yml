@@ -21,6 +21,12 @@ permissions:
   contents: read
 jobs:
   conversion:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [standard, fdroid]
+    env:
+      CONVERT_VARIANT: ${{ matrix.variant }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

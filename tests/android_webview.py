@@ -1,4 +1,5 @@
 """Run on an English-language Android emulator with the release APK installed."""
+import os
 import re
 import subprocess
 import tempfile
@@ -217,7 +218,12 @@ def main():
                 "-d", "file://" + inbox)
             wait_for_offline()
             adb("shell", "am", "start", "-n", app + "/.Start")
-            update_settings(app)
+            if os.environ.get("CONVERT_VARIANT") == "fdroid":
+                tap(r"^Offline settings$", app, 180)
+                tap(r"The converter engine updates with the app through F-Droid", app)
+                tap(r"^Done$", app)
+            else:
+                update_settings(app)
             tap(r"Select files to convert|Tap to select a file|Click to select a file", app, 180)
             downloads()
             # DocumentsUI also exposes a separate "Preview the file <name>" button.

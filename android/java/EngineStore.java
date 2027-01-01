@@ -23,6 +23,7 @@ final class EngineStore {
     private final SharedPreferences p;
     private final ConnectivityManager connectivity;
     private final File root;
+    final boolean bundledOnly;
     final String current;
     boolean trial;
 
@@ -31,6 +32,12 @@ final class EngineStore {
         p=ctx.getSharedPreferences("engine",0);
         connectivity=ctx.getSystemService(ConnectivityManager.class);
         root=new File(ctx.getNoBackupFilesDir(),"engines");
+        bundledOnly=ctx.checkSelfPermission(android.Manifest.permission.INTERNET)
+                !=android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if(bundledOnly){
+            current=BUILTIN;
+            return;
+        }
         root.mkdirs();
         String active=p.getString("active",BUILTIN);
         synchronized(CHECK_LOCK){
@@ -62,7 +69,7 @@ final class EngineStore {
     boolean wifiOnly(){return p.getBoolean("wifiOnly",false);}
     void wifiOnly(boolean b){p.edit().putBoolean("wifiOnly",b).apply();}
     boolean pending(){return p.contains("pending")&&!p.contains("trial");}
-    String revision(){return p.getString("revision."+current,REVISION);}
+    String revision(){if(bundledOnly)return REVISION;return p.getString("revision."+current,REVISION);}
     String status(){return p.getString("status","");}
     long resultTime(){return p.getLong("resultTime",0);}
     void observe(SharedPreferences.OnSharedPreferenceChangeListener listener){p.registerOnSharedPreferenceChangeListener(listener);}
@@ -102,6 +109,7 @@ final class EngineStore {
                 cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)))throw new UpdateFailure("wifi_required");
     }
     void check(boolean manual){
+        if(bundledOnly)return;
         synchronized(CHECK_LOCK){
             if(checking||p.contains("trial"))return;
             long now=System.currentTimeMillis(),last=p.getLong("lastCheck",0);

@@ -141,6 +141,20 @@ final class SiteDocuments {
             List<String> names,JSONObject opts)throws IOException,InterruptedException{
         String name=names.get(0),to=NativeSite.codec(target),outName=target.outputName(name);
         File raw=new File(dir,"source-0"),out=new File(dir,"result."+target.extension);
+        if (h.equals("videoToPdf")) {
+            if ((!from.equals("mp4") && !from.equals("webm")) || !to.equals("pdf"))
+                throw new IOException("Invalid video PDF conversion");
+            File poster = new File(dir, "video-poster.jpg");
+            SiteTools.command(c,cv,dir,"ffmpeg",poster,"-nostdin","-protocol_whitelist","file",
+                    "-i",raw.getPath(),"-map","0:v:0","-frames:v","1","-an",
+                    "-vf","scale=600:600:force_original_aspect_ratio=decrease,setsar=1",
+                    "-c:v","mjpeg","-pix_fmt","yuvj420p","-f","image2",poster.getPath());
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(poster.getPath(), bounds);
+            VideoPdf.write(out,raw,poster,name,from,bounds.outWidth,bounds.outHeight,cv::check);
+            return one(out,outName);
+        }
         if(h.equals("pptxRenderer"))return slides(c,cv,dir,out,outName,to,opts);
         if(h.equals("sqlite")){
             NativeData db=new NativeData(cv);

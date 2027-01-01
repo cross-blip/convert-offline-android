@@ -225,6 +225,59 @@ def lrc(tmp):
     print("DocumentsUI LRC → TXT preserved exact UTF-8 bytes")
 
 
+def video_pdf(tmp):
+    import re
+    for ext, codec in (("mp4", "libx264"), ("webm", "libvpx-vp9")):
+        media = tmp / f"native-video-{ext}.{ext}"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=120x80:r=4",
+                        "-t", "1", "-an", "-c:v", codec, str(media)], check=True)
+        pdf = document(tmp, media.name, None, "pdf",
+                       r"^PDF\s+·\s+Portable Document Format\s+·\s+videoToPdf$")
+        data = pdf.read_bytes()
+        assert b"/Subtype /RichMedia" in data
+        assert b"/RichMediaContent" in data and b"/RichMediaSettings" in data
+        match = re.search(rb"/Type /EmbeddedFile /Subtype /video#2F" + ext.encode() +
+                          rb" /Params << /Size (\d+) >> /Length (\d+) >>\nstream\n", data)
+        assert match and int(match[1]) == int(match[2]) == media.stat().st_size
+        assert data[match.end():match.end()+int(match[2])] == media.read_bytes()
+        raster = tmp / f"video-{ext}"
+        subprocess.run(["pdftoppm", "-r", "72", "-singlefile", str(pdf), str(raster)], check=True)
+        magic, size, depth, pixels = raster.with_suffix(".ppm").read_bytes().split(b"\n", 3)
+        assert (magic, size, depth) == (b"P6", b"600 400", b"255")
+        r, g, b = pixels[3*(200*600+300):][:3]
+        assert r > 200 and g < 40 and b < 40
+        print(f"DocumentsUI {ext} to RichMedia PDF preserved exact video and poster")
+
+
+def epub(tmp):
+    fixture = tmp / "native-epub-regression.epub"
+    with zipfile.ZipFile(fixture, "w") as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("META-INF/container.xml", '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>')
+        z.writestr("book.opf", '<package xmlns="http://www.idpf.org/2007/opf"><manifest><item id="ch" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch"/></spine></package>')
+        z.writestr("chapter.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Offline EPUB fixture</p></body></html>')
+    # Choose the specific site worker through the per-file route editor.
+    start()
+    source(fixture)
+    click(r"^File options\s+·\s+native-epub-regression\.epub$")
+    click("^Change input format$")
+    search("epub")
+    click(r"^epub\s+·\s+\.epub\s+·\s+application/epub\+zip$")
+    click(r"^File options\s+·\s+native-epub-regression\.epub$")
+    click("^Choose conversion steps$")
+    search("epub")
+    click(r"^Hypertext Markup Language\s+·\s+epub\s+·\s+\.html$")
+    click("(?i)^Use these steps$")
+    save()
+    expect("1 file saved", timeout=30)
+    remote, = adb("shell", "find", "/storage/emulated/0/Download", "-name",
+                  "native-epub-regression*.html", "-type", "f").splitlines()
+    html = tmp / "saved-epub.html"
+    adb("pull", remote, str(html))
+    assert b"Offline EPUB fixture" in html.read_bytes()
+    print("DocumentsUI explicit EPUB worker to HTML preserved the chapter text")
+
+
 def main(baseline, baseline_code, candidate, candidate_code):
     wait_for_offline()
     assert adb("shell", "settings", "get", "global", "airplane_mode_on") == "1"
@@ -249,6 +302,8 @@ def main(baseline, baseline_code, candidate, candidate_code):
     adb("shell", "input", "keyevent", "BACK")
     with tempfile.TemporaryDirectory() as directory:
         documents(Path(directory))
+        video_pdf(Path(directory))
+        epub(Path(directory))
         audiobook(Path(directory))
         presentation(Path(directory), "candidate")
         plain_presentation(Path(directory))

@@ -558,6 +558,8 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_XCF_PNG, "png", "{}");
         module("textToPdf", "docs", "txt\ttext\ttext\ttext/plain");
         target(NativeFormat.SITE_TEXTTOPDF_PDF, "pdf", "{\"pageSize\":{\"type\":\"enum\",\"label\":\"Page size\",\"values\":[\"A3\",\"A4\",\"A5\",\"LETTER\",\"LEGAL\"]},\"fontSize\":{\"type\":\"number\",\"label\":\"Font size\",\"unit\":\"pt\",\"min\":1,\"max\":200},\"margin\":{\"type\":\"number\",\"label\":\"Margin\",\"unit\":\"pt\",\"min\":0,\"max\":144}}");
+        module("videoToPdf", "tools", "mp4\tmp4\tmp4\tvideo/mp4\nwebm\twebm\twebm\tvideo/webm");
+        target(NativeFormat.SITE_VIDEOTOPDF_PDF, "pdf", "{}");
         module("pdfjs", "tools", "pdf\tpdf\tpdf\tapplication/pdf");
         target(NativeFormat.SITE_PDFJS_PNG, "png", "{\"width\":true,\"height\":true}");
         target(NativeFormat.SITE_PDFJS_JPEG, "jpeg", "{\"width\":true,\"height\":true}");

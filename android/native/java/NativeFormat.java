@@ -488,6 +488,7 @@ enum NativeFormat {
     SITE_APERTUREPICTURE_BMP("site", "aperturePicture/bmp", "bmp", "image/bmp", "Microsoft Windows bitmap image \u00b7 aperturePicture", false),
     SITE_XCF_PNG("site", "xcf/png", "png", "image/png", "Portable Network Graphics \u00b7 xcf", true),
     SITE_TEXTTOPDF_PDF("site", "textToPdf/pdf", "pdf", "application/pdf", "Portable Document Format \u00b7 textToPdf", false),
+    SITE_VIDEOTOPDF_PDF("site", "videoToPdf/pdf", "pdf", "application/pdf", "Portable Document Format \u00b7 videoToPdf", false),
     SITE_PDFJS_PNG("site", "pdfjs/png", "png", "image/png", "Portable Network Graphics \u00b7 pdfjs", true),
     SITE_PDFJS_JPEG("site", "pdfjs/jpeg", "jpg", "image/jpeg", "Joint Photographic Experts Group JFIF \u00b7 pdfjs", true),
     SITE_MUPDF_PDF("site", "mupdf/pdf", "pdf", "application/pdf", "Portable Document Format \u00b7 mupdf", false),

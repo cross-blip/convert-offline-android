@@ -80,7 +80,7 @@ final class SiteTools {
     static List<NativePipeline.Result> run(Context c,NativeConverter cv,File dir,String handler,String from,NativeFormat target,List<String> names,JSONObject options)throws IOException,InterruptedException{
         File input=new File(dir,"source-0"),out=new File(dir,"result."+target.extension);
         switch(handler){
-            case "pandoc": case "typst": case "pptxRenderer": case "svgToBlob": case "htmlToSvg":
+            case "pandoc": case "typst": case "pptxRenderer": case "videoToPdf": case "svgToBlob": case "htmlToSvg":
             case "threejs": case "sqlite": case "pdfjs": case "mupdf": case "pdfparse":
                 return SiteDocuments.run(c,cv,dir,handler,from,target,names,options);
             case "ImageMagick":

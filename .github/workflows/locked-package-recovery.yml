@@ -1,20 +1,217 @@
-name: Encrypted transfer probe
+name: Locked package recovery
 on:
   push:
     branches: [recovery/locked-packages-jan01]
 permissions:
   contents: read
 jobs:
-  probe:
+  recovery:
     runs-on: ubuntu-24.04
     steps:
-      - name: Encrypt synthetic probe
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v2-arm64-v8a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-0"
+          fi
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v2-armeabi-v7a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-1"
+          fi
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v2-x86_64-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a-50890025495-1
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-2"
+          fi
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v1-x86_64-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-3"
+          fi
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v1-armeabi-v7a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-4"
+          fi
+      - uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          key: native-termux-v1-arm64-v8a-4a53b166680703e81064a22e6f12563adba819d18ac21faf16e361308afeca7a
+          path: ${{ runner.temp }}/termux-packages
+      - run: |
+          if test -d "$RUNNER_TEMP/termux-packages"; then
+            mv "$RUNNER_TEMP/termux-packages" "$RUNNER_TEMP/input-5"
+          fi
+      - run: python3 scripts/recovery-locked-packages.py
+      - name: Encrypt only the verified archive
         run: |
-          umask 077
+          printf '%s  %s\n' ce89053837de1d8166a04f1f8a4c824a49511253bb293c7dd4e4ceb428a8afde "$RUNNER_TEMP/recovery.tar" | sha256sum -c -
           printf '%s' 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVLVENDQXBHZ0F3SUJBZ0lVVkxOZ3U3Zi80MG9XaS9HdjdtRlpES1l0QXRjd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0pERWlNQ0FHQTFVRUF3d1pRMjl1ZG1WeWRDQlNaV052ZG1WeWVTQlBibVV0VkdsdFpUQWVGdzB5TnpBeApNREV3T0RNd05UVmFGdzB5TnpBeE1ETXdPRE13TlRWYU1DUXhJakFnQmdOVkJBTU1HVU52Ym5abGNuUWdVbVZqCmIzWmxjbmtnVDI1bExWUnBiV1V3Z2dHaU1BMEdDU3FHU0liM0RRRUJBUVVBQTRJQmp3QXdnZ0dLQW9JQmdRQ1IKQ28zQU5XRUtkR2dYSVk0Mjl0VDEwQ2M4VHUrVTllUWxLOWNBVCtJOXJQdG85K0NqUWk5d3pxZFFVb3dPbk5GcgpLclQ4bGRjT2RwWW5ESUdOZmtLMkVleFdjeGY0MGZoUVRPTUZDVlFzMDZpL3hFcHNmdExKSlpROEVYckxyTFNOCkp0MTlnQUdIbGxwS1o2YXppbjZwTXpGcGhPU1p6Z0hWMEtBeG85YzRpZ1UreEE4eFdJTnRSQW1CYXNNVWtxbzMKWmxOellUYVBySEFaaDgzb3h4K3N2bi94ZnpiM3BuOGJ2QlpzNVVsMmNoYmQyeWdCWTVRWnlTWE4zM2ozZk05SgpMSGJTQ09tQUt2bWo2dTMwN3A0YU83Y0I4S3hUSytObFdmYXV3aWpSSjN1R2gvTTN4encrVEIreXNKUkk3ZFhQCnRDbHZGQTJJbEdSRTZVcXQxNUw5TTFPSU5FYStMenkvNEFiQnozWTV5R1pCSy9ZZzhmWUsyYzRIVHhOK0Q4cTYKMFIvcmVDMFpQaG1mYnppZHdTTUdvYkR5MTNwamNxM0tiZ0l5ZjBOR09qRzZRSE9PWjlUWkNLemtZakpUNkJZdgpITlc4RzRWMzZ3QjRpYk5ubUxoUHo5Qm5kaU5IZzdPM2dTMDQ0dERxem8zL1dIYWZKTk1DZ3UyNGw5VE1TNUVDCkF3RUFBYU5UTUZFd0hRWURWUjBPQkJZRUZOSW5yQ1VESFM4VnpDZk1ITXFPbHZuQXZTNzlNQjhHQTFVZEl3UVkKTUJhQUZOSW5yQ1VESFM4VnpDZk1ITXFPbHZuQXZTNzlNQThHQTFVZEV3RUIvd1FGTUFNQkFmOHdEUVlKS29aSQpodmNOQVFFTEJRQURnZ0dCQUR6OGJMZWtwQ1FoMjlEalkvc05KQmR4OWloaE9Rc3VKV1pNNFVrZ1hzdTFGYVZDCm1MOWVzekJ3bG9IYkNiSUtQL0ZZL05Wd0hnV1c0ak1mTDBBWC9jcjV4d0JHUHo2SE5xS0RXYkZUdDVVdzhEaSsKVTNpSlZLanIydi9YNGIraXhLODdaSU55YkM2M2hPbFQwUlI2ZW0vVmloWXhkZ0VjR0xocjQxWnNpSjdnV3pTbgpmYkFCK2w4ZTVobGdLWTkyMTRXWHROTWVZTXlKZ2YvTDRMWkRrNHZFNExudUNWemhyYTFNRUw0aDJ4Vkl2N21lCnJJU1NTZm5SblZwVkNBNGptd1l4VzQvOFNkVmwrbXpnSFlMa1RzNDhobWhPYkZZRlVualNpNG9WbWdQSE1yZGMKaXVuQkl1VjFaWmc1YlV3ZXd4L0RyRTRweCtkUDljUEkyT3E4dE03QWRuNmRUbytWRmFjRzQ2RS9kSHg1MVYxUQpnNmhQM2hrOFZ3VGs2U1dvWmJ1ZW0vb2ZadVpsWjluMmxYb1N0YStNMmoza0hqVW1oR3U5cm0xcEdhTk8xYkFxCkU3aW94K1Z3dVhMUmlEL1ZHb3BkdW9wcDBucVZSZmZUa0YvTTBST0JZeHRPbEJGUHlMckdYZXBZY2FCdlR3UE0KSUdoelpCcUhGbklTSUk5RWpnPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=' | base64 -d > "$RUNNER_TEMP/recipient.pem"
-          printf '%s\n' 'convert-recovery-transfer-probe' | openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -out "$RUNNER_TEMP/probe.cms" "$RUNNER_TEMP/recipient.pem"
+          openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -in "$RUNNER_TEMP/recovery.tar" -out "$RUNNER_TEMP/recovery.cms" "$RUNNER_TEMP/recipient.pem"
+      - name: Split ciphertext and record checksums
+        run: |
+          cd "$RUNNER_TEMP"
+          split -b 32MiB -d -a 2 recovery.cms part-
+          sha256sum recovery.cms part-* > ciphertext.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: encrypted-transfer-probe
-          path: ${{ runner.temp }}/probe.cms
+          name: encrypted-recovery-checksums
+          path: ${{ runner.temp }}/ciphertext.sha256
           retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-00
+          path: ${{ runner.temp }}/part-00
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-01
+          path: ${{ runner.temp }}/part-01
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-02
+          path: ${{ runner.temp }}/part-02
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-03
+          path: ${{ runner.temp }}/part-03
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-04
+          path: ${{ runner.temp }}/part-04
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-05
+          path: ${{ runner.temp }}/part-05
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-06
+          path: ${{ runner.temp }}/part-06
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-07
+          path: ${{ runner.temp }}/part-07
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-08
+          path: ${{ runner.temp }}/part-08
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-09
+          path: ${{ runner.temp }}/part-09
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-10
+          path: ${{ runner.temp }}/part-10
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-11
+          path: ${{ runner.temp }}/part-11
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-12
+          path: ${{ runner.temp }}/part-12
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-13
+          path: ${{ runner.temp }}/part-13
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-14
+          path: ${{ runner.temp }}/part-14
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-15
+          path: ${{ runner.temp }}/part-15
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-16
+          path: ${{ runner.temp }}/part-16
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-17
+          path: ${{ runner.temp }}/part-17
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-18
+          path: ${{ runner.temp }}/part-18
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-recovery-19
+          path: ${{ runner.temp }}/part-19
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

@@ -676,7 +676,8 @@ final class NativeSiteIndex {
         target(NativeFormat.SITE_GOLDSRCBMP_GOLDSRC_BMP, "goldsrc-bmp", "{\"width\":true,\"height\":true}");
         module("xspf", "data", "xspf\txspf\txspf\tapplication/xspf+xml");
         target(NativeFormat.SITE_XSPF_JSPF, "jspf", "{}");
-        module("sshKey", "data", "key\topenssh\topenssh-key\tapplication/x-openssh-key");
+        module("sshKey", "data", "key\topenssh\topenssh-key\tapplication/x-openssh-key\nppk\tppk\tppk\tapplication/x-putty-private-key");
+        target(NativeFormat.SITE_SSHKEY_OPENSSH, "openssh-key", "{}");
         target(NativeFormat.SITE_SSHKEY_PPK, "ppk", "{}");
     }
 }

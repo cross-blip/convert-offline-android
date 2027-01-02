@@ -575,6 +575,7 @@ enum NativeFormat {
     SITE_BRUH_BRUH("site", "bruh/bruh", "bruh", "image/x-bruh", "BRUH Image \u00b7 bruh", false),
     SITE_GOLDSRCBMP_GOLDSRC_BMP("site", "goldsrcBmp/goldsrc-bmp", "bmp", "image/bmp", "GoldSrc texture (Half-Life, Counter-Strike 1.6) \u00b7 goldsrcBmp", false),
     SITE_XSPF_JSPF("site", "xspf/jspf", "jspf", "application/jspf+json", "JSON Shareable Playlist Format \u00b7 xspf", false),
+    SITE_SSHKEY_OPENSSH("site", "sshKey/openssh", "key", "application/x-openssh-key", "OpenSSH private key \u00b7 sshKey", false),
     SITE_SSHKEY_PPK("site", "sshKey/ppk", "ppk", "application/x-putty-private-key", "PuTTY private key \u00b7 sshKey", false),
     DATA_DB("data","db","db","application/vnd.sqlite3","SQLite",false),
     DATA_CSV("data","csv","csv","text/csv","CSV",true),
